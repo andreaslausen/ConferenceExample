@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 
@@ -10,7 +11,7 @@ public class EditTalkCommandHandler(
 {
     public async Task Handle(EditTalkCommand command)
     {
-        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId))) ?? throw new NotFoundException("Talk not found.");
 
         // Only the speaker who owns the talk may edit it. Submissions already registered by a
         // conference keep the content they were submitted with — see Talk.SubmitToConference.

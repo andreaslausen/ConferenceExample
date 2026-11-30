@@ -19,7 +19,7 @@ public class UpdateSpeakerProfileCommandHandler(
             await speakerLookup.FindSpeakerIdByUserId(userId)
             ?? throw new NotFoundException("No speaker profile exists for this account.");
 
-        var speaker = await speakerRepository.GetById(speakerId);
+        var speaker = await speakerRepository.GetById(speakerId) ?? throw new NotFoundException("Speaker not found.");
 
         speaker.UpdateProfile(
             new Name(command.FirstName, command.LastName),

@@ -1,3 +1,4 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 
@@ -12,7 +13,7 @@ public class ChangeConferenceStatusCommandHandler(
     {
         var conference = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(command.ConferenceId))
-        );
+        ) ?? throw new NotFoundException("Conference not found.");
 
         // Check ownership: Only the organizer who created the conference can change its status
         var currentUserId = currentUserService.GetCurrentUserId();

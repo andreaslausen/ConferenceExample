@@ -20,13 +20,13 @@ public class TalkRepository(ITalkEventStore eventStore) : ITalkRepository
         [nameof(TalkSubmittedToConferenceEvent)] = typeof(TalkSubmittedToConferenceEvent),
     };
 
-    public async Task<Domain.TalkManagement.Talk> GetById(TalkId id)
+    public async Task<Domain.TalkManagement.Talk?> GetById(TalkId id)
     {
         var storedEvents = await eventStore.GetEvents(id.Value);
 
         if (storedEvents.Count == 0)
         {
-            throw new NotFoundException($"Talk with id {id.Value} not found.");
+            return null;
         }
 
         var domainEvents = storedEvents.Select(Deserialize).ToList();

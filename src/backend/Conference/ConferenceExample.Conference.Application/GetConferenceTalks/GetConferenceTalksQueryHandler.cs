@@ -1,3 +1,4 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
@@ -15,7 +16,7 @@ public class GetConferenceTalksQueryHandler(
     )
     {
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
-        var conference = await conferenceRepository.GetById(conferenceId);
+        var conference = await conferenceRepository.GetById(conferenceId) ?? throw new NotFoundException("Conference not found.");
 
         var currentUserId = currentUserService.GetCurrentUserId();
         var currentOrganizerId = new OrganizerId(new GuidV7(currentUserId));

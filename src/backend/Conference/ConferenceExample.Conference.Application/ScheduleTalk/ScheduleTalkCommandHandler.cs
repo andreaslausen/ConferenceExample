@@ -1,3 +1,4 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
@@ -14,7 +15,7 @@ public class ScheduleTalkCommandHandler(
     {
         var conference = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(command.ConferenceId))
-        );
+        ) ?? throw new NotFoundException("Conference not found.");
 
         // Check ownership: Only the organizer who created the conference can schedule talks
         var currentUserId = currentUserService.GetCurrentUserId();

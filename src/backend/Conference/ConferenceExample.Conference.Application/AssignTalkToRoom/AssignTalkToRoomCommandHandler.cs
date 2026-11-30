@@ -16,7 +16,7 @@ public class AssignTalkToRoomCommandHandler(
     {
         var conference = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(command.ConferenceId))
-        );
+        ) ?? throw new NotFoundException("Conference not found.");
 
         // Check ownership: Only the organizer who created the conference can assign talks to rooms
         var currentUserId = currentUserService.GetCurrentUserId();

@@ -15,13 +15,13 @@ public class SpeakerRepository(ISpeakerEventStore eventStore) : ISpeakerReposito
         [nameof(SpeakerProfileUpdatedEvent)] = typeof(SpeakerProfileUpdatedEvent),
     };
 
-    public async Task<Domain.SpeakerManagement.Speaker> GetById(SpeakerId speakerId)
+    public async Task<Domain.SpeakerManagement.Speaker?> GetById(SpeakerId speakerId)
     {
         var storedEvents = await eventStore.GetEvents(speakerId.Value);
 
         if (storedEvents.Count == 0)
         {
-            throw new NotFoundException($"Speaker with id {speakerId.Value} not found.");
+            return null;
         }
 
         var domainEvents = storedEvents.Select(Deserialize).ToList();

@@ -27,13 +27,13 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         [nameof(TalkTypeRemovedEvent)] = typeof(TalkTypeRemovedEvent),
     };
 
-    public async Task<ConferenceAggregate> GetById(ConferenceId id)
+    public async Task<ConferenceAggregate?> GetById(ConferenceId id)
     {
         var storedEvents = await eventStore.GetEvents(id.Value);
 
         if (storedEvents.Count == 0)
         {
-            throw new NotFoundException($"Conference with id {id.Value} not found.");
+            return null;
         }
 
         var domainEvents = storedEvents.Select(Deserialize).ToList();

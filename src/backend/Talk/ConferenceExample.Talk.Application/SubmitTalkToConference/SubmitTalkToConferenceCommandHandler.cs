@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
@@ -16,7 +17,7 @@ public class SubmitTalkToConferenceCommandHandler(
         // check synchronously. Conference decides asynchronously once this talk's
         // TalkSubmittedToConferenceEvent reaches it, and reports back with either
         // TalkSubmissionRegisteredEvent or TalkSubmissionRejectedEvent.
-        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId))) ?? throw new NotFoundException("Talk not found.");
 
         var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
 

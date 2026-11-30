@@ -1,3 +1,4 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
@@ -15,7 +16,10 @@ public class GetConferenceProgramQueryHandler(
     {
         // Validate conference exists
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
-        await conferenceRepository.GetById(conferenceId);
+        if (await conferenceRepository.GetById(conferenceId) is null)
+        {
+            throw new NotFoundException("Conference not found.");
+        }
 
         var talks = await talkReadModelRepository.GetByConferenceId(conferenceId);
 

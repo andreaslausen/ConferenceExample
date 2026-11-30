@@ -1,3 +1,4 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
@@ -13,7 +14,7 @@ public class UpdateConferenceDetailsCommandHandler(
     {
         var conference = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(command.Id))
-        );
+        ) ?? throw new NotFoundException("Conference not found.");
 
         // Check ownership: Only the organizer who created the conference can update it
         var currentUserId = currentUserService.GetCurrentUserId();

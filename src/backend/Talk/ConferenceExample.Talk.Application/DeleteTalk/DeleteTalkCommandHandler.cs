@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 
@@ -10,7 +11,7 @@ public class DeleteTalkCommandHandler(
 {
     public async Task Handle(DeleteTalkCommand command)
     {
-        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId))) ?? throw new NotFoundException("Talk not found.");
 
         var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
 
