@@ -94,7 +94,7 @@ API  ──►  Application  ──►  Domain
 
 Each Domain project (and `ConferenceExample.Authentication`) has its own copy of the same
 small set of technical building blocks: `AggregateRoot`, `DomainException`,
-`NotFoundException`, `IDomainEvent`, `GuidV7`, `Text`, `GuidExtensions`/`StringExtensions`,
+`NotFoundException`, `Result`/`Result<T>`/`Error`/`ErrorType`, `IDomainEvent`, `GuidV7`, `Text`, `GuidExtensions`/`StringExtensions`,
 and a couple of generic value objects (`PageRequest`, `Time`). These used to live in a
 `SharedKernel` folder/namespace per context, which was misleading — nothing there was
 actually shared, each context held a byte-for-byte copy under its own namespace. That folder
@@ -106,6 +106,32 @@ cadence) coupling all bounded contexts together — exactly the coupling bounded
 meant to avoid. If this ever becomes a real maintenance problem, the fallback is a small
 library containing *only* technical types (e.g. `IDomainEvent`, `GuidV7`) — never domain
 concepts like `SpeakerId` — but that's a tradeoff to revisit deliberately, not a default.
+
+## Error handling: Result pattern
+
+Expected failures are values, not exceptions (see ADR-6 in
+`src/documentation/chapters/09_architecture_decisions.adoc`):
+
+- **Repositories** return `Result<T>` — an unknown aggregate id is `Error.NotFound(...)`
+  (never `null`, never a thrown exception).
+- **Application handlers and services** return `Result` (commands without a value) or
+  `Result<T>` (commands/queries with a value). Propagate a failed repository result
+  (`if (result.IsFailure) return result.Error;`) and report ownership violations as
+  `Error.Forbidden(...)` — don't throw `UnauthorizedAccessException`.
+- **Controllers** turn the result into a response with `ResultExtensions.Match`
+  (`NotFound` → 404, `Forbidden` → 403, as `ProblemDetails`). Adding a new `ErrorType`
+  means extending that mapping.
+- **Domain invariants** (a rule an aggregate enforces on its own state) still throw
+  `DomainException` (→ 409). Technical failures (concurrency conflict, unreadable event
+  stream) stay exceptions too.
+- Not yet migrated: `CurrentSpeakerProvider`, the speaker lookup in `UpdateSpeakerProfile`
+  and read-model query handlers still throw `NotFoundException` / return `null`; move them
+  over when you touch them rather than mixing styles within one new use case.
+
+`Result`, `Error` and `ErrorType` live in each context's Domain project (duplicated like the
+other technical building blocks, with their own unit tests). The `ApiControllers` architecture
+rule permits dependencies on the Domain projects and `ConferenceExample.API.Extensions` for
+exactly this reason.
 
 ## Event sourcing
 
