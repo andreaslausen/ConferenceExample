@@ -287,7 +287,7 @@ public class Conference : AggregateRoot
     {
         if (!_rooms.Any(r => r.Id == roomId))
         {
-            throw new NotFoundException(
+            throw new NotPartOfConferenceException(
                 $"Room with id '{roomId.Value}' does not exist for this conference."
             );
         }
@@ -327,7 +327,7 @@ public class Conference : AggregateRoot
 
         if (!_talkTypes.Any(tt => tt.Id == talkTypeId))
         {
-            throw new NotFoundException(
+            throw new NotPartOfConferenceException(
                 $"Talk type with id '{talkTypeId.Value}' does not exist for this conference."
             );
         }
@@ -420,7 +420,7 @@ public class Conference : AggregateRoot
 
     private Talk FindTalk(Guid talkId) =>
         _talks.FirstOrDefault(s => s.Id.Value == (GuidV7)talkId)
-        ?? throw new NotFoundException($"Talk '{talkId}' is not part of this conference.");
+        ?? throw new NotPartOfConferenceException($"Talk '{talkId}' is not part of this conference.");
 
     private TalkType FindTalkType(Guid talkTypeId) =>
         _talkTypes.First(tt => tt.Id.Value == (GuidV7)talkTypeId);

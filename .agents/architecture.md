@@ -126,8 +126,9 @@ Expected failures are values, not exceptions (see ADR-6 in
   stream) stay exceptions too.
 - Read-model query handlers follow the same rule: "no such row" (or "not yours" where we
   deliberately hide existence) is `Error.NotFound`, not `null`.
-- Remaining exceptions on purpose: the Conference aggregate throws `NotFoundException` for a
-  room, talk or talk type that isn't part of it (mapped to 404 by `NotFoundExceptionHandler`),
+- Remaining exceptions on purpose: the Conference aggregate throws `NotPartOfConferenceException`
+  for a room, talk or talk type that isn't part of it (mapped to 404 by
+  `NotPartOfConferenceExceptionHandler`),
   and the authentication infrastructure throws `UnauthorizedAccessException` for bad or missing
   token claims (mapped to 403 by `AuthorizationExceptionHandler`).
 
