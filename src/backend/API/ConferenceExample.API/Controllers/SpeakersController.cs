@@ -1,9 +1,10 @@
+using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
-using ConferenceExample.Speaker.Application;
 using ConferenceExample.Speaker.Application.CreateSpeakerProfile;
 using ConferenceExample.Speaker.Application.GetMyProfile;
 using ConferenceExample.Speaker.Application.GetSpeakerById;
 using ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
+using ConferenceExample.Speaker.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,8 +36,7 @@ public class SpeakersController(ISpeakerService speakerService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateSpeakerProfileDto dto)
     {
-        await speakerService.UpdateProfile(dto);
-        return NoContent();
+        return (await speakerService.UpdateProfile(dto)).Match(NoContent);
     }
 
     [HttpGet("profile", Name = "GetMyProfile")]

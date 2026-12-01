@@ -1,6 +1,6 @@
-using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Application.DeleteTalk;
 
@@ -9,15 +9,21 @@ public class DeleteTalkCommandHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IDeleteTalkCommandHandler
 {
-    public async Task Handle(DeleteTalkCommand command)
+    public async Task<Result> Handle(DeleteTalkCommand command)
     {
-        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId))) ?? throw new NotFoundException("Talk not found.");
+        var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        if (talkResult.IsFailure)
+        {
+            return talkResult.Error;
+        }
+
+        var talk = talkResult.Value;
 
         var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
 
         if (talk.SpeakerId != currentSpeakerId)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"Speaker {currentSpeakerId.Value} is not authorized to delete talk {talk.Id.Value}."
             );
         }
@@ -25,5 +31,7 @@ public class DeleteTalkCommandHandler(
         talk.Delete();
 
         await talkRepository.Save(talk);
+
+        return Result.Success();
     }
 }

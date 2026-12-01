@@ -1,7 +1,7 @@
-using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Application.SubmitTalkToConference;
 
@@ -10,20 +10,26 @@ public class SubmitTalkToConferenceCommandHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : ISubmitTalkToConferenceCommandHandler
 {
-    public async Task Handle(SubmitTalkToConferenceCommand command)
+    public async Task<Result> Handle(SubmitTalkToConferenceCommand command)
     {
         // Whether the conference exists, is accepting submissions, and knows the requested talk
         // type are all the conference's own concerns — the Talk BC keeps no copy of that state to
         // check synchronously. Conference decides asynchronously once this talk's
         // TalkSubmittedToConferenceEvent reaches it, and reports back with either
         // TalkSubmissionRegisteredEvent or TalkSubmissionRejectedEvent.
-        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId))) ?? throw new NotFoundException("Talk not found.");
+        var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        if (talkResult.IsFailure)
+        {
+            return talkResult.Error;
+        }
+
+        var talk = talkResult.Value;
 
         var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
 
         if (talk.SpeakerId != currentSpeakerId)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"Speaker {currentSpeakerId.Value} is not authorized to submit talk {talk.Id.Value}."
             );
         }
@@ -34,5 +40,7 @@ public class SubmitTalkToConferenceCommandHandler(
         );
 
         await talkRepository.Save(talk);
+
+        return Result.Success();
     }
 }

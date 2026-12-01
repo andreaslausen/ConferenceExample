@@ -1,9 +1,9 @@
 using System.Text.Json;
 using ConferenceExample.EventStore;
-using ConferenceExample.Talk.Domain;
-using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.TalkManagement.Events;
+using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Persistence;
 
@@ -20,13 +20,13 @@ public class TalkRepository(ITalkEventStore eventStore) : ITalkRepository
         [nameof(TalkSubmittedToConferenceEvent)] = typeof(TalkSubmittedToConferenceEvent),
     };
 
-    public async Task<Domain.TalkManagement.Talk?> GetById(TalkId id)
+    public async Task<Result<Domain.TalkManagement.Talk>> GetById(TalkId id)
     {
         var storedEvents = await eventStore.GetEvents(id.Value);
 
         if (storedEvents.Count == 0)
         {
-            return null;
+            return Error.NotFound($"Talk with id {id.Value} not found.");
         }
 
         var domainEvents = storedEvents.Select(Deserialize).ToList();

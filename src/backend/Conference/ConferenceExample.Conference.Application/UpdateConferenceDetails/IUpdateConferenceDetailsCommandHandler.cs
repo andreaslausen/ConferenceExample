@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.UpdateConferenceDetails;
 
 public interface IUpdateConferenceDetailsCommandHandler
 {
-    Task Handle(UpdateConferenceDetailsCommand command);
+    Task<Result> Handle(UpdateConferenceDetailsCommand command);
 }

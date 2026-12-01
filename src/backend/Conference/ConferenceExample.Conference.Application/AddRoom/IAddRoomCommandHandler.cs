@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.AddRoom;
 
 public interface IAddRoomCommandHandler
 {
-    Task<RoomAddedDto> Handle(AddRoomCommand command);
+    Task<Result<RoomAddedDto>> Handle(AddRoomCommand command);
 }

@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.RejectTalk;
 
 public interface IRejectTalkCommandHandler
 {
-    Task Handle(RejectTalkCommand command);
+    Task<Result> Handle(RejectTalkCommand command);
 }

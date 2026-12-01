@@ -1,11 +1,12 @@
+using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
-using ConferenceExample.Talk.Application;
 using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
+using ConferenceExample.Talk.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -69,8 +70,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> EditTalk(Guid id, [FromBody] EditTalkDto dto)
     {
-        await talkService.EditTalk(id, dto);
-        return NoContent();
+        return (await talkService.EditTalk(id, dto)).Match(NoContent);
     }
 
     [HttpDelete("{id:guid}", Name = "DeleteTalk")]
@@ -81,8 +81,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteTalk(Guid id)
     {
-        await talkService.DeleteTalk(id);
-        return NoContent();
+        return (await talkService.DeleteTalk(id)).Match(NoContent);
     }
 
     /// <summary>
@@ -101,8 +100,9 @@ public class TalksController(ITalkService talkService) : ControllerBase
         [FromBody] SubmitTalkToConferenceDto dto
     )
     {
-        await talkService.SubmitTalkToConference(id, dto);
-        return Accepted($"/api/talks/{id}/submissions");
+        return (await talkService.SubmitTalkToConference(id, dto)).Match(() =>
+            Accepted($"/api/talks/{id}/submissions")
+        );
     }
 
     [HttpGet("{id:guid}/submissions", Name = "GetTalkSubmissions")]

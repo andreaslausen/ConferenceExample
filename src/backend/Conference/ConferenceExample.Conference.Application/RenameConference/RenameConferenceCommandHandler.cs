@@ -1,7 +1,7 @@
-using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
-using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain.ValueObjects;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.RenameConference;
 
@@ -10,11 +10,17 @@ public class RenameConferenceCommandHandler(
     ICurrentUserService currentUserService
 ) : IRenameConferenceCommandHandler
 {
-    public async Task Handle(RenameConferenceCommand command)
+    public async Task<Result> Handle(RenameConferenceCommand command)
     {
-        var conference = await conferenceRepository.GetById(
+        var conferenceResult = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(command.Id))
-        ) ?? throw new NotFoundException("Conference not found.");
+        );
+        if (conferenceResult.IsFailure)
+        {
+            return conferenceResult.Error;
+        }
+
+        var conference = conferenceResult.Value;
 
         // Check ownership: Only the organizer who created the conference can rename it
         var currentUserId = currentUserService.GetCurrentUserId();
@@ -22,12 +28,14 @@ public class RenameConferenceCommandHandler(
 
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"User {currentUserId} is not authorized to rename conference {conference.Id.Value}. Only the organizer who created the conference can rename it."
             );
         }
 
         conference.Rename(new Text(command.Name));
         await conferenceRepository.Save(conference);
+
+        return Result.Success();
     }
 }

@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.GetConferenceProgram;
 
 public interface IGetConferenceProgramQueryHandler
 {
-    Task<IReadOnlyList<GetConferenceProgramDto>> Handle(GetConferenceProgramQuery query);
+    Task<Result<IReadOnlyList<GetConferenceProgramDto>>> Handle(GetConferenceProgramQuery query);
 }

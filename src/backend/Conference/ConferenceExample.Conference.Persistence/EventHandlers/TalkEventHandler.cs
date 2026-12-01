@@ -1,9 +1,9 @@
 using System.Text.Json;
-using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
-using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.TalkManagement.Events;
+using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Persistence.Projections;
 using ConferenceExample.EventStore;
 
@@ -37,8 +37,8 @@ public class TalkEventHandler(
         var talkId = storedEvent.AggregateId;
         var conferenceId = new ConferenceId(new GuidV7(payload.ConferenceId));
 
-        var conference = await conferenceRepository.GetById(conferenceId);
-        if (conference is null)
+        var conferenceResult = await conferenceRepository.GetById(conferenceId);
+        if (conferenceResult.IsFailure)
         {
             // No Conference aggregate exists to raise a domain event from, so this isn't a fact
             // about Conference's own history — it's purely an integration notification back to
@@ -51,6 +51,7 @@ public class TalkEventHandler(
             return;
         }
 
+        var conference = conferenceResult.Value;
         conference.SubmitTalk(
             new TalkId(new GuidV7(talkId)),
             new TalkTypeId(new GuidV7(payload.TalkTypeId))

@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.ChangeConferenceStatus;
 
 public interface IChangeConferenceStatusCommandHandler
 {
-    Task Handle(ChangeConferenceStatusCommand command);
+    Task<Result> Handle(ChangeConferenceStatusCommand command);
 }

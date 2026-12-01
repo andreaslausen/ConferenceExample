@@ -1,7 +1,7 @@
-using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.AcceptTalk;
 
@@ -10,11 +10,17 @@ public class AcceptTalkCommandHandler(
     ICurrentUserService currentUserService
 ) : IAcceptTalkCommandHandler
 {
-    public async Task Handle(AcceptTalkCommand command)
+    public async Task<Result> Handle(AcceptTalkCommand command)
     {
-        var conference = await conferenceRepository.GetById(
+        var conferenceResult = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(command.ConferenceId))
-        ) ?? throw new NotFoundException("Conference not found.");
+        );
+        if (conferenceResult.IsFailure)
+        {
+            return conferenceResult.Error;
+        }
+
+        var conference = conferenceResult.Value;
 
         // Check ownership: Only the organizer who created the conference can accept talks
         var currentUserId = currentUserService.GetCurrentUserId();
@@ -22,12 +28,14 @@ public class AcceptTalkCommandHandler(
 
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"User {currentUserId} is not authorized to accept talks for conference {conference.Id.Value}. Only the organizer who created the conference can accept talks."
             );
         }
 
         conference.AcceptTalk(new TalkId(new GuidV7(command.TalkId)));
         await conferenceRepository.Save(conference);
+
+        return Result.Success();
     }
 }

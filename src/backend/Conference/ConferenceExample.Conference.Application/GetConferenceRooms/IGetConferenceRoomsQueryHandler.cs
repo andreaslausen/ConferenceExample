@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.GetConferenceRooms;
 
 public interface IGetConferenceRoomsQueryHandler
 {
-    Task<IReadOnlyList<GetConferenceRoomsDto>> Handle(GetConferenceRoomsQuery query);
+    Task<Result<IReadOnlyList<GetConferenceRoomsDto>>> Handle(GetConferenceRoomsQuery query);
 }

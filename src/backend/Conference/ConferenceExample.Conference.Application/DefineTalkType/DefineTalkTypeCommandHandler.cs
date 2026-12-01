@@ -1,7 +1,7 @@
-using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
-using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain.ValueObjects;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.DefineTalkType;
 
@@ -10,11 +10,17 @@ public class DefineTalkTypeCommandHandler(
     ICurrentUserService currentUserService
 ) : IDefineTalkTypeCommandHandler
 {
-    public async Task<TalkTypeDefinedDto> Handle(DefineTalkTypeCommand command)
+    public async Task<Result<TalkTypeDefinedDto>> Handle(DefineTalkTypeCommand command)
     {
-        var conference = await conferenceRepository.GetById(
+        var conferenceResult = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(command.ConferenceId))
-        ) ?? throw new NotFoundException("Conference not found.");
+        );
+        if (conferenceResult.IsFailure)
+        {
+            return conferenceResult.Error;
+        }
+
+        var conference = conferenceResult.Value;
 
         // Check ownership: Only the organizer who created the conference can define talk types
         var currentUserId = currentUserService.GetCurrentUserId();
@@ -22,7 +28,7 @@ public class DefineTalkTypeCommandHandler(
 
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"User {currentUserId} is not authorized to define talk types for conference {conference.Id.Value}. Only the organizer who created the conference can define talk types."
             );
         }

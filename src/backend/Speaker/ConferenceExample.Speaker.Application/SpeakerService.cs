@@ -2,6 +2,7 @@ using ConferenceExample.Speaker.Application.CreateSpeakerProfile;
 using ConferenceExample.Speaker.Application.GetMyProfile;
 using ConferenceExample.Speaker.Application.GetSpeakerById;
 using ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
+using ConferenceExample.Speaker.Domain;
 
 namespace ConferenceExample.Speaker.Application;
 
@@ -18,10 +19,10 @@ public class SpeakerService(
         return await createSpeakerProfileCommandHandler.Handle(command);
     }
 
-    public async Task UpdateProfile(UpdateSpeakerProfileDto dto)
+    public async Task<Result> UpdateProfile(UpdateSpeakerProfileDto dto)
     {
         var command = new UpdateSpeakerProfileCommand(dto.FirstName, dto.LastName, dto.Biography);
-        await updateSpeakerProfileCommandHandler.Handle(command);
+        return await updateSpeakerProfileCommandHandler.Handle(command);
     }
 
     public async Task<GetMyProfileDto?> GetMyProfile()

@@ -1,7 +1,7 @@
-using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.GetConferenceTalks;
 
@@ -11,19 +11,25 @@ public class GetConferenceTalksQueryHandler(
     ICurrentUserService currentUserService
 ) : IGetConferenceTalksQueryHandler
 {
-    public async Task<(IReadOnlyList<GetConferenceTalksDto> Items, int TotalCount)> Handle(
+    public async Task<Result<(IReadOnlyList<GetConferenceTalksDto> Items, int TotalCount)>> Handle(
         GetConferenceTalksQuery query
     )
     {
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
-        var conference = await conferenceRepository.GetById(conferenceId) ?? throw new NotFoundException("Conference not found.");
+        var conferenceResult = await conferenceRepository.GetById(conferenceId);
+        if (conferenceResult.IsFailure)
+        {
+            return conferenceResult.Error;
+        }
+
+        var conference = conferenceResult.Value;
 
         var currentUserId = currentUserService.GetCurrentUserId();
         var currentOrganizerId = new OrganizerId(new GuidV7(currentUserId));
 
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"User {currentUserId} is not authorized to view talks for conference {conference.Id.Value}. Only the organizer who created the conference can view submitted talks."
             );
         }

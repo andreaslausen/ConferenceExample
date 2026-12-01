@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.RenameConference;
 
 public interface IRenameConferenceCommandHandler
 {
-    Task Handle(RenameConferenceCommand command);
+    Task<Result> Handle(RenameConferenceCommand command);
 }

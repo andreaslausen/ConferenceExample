@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.AssignTalkToRoom;
 
 public interface IAssignTalkToRoomCommandHandler
 {
-    Task Handle(AssignTalkToRoomCommand command);
+    Task<Result> Handle(AssignTalkToRoomCommand command);
 }

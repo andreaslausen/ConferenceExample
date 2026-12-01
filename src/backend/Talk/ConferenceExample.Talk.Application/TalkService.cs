@@ -6,6 +6,7 @@ using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using ConferenceExample.Talk.Domain.ValueObjects;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Application;
 
@@ -45,7 +46,7 @@ public class TalkService(
         return await getTalkByIdQueryHandler.Handle(query);
     }
 
-    public async Task EditTalk(Guid talkId, EditTalkDto editTalkDto)
+    public async Task<Result> EditTalk(Guid talkId, EditTalkDto editTalkDto)
     {
         var command = new EditTalkCommand(
             talkId,
@@ -54,15 +55,15 @@ public class TalkService(
             editTalkDto.Tags
         );
 
-        await editTalkCommandHandler.Handle(command);
+        return await editTalkCommandHandler.Handle(command);
     }
 
-    public async Task DeleteTalk(Guid talkId)
+    public async Task<Result> DeleteTalk(Guid talkId)
     {
-        await deleteTalkCommandHandler.Handle(new DeleteTalkCommand(talkId));
+        return await deleteTalkCommandHandler.Handle(new DeleteTalkCommand(talkId));
     }
 
-    public async Task SubmitTalkToConference(Guid talkId, SubmitTalkToConferenceDto submitTalkDto)
+    public async Task<Result> SubmitTalkToConference(Guid talkId, SubmitTalkToConferenceDto submitTalkDto)
     {
         var command = new SubmitTalkToConferenceCommand(
             talkId,
@@ -70,7 +71,7 @@ public class TalkService(
             submitTalkDto.TalkTypeId
         );
 
-        await submitTalkToConferenceCommandHandler.Handle(command);
+        return await submitTalkToConferenceCommandHandler.Handle(command);
     }
 
     public async Task<IReadOnlyList<GetTalkSubmissionsDto>?> GetTalkSubmissions(Guid talkId)
