@@ -9,13 +9,19 @@ public class CurrentSpeakerProvider(
     ICurrentUserService currentUserService
 ) : ICurrentSpeakerProvider
 {
-    public async Task<SpeakerId> GetCurrentSpeakerId()
+    public async Task<Result<SpeakerId>> GetCurrentSpeakerId()
     {
         var userId = new UserId(new GuidV7(currentUserService.GetCurrentUserId()));
 
-        return await speakerReplica.FindSpeakerIdByUserId(userId)
-            ?? throw new NotFoundException(
+        var speakerId = await speakerReplica.FindSpeakerIdByUserId(userId);
+
+        if (speakerId is null)
+        {
+            return Error.NotFound(
                 "No speaker profile exists for this account. Create a speaker profile first."
             );
+        }
+
+        return speakerId;
     }
 }

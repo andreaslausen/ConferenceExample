@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 
@@ -8,9 +9,15 @@ public class CreateTalkCommandHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : ICreateTalkCommandHandler
 {
-    public async Task<Guid> Handle(CreateTalkCommand command)
+    public async Task<Result<Guid>> Handle(CreateTalkCommand command)
     {
-        var speakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var speakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (speakerIdResult.IsFailure)
+        {
+            return speakerIdResult.Error;
+        }
+
+        var speakerId = speakerIdResult.Value;
 
         var talkId = new TalkId(GuidV7.NewGuid());
         var talk = Domain.TalkManagement.Talk.Create(

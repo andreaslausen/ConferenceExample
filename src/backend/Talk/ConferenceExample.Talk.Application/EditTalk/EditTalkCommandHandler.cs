@@ -21,7 +21,13 @@ public class EditTalkCommandHandler(
 
         // Only the speaker who owns the talk may edit it. Submissions already registered by a
         // conference keep the content they were submitted with — see Talk.SubmitToConference.
-        var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var currentSpeakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (currentSpeakerIdResult.IsFailure)
+        {
+            return currentSpeakerIdResult.Error;
+        }
+
+        var currentSpeakerId = currentSpeakerIdResult.Value;
 
         if (talk.SpeakerId != currentSpeakerId)
         {

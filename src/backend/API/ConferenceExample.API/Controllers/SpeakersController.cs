@@ -47,12 +47,7 @@ public class SpeakersController(ISpeakerService speakerService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GetMyProfileDto>> GetMyProfile()
     {
-        var profile = await speakerService.GetMyProfile();
-
-        if (profile is null)
-            return NotFound();
-
-        return Ok(profile);
+        return (await speakerService.GetMyProfile()).Match(profile => Ok(profile));
     }
 
     [HttpGet("{id:guid}", Name = "GetSpeakerById")]
@@ -62,11 +57,6 @@ public class SpeakersController(ISpeakerService speakerService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GetSpeakerByIdDto>> GetSpeakerById(Guid id)
     {
-        var speaker = await speakerService.GetSpeakerById(id);
-
-        if (speaker is null)
-            return NotFound();
-
-        return Ok(speaker);
+        return (await speakerService.GetSpeakerById(id)).Match(speaker => Ok(speaker));
     }
 }

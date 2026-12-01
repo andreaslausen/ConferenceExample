@@ -1,6 +1,8 @@
+using ConferenceExample.Talk.Domain;
+
 namespace ConferenceExample.Talk.Application.GetTalkSubmissions;
 
 public interface IGetTalkSubmissionsQueryHandler
 {
-    Task<IReadOnlyList<GetTalkSubmissionsDto>?> Handle(GetTalkSubmissionsQuery query);
+    Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> Handle(GetTalkSubmissionsQuery query);
 }

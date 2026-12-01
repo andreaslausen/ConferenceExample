@@ -19,7 +19,13 @@ public class DeleteTalkCommandHandler(
 
         var talk = talkResult.Value;
 
-        var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var currentSpeakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (currentSpeakerIdResult.IsFailure)
+        {
+            return currentSpeakerIdResult.Error;
+        }
+
+        var currentSpeakerId = currentSpeakerIdResult.Value;
 
         if (talk.SpeakerId != currentSpeakerId)
         {

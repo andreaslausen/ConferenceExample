@@ -1,14 +1,13 @@
 using ConferenceExample.Conference.Domain;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using SpeakerNotFoundException = ConferenceExample.Speaker.Domain.NotFoundException;
-using TalkNotFoundException = ConferenceExample.Talk.Domain.NotFoundException;
 
 namespace ConferenceExample.API.Extensions;
 
 /// <summary>
-/// Maps any bounded context's <c>NotFoundException</c> (entity looked up by id does not exist)
-/// to a 404 Not Found response.
+/// Maps the Conference aggregate's <see cref="NotFoundException"/> (a room, talk or talk type
+/// that is not part of the conference) to a 404 Not Found response. Lookups of whole aggregates
+/// and ownership checks don't throw — they return a <c>Result</c> (see <see cref="ResultExtensions"/>).
 /// </summary>
 public class NotFoundExceptionHandler : IExceptionHandler
 {
@@ -18,10 +17,7 @@ public class NotFoundExceptionHandler : IExceptionHandler
         CancellationToken cancellationToken
     )
     {
-        if (
-            exception
-            is not (NotFoundException or SpeakerNotFoundException or TalkNotFoundException)
-        )
+        if (exception is not NotFoundException)
         {
             return false;
         }

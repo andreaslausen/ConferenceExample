@@ -25,12 +25,12 @@ public class SpeakerService(
         return await updateSpeakerProfileCommandHandler.Handle(command);
     }
 
-    public async Task<GetMyProfileDto?> GetMyProfile()
+    public async Task<Result<GetMyProfileDto>> GetMyProfile()
     {
         return await getMyProfileQueryHandler.Handle(new GetMyProfileQuery());
     }
 
-    public async Task<GetSpeakerByIdDto?> GetSpeakerById(Guid speakerId)
+    public async Task<Result<GetSpeakerByIdDto>> GetSpeakerById(Guid speakerId)
     {
         return await getSpeakerByIdQueryHandler.Handle(new GetSpeakerByIdQuery(speakerId));
     }

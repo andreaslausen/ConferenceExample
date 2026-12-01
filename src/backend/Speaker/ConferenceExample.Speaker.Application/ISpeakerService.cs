@@ -10,6 +10,6 @@ public interface ISpeakerService
 {
     Task<SpeakerProfileCreatedDto> CreateProfile(CreateSpeakerProfileDto dto);
     Task<Result> UpdateProfile(UpdateSpeakerProfileDto dto);
-    Task<GetMyProfileDto?> GetMyProfile();
-    Task<GetSpeakerByIdDto?> GetSpeakerById(Guid speakerId);
+    Task<Result<GetMyProfileDto>> GetMyProfile();
+    Task<Result<GetSpeakerByIdDto>> GetSpeakerById(Guid speakerId);
 }

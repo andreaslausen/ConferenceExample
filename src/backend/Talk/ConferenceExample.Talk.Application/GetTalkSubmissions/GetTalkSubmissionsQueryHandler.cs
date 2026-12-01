@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
@@ -16,19 +17,25 @@ public class GetTalkSubmissionsQueryHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IGetTalkSubmissionsQueryHandler
 {
-    public async Task<IReadOnlyList<GetTalkSubmissionsDto>?> Handle(GetTalkSubmissionsQuery query)
+    public async Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> Handle(GetTalkSubmissionsQuery query)
     {
         var talkId = new TalkId(new GuidV7(query.TalkId));
 
         var talk = await talkReadModelRepository.GetById(talkId);
 
         if (talk is null)
-            return null;
+            return Error.NotFound($"Talk with id {query.TalkId} not found.");
 
-        var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var currentSpeakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (currentSpeakerIdResult.IsFailure)
+        {
+            return currentSpeakerIdResult.Error;
+        }
+
+        var currentSpeakerId = currentSpeakerIdResult.Value;
 
         if (new SpeakerId(new GuidV7(talk.SpeakerId)) != currentSpeakerId)
-            return null;
+            return Error.NotFound($"Talk with id {query.TalkId} not found.");
 
         var submissions = await submissionReadModelRepository.GetByTalkId(talkId);
 

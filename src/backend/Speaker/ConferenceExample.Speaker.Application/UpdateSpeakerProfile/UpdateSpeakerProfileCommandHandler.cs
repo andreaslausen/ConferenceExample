@@ -15,9 +15,11 @@ public class UpdateSpeakerProfileCommandHandler(
     {
         var userId = new UserId(new GuidV7(currentUserService.GetCurrentUserId()));
 
-        var speakerId =
-            await speakerLookup.FindSpeakerIdByUserId(userId)
-            ?? throw new NotFoundException("No speaker profile exists for this account.");
+        var speakerId = await speakerLookup.FindSpeakerIdByUserId(userId);
+        if (speakerId is null)
+        {
+            return Error.NotFound("No speaker profile exists for this account.");
+        }
 
         var speakerResult = await speakerRepository.GetById(speakerId);
         if (speakerResult.IsFailure)

@@ -189,9 +189,9 @@ a|
 Expected failures are values, not exceptions. Each bounded context's Domain project has its own copy of a small `Result` / `Result<T>` type with an `Error` (kind `NotFound` or `Forbidden`, plus a message).
 
 * *Repositories* (`IConferenceRepository`, `ISpeakerRepository`, `ITalkRepository`) return `Result<T>`; an unknown aggregate id is `Error.NotFound`.
-* *Application handlers and services* return `Result` / `Result<T>` and propagate failures from repositories. Ownership violations are reported as `Error.Forbidden`.
+* *Application handlers and services* — commands and queries alike, including read-model queries — return `Result` / `Result<T>` and propagate failures from repositories. A missing read-model row, or one the caller must not see, is `Error.NotFound`; ownership violations are `Error.Forbidden`.
 * *Controllers* translate the result into an HTTP response with `ResultExtensions.Match` (`NotFound` becomes 404, `Forbidden` becomes 403, both as `ProblemDetails`).
-* *Violated business invariants* inside aggregates remain exceptions (`DomainException`, mapped to 409), as do technical failures such as concurrency conflicts or an unreadable event stream. They signal "this must not happen" rather than an outcome the caller is expected to handle.
+* *Violated business invariants* inside aggregates remain exceptions (`DomainException`, mapped to 409), as do technical failures such as concurrency conflicts, an unreadable event stream or a malformed token claim (`UnauthorizedAccessException` from the authentication infrastructure, mapped to 403). They signal "this must not happen" rather than an outcome the caller is expected to handle. The Conference aggregate additionally throws `NotFoundException` for a room, talk or talk type that is not part of it; that stays an exception because the aggregate has no way to return a `Result` without changing every domain method (mapped to 404).
 
 Like the other technical building blocks, `Result` is duplicated per bounded context instead of shared (see "Technical building blocks are duplicated on purpose"). Because the application layer exposes these types, the architecture test allows controllers to depend on the Domain projects; in practice they only use `Result` and `Error`.
 
@@ -205,7 +205,7 @@ a|
 | Consequences
 a|
 * *Positive:* Failure paths are explicit and checked by the compiler. The HTTP behaviour of the API did not change.
-* *Negative / trade-offs:* Handlers carry a small amount of boilerplate (`if (result.IsFailure) return result.Error;`). `Result` exists three times, once per bounded context, each with its own unit tests (100% mutation score). Some places still use exceptions for expected outcomes (resolving the current speaker, read-model queries); they can be moved over incrementally.
+* *Negative / trade-offs:* Handlers carry a small amount of boilerplate (`if (result.IsFailure) return result.Error;`). `Result` exists three times, once per bounded context, each with its own unit tests (100% mutation score). The Conference aggregate still throws `NotFoundException` for unknown child entities, so a 404 can come from two mechanisms.
 |===
 
 == Open Decisions

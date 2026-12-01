@@ -20,7 +20,7 @@ public class TalkService(
     IGetTalkSubmissionsQueryHandler getTalkSubmissionsQueryHandler
 ) : ITalkService
 {
-    public async Task<Guid> CreateTalk(CreateTalkDto createTalkDto)
+    public async Task<Result<Guid>> CreateTalk(CreateTalkDto createTalkDto)
     {
         var command = new CreateTalkCommand(
             createTalkDto.Title,
@@ -31,7 +31,7 @@ public class TalkService(
         return await createTalkCommandHandler.Handle(command);
     }
 
-    public async Task<(IReadOnlyList<GetMyTalksDto> Items, int TotalCount)> GetMyTalks(
+    public async Task<Result<(IReadOnlyList<GetMyTalksDto> Items, int TotalCount)>> GetMyTalks(
         int page,
         int pageSize
     )
@@ -40,7 +40,7 @@ public class TalkService(
         return await getMyTalksQueryHandler.Handle(query);
     }
 
-    public async Task<GetTalkByIdDto?> GetTalkById(Guid talkId)
+    public async Task<Result<GetTalkByIdDto>> GetTalkById(Guid talkId)
     {
         var query = new GetTalkByIdQuery(talkId);
         return await getTalkByIdQueryHandler.Handle(query);
@@ -74,7 +74,7 @@ public class TalkService(
         return await submitTalkToConferenceCommandHandler.Handle(command);
     }
 
-    public async Task<IReadOnlyList<GetTalkSubmissionsDto>?> GetTalkSubmissions(Guid talkId)
+    public async Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> GetTalkSubmissions(Guid talkId)
     {
         return await getTalkSubmissionsQueryHandler.Handle(new GetTalkSubmissionsQuery(talkId));
     }

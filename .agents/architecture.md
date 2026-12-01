@@ -94,7 +94,7 @@ API  ──►  Application  ──►  Domain
 
 Each Domain project (and `ConferenceExample.Authentication`) has its own copy of the same
 small set of technical building blocks: `AggregateRoot`, `DomainException`,
-`NotFoundException`, `Result`/`Result<T>`/`Error`/`ErrorType`, `IDomainEvent`, `GuidV7`, `Text`, `GuidExtensions`/`StringExtensions`,
+`Result`/`Result<T>`/`Error`/`ErrorType`, `IDomainEvent`, `GuidV7`, `Text`, `GuidExtensions`/`StringExtensions`,
 and a couple of generic value objects (`PageRequest`, `Time`). These used to live in a
 `SharedKernel` folder/namespace per context, which was misleading — nothing there was
 actually shared, each context held a byte-for-byte copy under its own namespace. That folder
@@ -124,9 +124,12 @@ Expected failures are values, not exceptions (see ADR-6 in
 - **Domain invariants** (a rule an aggregate enforces on its own state) still throw
   `DomainException` (→ 409). Technical failures (concurrency conflict, unreadable event
   stream) stay exceptions too.
-- Not yet migrated: `CurrentSpeakerProvider`, the speaker lookup in `UpdateSpeakerProfile`
-  and read-model query handlers still throw `NotFoundException` / return `null`; move them
-  over when you touch them rather than mixing styles within one new use case.
+- Read-model query handlers follow the same rule: "no such row" (or "not yours" where we
+  deliberately hide existence) is `Error.NotFound`, not `null`.
+- Remaining exceptions on purpose: the Conference aggregate throws `NotFoundException` for a
+  room, talk or talk type that isn't part of it (mapped to 404 by `NotFoundExceptionHandler`),
+  and the authentication infrastructure throws `UnauthorizedAccessException` for bad or missing
+  token claims (mapped to 403 by `AuthorizationExceptionHandler`).
 
 `Result`, `Error` and `ErrorType` live in each context's Domain project (duplicated like the
 other technical building blocks, with their own unit tests). The `ApiControllers` architecture

@@ -30,8 +30,9 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> CreateTalk([FromBody] CreateTalkDto dto)
     {
-        var talkId = await talkService.CreateTalk(dto);
-        return Created($"/api/talks/{talkId}", null);
+        return (await talkService.CreateTalk(dto)).Match(talkId =>
+            Created($"/api/talks/{talkId}", null)
+        );
     }
 
     [HttpGet("{id:guid}", Name = "GetTalkById")]
@@ -41,10 +42,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GetTalkByIdDto>> GetTalkById(Guid id)
     {
-        var talk = await talkService.GetTalkById(id);
-        if (talk is null)
-            return NotFound();
-        return Ok(talk);
+        return (await talkService.GetTalkById(id)).Match(talk => Ok(talk));
     }
 
     [HttpGet("my-talks", Name = "GetMyTalks")]
@@ -57,8 +55,9 @@ public class TalksController(ITalkService talkService) : ControllerBase
         [FromQuery] int pageSize = 20
     )
     {
-        var (items, totalCount) = await talkService.GetMyTalks(page, pageSize);
-        return Ok(new PagedResult<GetMyTalksDto>(items, totalCount, page, pageSize));
+        return (await talkService.GetMyTalks(page, pageSize)).Match(talks =>
+            Ok(new PagedResult<GetMyTalksDto>(talks.Items, talks.TotalCount, page, pageSize))
+        );
     }
 
     [HttpPut("{id:guid}", Name = "EditTalk")]
@@ -115,9 +114,6 @@ public class TalksController(ITalkService talkService) : ControllerBase
         Guid id
     )
     {
-        var submissions = await talkService.GetTalkSubmissions(id);
-        if (submissions is null)
-            return NotFound();
-        return Ok(submissions);
+        return (await talkService.GetTalkSubmissions(id)).Match(submissions => Ok(submissions));
     }
 }
