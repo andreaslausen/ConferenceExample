@@ -1,5 +1,5 @@
+using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
-using ConferenceExample.Conference.Application;
 using ConferenceExample.Conference.Application.AddRoom;
 using ConferenceExample.Conference.Application.AssignTalkToRoom;
 using ConferenceExample.Conference.Application.ChangeConferenceStatus;
@@ -10,12 +10,13 @@ using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
 using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
-using ConferenceExample.Conference.Application.GetConferenceTalks;
 using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
+using ConferenceExample.Conference.Application.GetConferenceTalks;
 using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
+using ConferenceExample.Conference.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -58,10 +59,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GetConferenceByIdDto>> GetById(Guid id)
     {
-        var conference = await conferenceService.GetConferenceById(id);
-        if (conference is null)
-            return NotFound();
-        return Ok(conference);
+        return (await conferenceService.GetConferenceById(id)).Match(conference => Ok(conference));
     }
 
     [HttpPost(Name = "CreateConference")]
@@ -90,8 +88,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         [FromBody] UpdateConferenceDetailsDto dto
     )
     {
-        await conferenceService.UpdateConferenceDetails(id, dto);
-        return NoContent();
+        return (await conferenceService.UpdateConferenceDetails(id, dto)).Match(NoContent);
     }
 
     [HttpPut("{id:guid}/name", Name = "RenameConference")]
@@ -103,8 +100,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> RenameConference(Guid id, [FromBody] RenameConferenceDto dto)
     {
-        await conferenceService.RenameConference(id, dto);
-        return NoContent();
+        return (await conferenceService.RenameConference(id, dto)).Match(NoContent);
     }
 
     [HttpPut("{id:guid}/status", Name = "ChangeConferenceStatus")]
@@ -119,8 +115,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         [FromBody] ChangeConferenceStatusDto dto
     )
     {
-        await conferenceService.ChangeConferenceStatus(id, dto);
-        return NoContent();
+        return (await conferenceService.ChangeConferenceStatus(id, dto)).Match(NoContent);
     }
 
     [HttpGet("{id:guid}/schedule", Name = "GetConferenceSchedule")]
@@ -133,8 +128,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         Guid id
     )
     {
-        var schedule = await conferenceService.GetConferenceSchedule(id);
-        return Ok(schedule);
+        return (await conferenceService.GetConferenceSchedule(id)).Match(schedule => Ok(schedule));
     }
 
     [HttpGet("{id:guid}/talks", Name = "GetConferenceTalks")]
@@ -149,8 +143,16 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         [FromQuery] int pageSize = 20
     )
     {
-        var (items, totalCount) = await conferenceService.GetConferenceTalks(id, page, pageSize);
-        return Ok(new PagedResult<GetConferenceTalksDto>(items, totalCount, page, pageSize));
+        return (await conferenceService.GetConferenceTalks(id, page, pageSize)).Match(talks =>
+            Ok(
+                new PagedResult<GetConferenceTalksDto>(
+                    talks.Items,
+                    talks.TotalCount,
+                    page,
+                    pageSize
+                )
+            )
+        );
     }
 
     [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/accept", Name = "AcceptTalk")]
@@ -161,8 +163,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> AcceptTalk(Guid conferenceId, Guid talkId)
     {
-        await conferenceService.AcceptTalk(conferenceId, talkId);
-        return NoContent();
+        return (await conferenceService.AcceptTalk(conferenceId, talkId)).Match(NoContent);
     }
 
     [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/reject", Name = "RejectTalk")]
@@ -173,8 +174,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> RejectTalk(Guid conferenceId, Guid talkId)
     {
-        await conferenceService.RejectTalk(conferenceId, talkId);
-        return NoContent();
+        return (await conferenceService.RejectTalk(conferenceId, talkId)).Match(NoContent);
     }
 
     [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/schedule", Name = "ScheduleTalk")]
@@ -190,8 +190,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         [FromBody] ScheduleTalkDto dto
     )
     {
-        await conferenceService.ScheduleTalk(conferenceId, talkId, dto);
-        return NoContent();
+        return (await conferenceService.ScheduleTalk(conferenceId, talkId, dto)).Match(NoContent);
     }
 
     [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/room", Name = "AssignTalkToRoom")]
@@ -207,8 +206,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         [FromBody] AssignTalkToRoomDto dto
     )
     {
-        await conferenceService.AssignTalkToRoom(conferenceId, talkId, dto);
-        return NoContent();
+        return (await conferenceService.AssignTalkToRoom(conferenceId, talkId, dto)).Match(NoContent);
     }
 
     [HttpGet("{id:guid}/talk-types", Name = "GetConferenceTalkTypes")]
@@ -219,8 +217,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         ActionResult<IReadOnlyList<GetConferenceTalkTypesDto>>
     > GetConferenceTalkTypes(Guid id)
     {
-        var talkTypes = await conferenceService.GetConferenceTalkTypes(id);
-        return Ok(talkTypes);
+        return (await conferenceService.GetConferenceTalkTypes(id)).Match(talkTypes => Ok(talkTypes));
     }
 
     [HttpPost("{id:guid}/talk-types", Name = "DefineTalkType")]
@@ -235,8 +232,9 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         [FromBody] DefineTalkTypeDto dto
     )
     {
-        var result = await conferenceService.DefineTalkType(id, dto);
-        return Created($"/api/conferences/{id}/talk-types/{result.TalkTypeId}", result);
+        return (await conferenceService.DefineTalkType(id, dto)).Match(result =>
+            Created($"/api/conferences/{id}/talk-types/{result.TalkTypeId}", result)
+        );
     }
 
     [HttpGet("{id:guid}/program", Name = "GetConferenceProgram")]
@@ -247,8 +245,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         Guid id
     )
     {
-        var program = await conferenceService.GetConferenceProgram(id);
-        return Ok(program);
+        return (await conferenceService.GetConferenceProgram(id)).Match(program => Ok(program));
     }
 
     [HttpGet("{id:guid}/rooms", Name = "GetConferenceRooms")]
@@ -261,8 +258,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         Guid id
     )
     {
-        var rooms = await conferenceService.GetConferenceRooms(id);
-        return Ok(rooms);
+        return (await conferenceService.GetConferenceRooms(id)).Match(rooms => Ok(rooms));
     }
 
     [HttpPost("{id:guid}/rooms", Name = "AddRoom")]
@@ -274,8 +270,9 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<RoomAddedDto>> AddRoom(Guid id, [FromBody] AddRoomDto dto)
     {
-        var result = await conferenceService.AddRoom(id, dto);
-        return Created($"/api/conferences/{id}/rooms/{result.RoomId}", result);
+        return (await conferenceService.AddRoom(id, dto)).Match(result =>
+            Created($"/api/conferences/{id}/rooms/{result.RoomId}", result)
+        );
     }
 
     [HttpDelete("{conferenceId:guid}/rooms/{roomId:guid}", Name = "RemoveRoom")]
@@ -286,8 +283,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> RemoveRoom(Guid conferenceId, Guid roomId)
     {
-        await conferenceService.RemoveRoom(conferenceId, roomId);
-        return NoContent();
+        return (await conferenceService.RemoveRoom(conferenceId, roomId)).Match(NoContent);
     }
 
     [HttpDelete("{conferenceId:guid}/talk-types/{talkTypeId:guid}", Name = "RemoveTalkType")]
@@ -298,7 +294,6 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> RemoveTalkType(Guid conferenceId, Guid talkTypeId)
     {
-        await conferenceService.RemoveTalkType(conferenceId, talkTypeId);
-        return NoContent();
+        return (await conferenceService.RemoveTalkType(conferenceId, talkTypeId)).Match(NoContent);
     }
 }

@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.ScheduleTalk;
 
 public interface IScheduleTalkCommandHandler
 {
-    Task Handle(ScheduleTalkCommand command);
+    Task<Result> Handle(ScheduleTalkCommand command);
 }

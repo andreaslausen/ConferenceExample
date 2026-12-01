@@ -1,6 +1,8 @@
+using ConferenceExample.Speaker.Domain;
+
 namespace ConferenceExample.Speaker.Application.GetSpeakerById;
 
 public interface IGetSpeakerByIdQueryHandler
 {
-    Task<GetSpeakerByIdDto?> Handle(GetSpeakerByIdQuery query);
+    Task<Result<GetSpeakerByIdDto>> Handle(GetSpeakerByIdQuery query);
 }

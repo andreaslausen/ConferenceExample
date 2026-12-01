@@ -1,8 +1,8 @@
 using System.Text.Json;
-using ConferenceExample.Conference.Domain;
-using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ConferenceManagement.Events;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement.Events;
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.EventStore;
 using ConferenceAggregate = ConferenceExample.Conference.Domain.ConferenceManagement.Conference;
 using GuidV7 = ConferenceExample.Conference.Domain.ValueObjects.Ids.GuidV7;
@@ -27,13 +27,13 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         [nameof(TalkTypeRemovedEvent)] = typeof(TalkTypeRemovedEvent),
     };
 
-    public async Task<ConferenceAggregate> GetById(ConferenceId id)
+    public async Task<Result<ConferenceAggregate>> GetById(ConferenceId id)
     {
         var storedEvents = await eventStore.GetEvents(id.Value);
 
         if (storedEvents.Count == 0)
         {
-            throw new NotFoundException($"Conference with id {id.Value} not found.");
+            return Error.NotFound($"Conference with id {id.Value} not found.");
         }
 
         var domainEvents = storedEvents.Select(Deserialize).ToList();

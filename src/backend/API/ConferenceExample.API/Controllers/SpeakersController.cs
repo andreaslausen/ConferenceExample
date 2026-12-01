@@ -1,9 +1,10 @@
+using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
-using ConferenceExample.Speaker.Application;
 using ConferenceExample.Speaker.Application.CreateSpeakerProfile;
 using ConferenceExample.Speaker.Application.GetMyProfile;
 using ConferenceExample.Speaker.Application.GetSpeakerById;
 using ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
+using ConferenceExample.Speaker.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,8 +36,7 @@ public class SpeakersController(ISpeakerService speakerService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateSpeakerProfileDto dto)
     {
-        await speakerService.UpdateProfile(dto);
-        return NoContent();
+        return (await speakerService.UpdateProfile(dto)).Match(NoContent);
     }
 
     [HttpGet("profile", Name = "GetMyProfile")]
@@ -47,12 +47,7 @@ public class SpeakersController(ISpeakerService speakerService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GetMyProfileDto>> GetMyProfile()
     {
-        var profile = await speakerService.GetMyProfile();
-
-        if (profile is null)
-            return NotFound();
-
-        return Ok(profile);
+        return (await speakerService.GetMyProfile()).Match(profile => Ok(profile));
     }
 
     [HttpGet("{id:guid}", Name = "GetSpeakerById")]
@@ -62,11 +57,6 @@ public class SpeakersController(ISpeakerService speakerService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GetSpeakerByIdDto>> GetSpeakerById(Guid id)
     {
-        var speaker = await speakerService.GetSpeakerById(id);
-
-        if (speaker is null)
-            return NotFound();
-
-        return Ok(speaker);
+        return (await speakerService.GetSpeakerById(id)).Match(speaker => Ok(speaker));
     }
 }

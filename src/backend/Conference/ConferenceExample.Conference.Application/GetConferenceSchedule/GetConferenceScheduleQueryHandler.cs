@@ -1,6 +1,7 @@
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.GetConferenceSchedule;
 
@@ -10,19 +11,25 @@ public class GetConferenceScheduleQueryHandler(
     ICurrentUserService currentUserService
 ) : IGetConferenceScheduleQueryHandler
 {
-    public async Task<IReadOnlyList<GetConferenceScheduleDto>> Handle(
+    public async Task<Result<IReadOnlyList<GetConferenceScheduleDto>>> Handle(
         GetConferenceScheduleQuery query
     )
     {
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
-        var conference = await conferenceRepository.GetById(conferenceId);
+        var conferenceResult = await conferenceRepository.GetById(conferenceId);
+        if (conferenceResult.IsFailure)
+        {
+            return conferenceResult.Error;
+        }
+
+        var conference = conferenceResult.Value;
 
         var currentUserId = currentUserService.GetCurrentUserId();
         var currentOrganizerId = new OrganizerId(new GuidV7(currentUserId));
 
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"User {currentUserId} is not authorized to view the schedule for conference {conference.Id.Value}. Only the organizer who created the conference can view the schedule."
             );
         }
