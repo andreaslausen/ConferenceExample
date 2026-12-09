@@ -1,1 +1,395 @@
 = Cross-cutting Concepts
+
+[[concept-es-cqrs]]
+== Event Sourcing and CQRS
+
+Event Sourcing and CQRS are the backbone of every custom bounded context (Speaker, Talk, Conference). They shape how state is stored, how use cases are structured, how bounded contexts talk to each other, and what clients can and cannot assume about the API. The decision itself and its trade-offs are recorded in <<adr-2>>; this section explains how the concepts are realised in the code.
+
+=== The Idea in Two Paragraphs
+
+*Event Sourcing.* The system never stores the current state of an aggregate. It stores the *sequence of domain events* that happened to it (`TalkCreatedEvent`, `TalkTitleEditedEvent`, `TalkSubmittedToConferenceEvent`, ...). Current state is a left fold over that sequence: load the events, apply them one by one, and the aggregate is back where it was. Events are immutable and are only ever appended.
+
+*CQRS.* Writing and reading are separated into two models. The *write side* (commands) loads an aggregate from its events, lets it decide, and appends new events. The *read side* (queries) never touches the event store: it reads *read models* — documents shaped for one particular view — that are kept up to date by event handlers reacting to the events the write side has published.
+
+The two patterns complement each other: the event stream is the natural, lossless feed from which any number of read models can be derived.
+
+=== Overview
+
+[plantuml, es-cqrs-overview, png]
+....
+@startuml
+skinparam defaultTextAlignment center
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam ArrowFontSize 11
+
+actor "Client" as client
+
+rectangle "Write side — commands" as write {
+  component "Command handler\n(Application)" as ch
+  component "Aggregate\n(Domain)" as agg
+  component "Repository\n(Persistence)" as repo
+}
+
+database "Event store\nMongoDB: <bc>_events\n**single source of truth**" as es
+queue "InMemoryEventBus" as bus
+
+rectangle "Read side — queries" as read {
+  component "Event handler\n(Persistence)" as eh
+  database "Read models\nMongoDB: <bc>_readmodels" as rm
+  component "Query handler\n(Application)" as qh
+}
+
+client --> ch : 1. command
+ch --> repo : 2. load aggregate
+repo --> es : read events
+repo ..> agg : replay events
+ch --> agg : 3. call behaviour\n(raises new events)
+ch --> repo : 4. save
+repo --> es : 5. append events\n(expected version)
+es --> bus : 6. publish after commit
+bus --> eh : 7. deliver by event type
+eh --> rm : 8. update projection
+
+client --> qh : query
+qh --> rm : read
+@enduml
+....
+
+[cols="1,2,2",options="header"]
+|===
+| | Write side (commands) | Read side (queries)
+
+| Purpose
+| Decide whether something may happen and record that it did.
+| Answer questions quickly in the shape the caller needs.
+
+| Source of data
+| The event store, via the aggregate's repository (`I<Aggregate>Repository`).
+| Read models, via `I<Name>ReadModelRepository`. Never the event store.
+
+| Model
+| Aggregate (`Talk`, `Conference`, `Speaker`) with invariants and behaviour.
+| Flat, denormalised documents (`TalkDocument`, `ConferenceTalkDocument`, ...) returned as `*ReadModel` records.
+
+| Consistency
+| Strongly consistent within one aggregate (optimistic concurrency on its stream).
+| Eventually consistent with the write side.
+
+| Entry point
+| `{UseCase}CommandHandler`, one folder per use case in the Application project.
+| `{UseCase}QueryHandler`, one folder per use case in the Application project.
+
+| HTTP
+| `POST`, `PUT`, `DELETE` — respond with `201`, `202`, `204` or an error; at most an identifier is returned.
+| `GET` — respond with a DTO assembled from the read model.
+|===
+
+[[concept-event-sourcing]]
+=== Event Sourcing
+
+==== Domain Events
+
+A domain event is a past-tense fact in the ubiquitous language of its bounded context, implemented as an immutable C# `record` that implements `IDomainEvent` (`AggregateId`, `OccurredAt`) and is named `<Something>Event`. Events carry exactly the data needed to apply the change and to let others react to it — nothing is looked up afterwards.
+
+The events of the Talk bounded context:
+
+[cols="2,3",options="header"]
+|===
+| Event | Meaning
+
+| `TalkCreatedEvent`
+| A speaker created a talk (title, abstract, tags, owning speaker).
+
+| `TalkTitleEditedEvent`, `TalkAbstractEditedEvent`
+| The title or the abstract was changed.
+
+| `TalkTagAddedEvent`, `TalkTagRemovedEvent`
+| A tag was added to or removed from the talk.
+
+| `CoSpeakerAddedEvent`, `CoSpeakerRemovedEvent`
+| The owner added another speaker as co-speaker (at most three) or removed one again.
+
+| `TalkDeletedEvent`
+| The speaker withdrew the talk from their own list.
+
+| `TalkSubmittedToConferenceEvent`
+| The speaker submitted the talk to a conference. Carries a *snapshot* of title, abstract, tags and co-speakers (see <<adr-5>>).
+|===
+
+Business rejections are facts too. When a conference turns a submission away, it does not throw — it records a `TalkSubmissionRejectedEvent` with the reason, which the Talk context later projects as a failed submission.
+
+==== The Event Stream of an Aggregate
+
+All events of one aggregate instance form its *stream*, ordered by a per-stream `Version` that starts at `0`. The state of a talk that was created, retitled, tagged and submitted is nothing more than:
+
+[cols="1,3,3",options="header"]
+|===
+| Version | Event type | Payload (JSON, excerpt)
+
+| 0 | `TalkCreatedEvent` | `{ "Title": "Event Sourcing in Practice", "Tags": ["ddd"], ... }`
+| 1 | `TalkTitleEditedEvent` | `{ "Title": "Event Sourcing in the Real World" }`
+| 2 | `TalkTagAddedEvent` | `{ "Tag": "cqrs" }`
+| 3 | `TalkSubmittedToConferenceEvent` | `{ "ConferenceId": "...", "Title": "Event Sourcing in the Real World", ... }`
+|===
+
+==== Aggregates: Decide, Record, Apply
+
+Each aggregate derives from the bounded context's `AggregateRoot` and follows one pattern:
+
+[source,csharp]
+----
+public void EditTitle(TalkTitle title)
+{
+    EnsureNotDeleted();                                  // 1. decide: check invariants against current state
+    RaiseEvent(new TalkTitleEditedEvent(                 // 2. record: raise the fact
+        Id.Value, DateTimeOffset.UtcNow, title.Title));
+}
+
+protected override void ApplyEvent(IDomainEvent @event)  // 3. apply: the ONLY place state changes
+{
+    switch (@event)
+    {
+        case TalkTitleEditedEvent e: Title = new TalkTitle(e.Title); break;
+        // ...
+    }
+}
+----
+
+* *Behaviour methods* (`EditTitle`, `SubmitToConference`, ...) validate business rules against the current state and, if all is well, call `RaiseEvent`. A violated rule throws a `DomainException` and nothing is recorded.
+* `RaiseEvent` applies the event to the aggregate immediately (so the in-memory state is up to date within the same use case) and keeps it in a list of *uncommitted events*.
+* `ApplyEvent` is the single place where fields are mutated. It must be free of validation, side effects and non-determinism: it is also run when *historical* events are replayed, and replaying must always succeed and always yield the same state.
+* `LoadFromHistory(events)` creates an empty instance and replays the stored events through `ApplyEvent`. This increments `Version`, which afterwards equals the version of the last event in the stream (`-1` for a stream that does not exist yet).
+
+Because the aggregate is a pure function of its events, it is trivially testable: the domain unit tests need no database, only events in and events out.
+
+Each Domain project carries its own small copy of `AggregateRoot` and `IDomainEvent`. This duplication is deliberate: a shared assembly would couple the release cadence of all bounded contexts.
+
+[[concept-event-store]]
+==== Event Store
+
+Persistence is split between a generic infrastructure project and the bounded contexts:
+
+* `ConferenceExample.EventStore` provides `IEventStore` (`AppendEvents`, `GetEvents`), the abstract `MongoDbEventStore`, the `StoredEvent` record, `ConcurrencyException` and the event bus.
+* Each `*.Persistence` project derives its own store that merely names its collection: `speaker_events`, `talk_events` and `conference_events`. No bounded context reads another's collection; they only see each other's events on the bus (see <<concept-integration>>).
+* Each `*.Persistence` project has a repository (`TalkRepository`, ...) that implements the Domain's `I<Aggregate>Repository`. It translates between aggregates and stored events.
+
+A `StoredEvent` is the technical envelope around a domain event:
+
+[cols="1,3",options="header"]
+|===
+| Field | Description
+
+| `Id`
+| Unique id of this event (GUID v7). Also used by the bus to drop duplicates.
+
+| `AggregateId`
+| Identifies the stream — e.g. the `TalkId`, or the `ConferenceId` for events raised by a conference.
+
+| `EventType`
+| The event's class name (`TalkTitleEditedEvent`). Used for deserialisation and as the routing key on the bus.
+
+| `Payload`
+| The event serialised as JSON (`System.Text.Json`).
+
+| `OccurredAt`
+| Timestamp from the domain event.
+
+| `Version`
+| Position within the aggregate's stream, starting at `0`.
+|===
+
+*Loading* an aggregate reads the stream ordered by `Version`, deserialises each payload using an explicit `EventType` → C# type map in the repository, and hands the events to `LoadFromHistory`. An unknown event type is an error, not silently skipped.
+
+*Saving* turns the aggregate's uncommitted events into `StoredEvent`s numbered `aggregate.Version + 1`, `+ 2`, ... and appends them in one call, passing the version the aggregate had when it was loaded:
+
+[source,csharp]
+----
+// TalkRepository.Save (simplified)
+var stored = talk.GetUncommittedEvents().Select((e, i) => new StoredEvent(
+    Id: GuidV7.NewGuid().Value, AggregateId: e.AggregateId, EventType: e.GetType().Name,
+    Payload: JsonSerializer.Serialize(e, e.GetType()), OccurredAt: e.OccurredAt,
+    Version: talk.Version + i + 1));
+
+await eventStore.AppendEvents(talk.Id.Value, stored, expectedVersion: talk.Version);
+talk.ClearUncommittedEvents();
+----
+
+==== Optimistic Concurrency
+
+Two requests may try to change the same aggregate at the same time. Neither takes a lock. `AppendEvents` runs in a MongoDB transaction (which is why MongoDB runs as a replica set, see the deployment notes in the repository), compares `expectedVersion` with the highest version stored for that stream, and only inserts the new events if they match. Otherwise it throws a `ConcurrencyException`, the API maps it to `409 Conflict`, and the client may reload and retry. A command therefore never overwrites a change it has not seen.
+
+Business-rule violations (`DomainException`) are also reported as `409 Conflict`; a missing aggregate (`NotFoundException`) as `404 Not Found`, and a caller who does not own the aggregate (`UnauthorizedAccessException`) as `403 Forbidden`.
+
+==== Publishing Events
+
+Only after the append transaction has committed, `MongoDbEventStore` hands every stored event to the `IEventBus`. The implementation, `InMemoryEventBus`, is deliberately simple:
+
+* It is an in-process, unbounded queue with a *single* background consumer. Events are therefore delivered *one at a time, in the order they were published* — across all bounded contexts.
+* Subscribers register for an *event type name* (a string). Each bounded context wires its subscriptions in its `*EventSubscriptions` class, which the API calls once at startup.
+* Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.
+* A handler that throws is logged, and the remaining handlers and events continue; there is no retry.
+* Events are de-duplicated by `StoredEvent.Id`.
+
+Handlers may themselves append events (the Conference context does so when it receives a submission). Those events go back onto the same queue and are processed after the event currently being handled — which also guarantees that a follow-up fact is never seen before the fact that caused it.
+
+The limitations of this bus are listed in <<concept-limitations>>.
+
+[[concept-cqrs]]
+=== CQRS
+
+==== Write Side: Commands
+
+Every command is one folder in the Application project, for example `EditTalk/`:
+
+[cols="2,3",options="header"]
+|===
+| Type | Role
+
+| `EditTalkCommand`
+| Immutable input record.
+
+| `IEditTalkCommandHandler` / `EditTalkCommandHandler`
+| The use case. Orchestrates; contains no business rules of its own.
+
+| `EditTalkDto`
+| The HTTP request body, mapped to the command by the application service (`ITalkService`).
+|===
+
+A command handler always follows the same four steps:
+
+. *Load* the aggregate from the event store through the Domain's repository interface.
+. *Authorise* against the aggregate's own state, e.g. "the current speaker must own this talk".
+. *Call* behaviour on the aggregate. It validates, and raises events.
+. *Save* through the repository, which appends the new events.
+
+[plantuml, es-cqrs-command-flow, png]
+....
+@startuml
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Speaker
+participant "TalksController\n/ TalkService" as api
+participant "EditTalk\nCommandHandler" as ch
+participant "TalkRepository" as repo
+database "talk_events" as es
+participant "Talk\n(aggregate)" as talk
+queue "Event bus" as bus
+participant "TalkEventHandler" as eh
+database "talk_readmodels" as rm
+
+Speaker -> api : PUT /api/talks/{id}
+api -> ch : Handle(EditTalkCommand)
+ch -> repo : GetById(talkId)
+repo -> es : GetEvents(talkId)
+es --> repo : stored events, ordered by version
+repo -> talk : LoadFromHistory(events)
+repo --> ch : Talk (Version = n)
+ch -> talk : EditTitle(...), EditAbstract(...), ...
+note right of talk : checks invariants,\nRaiseEvent() -> ApplyEvent()
+ch -> repo : Save(talk)
+repo -> es : AppendEvents(events, expectedVersion = n)
+note right of es : transaction: version still n?\nyes -> insert, no -> ConcurrencyException (409)
+es -> bus : Publish(each stored event)
+repo --> ch
+ch --> api
+api --> Speaker : 204 No Content
+
+== asynchronously, after the response ==
+
+bus -> eh : TalkTitleEditedEvent
+eh -> rm : read document, apply delta, update
+@enduml
+....
+
+The response is sent as soon as the events are safely stored. Updating read models happens afterwards (see <<concept-eventual-consistency>>).
+
+==== Read Side: Queries and Projections
+
+Every query is also one folder, e.g. `GetTalkById/`: a `GetTalkByIdQuery`, a `GetTalkByIdQueryHandler` and a `GetTalkByIdDto`. The query handler reads exclusively through a `*ReadModelRepository` interface declared in the Domain project and implemented on top of MongoDB in the Persistence project. It never replays events and never loads an aggregate.
+
+A *projection* has three parts:
+
+* *Event handlers* (`*.Persistence/EventHandlers`) subscribed via `*EventSubscriptions`. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta* to the stored document: `TalkTitleEditedEvent` sets `Title`, `TalkTagAddedEvent` adds to `Tags`, `TalkDeletedEvent` deletes the document.
+* *Documents* (`TalkDocument`, `TalkSubmissionDocument`, `ConferenceTalkDocument`, ...) stored in collections such as `talk_readmodels`. A document is shaped for its consumer, not for the domain: e.g. `TalkDocument` carries a `SubmissionCount` so the talk list needs no join.
+* *Repositories.* One MongoDB class typically implements up to three narrow, consumer-specific interfaces over the same collection:
+
+[cols="1,1,2",options="header"]
+|===
+| Interface | Declared in | Consumer and purpose
+
+| `*DocumentRepository`
+| Persistence
+| The projection's own event handler. Plain create/update/delete on the stored document. Not a query API for application code.
+
+| `*ReadModelRepository`
+| Domain
+| Query handlers. Returns the domain-shaped `*ReadModel` record.
+
+| `*Replica` / `*Lookup`
+| Domain
+| Command handlers, when they need to *find* the right aggregate (for example `UserId` → `SpeakerId`) before loading it from the event store. An identity index, not a source of state. `*Replica` is a copy of another context's data, `*Lookup` stays within the owning context.
+|===
+
+For example, `MongoDbSpeakerReadModelRepository` implements `ISpeakerDocumentRepository`, `ISpeakerReadModelRepository` and `ISpeakerLookup` on one collection, for three different consumers.
+
+==== Rules Enforced by Architecture Tests
+
+The separation is verified by `ConferenceExample.ArchitectureTests` (`EventSourcingRules`, plus the layer rules):
+
+* A `*CommandHandler` must not depend on, or call, any `*ReadModelRepository`, nor depend on any `*ReadModel` type. State on the write side comes from the event store only.
+* The Domain project depends on nothing; Application depends on the Domain only and does not know the Persistence project; bounded contexts do not reference each other.
+
+The `*Replica` / `*Lookup` exception exists because a command handler legitimately needs to ask "which aggregate belongs to the signed-in user?". The deliberate naming keeps such an index visibly apart from read models, so the rule above stays strict.
+
+[[concept-eventual-consistency]]
+=== Eventual Consistency
+
+Between the moment events are committed and the moment the projections have processed them, a read may return the old state. In a single process this is usually a matter of milliseconds, but it is a *design property*, not an accident, and it surfaces in three places:
+
+* *API.* Commands do not return read models. A successful create returns `201` with a location, an edit `204`. Submitting a talk returns `202 Accepted`, because the conference decides asynchronously (see <<runtime-submit-talk>>).
+* *UI.* A freshly submitted talk is shown as `Pending`; the talk detail page polls until the conference has answered with `Submitted` or `Failed`. Clients must not assume read-your-writes.
+* *Tests.* Acceptance tests that assert projected state wait for it with `Eventually` instead of reading once.
+
+Consistency *inside* an aggregate is never eventual: its invariants are checked against its own, current event stream, and concurrent writers are serialised by the version check.
+
+[[concept-integration]]
+=== Events Between Bounded Contexts
+
+The same event stream that feeds a context's own read models is also how contexts talk to each other. Contexts never call each other and never share a model; one publishes facts, the other reacts.
+
+* *The event name and its JSON property names are the contract.* A subscriber in another context does not reference the publisher's assembly (the architecture tests forbid it). It subscribes by event type name — kept as named constants, e.g. `TalkSubmissionRegisteredEventType` — and deserialises the payload into its *own* private record with only the properties it needs. Consequently, renaming an event class or one of its properties is a breaking change for every subscriber, even though the compiler will not point it out.
+* *Snapshots, not synchronisation.* `TalkSubmittedToConferenceEvent` carries the talk's content as it was at submission time, and the Conference context freezes it, together with the details of the owner and the co-speakers, into its own document. Later edits are deliberately not propagated (see <<adr-5>>).
+* *Local projections instead of queries.* Where a context needs a little of another's data — which speaker profile belongs to an account, the name of a conference — it keeps a minimal replica fed by that context's events (`ISpeakerReplica`, `IConferenceReplica`).
+* *One transient event.* If a submission targets a conference that does not exist, there is no Conference aggregate that could raise a fact. The Conference context then publishes a `TalkSubmissionRejectedEvent` directly on the bus, *without* persisting it. This is the only event that does not originate from an event store.
+
+[[concept-evolving]]
+=== Adding or Changing a Fact
+
+Adding a new behaviour to an aggregate touches the same places every time:
+
+. Define the event record in the Domain project and handle it in the aggregate's `ApplyEvent`.
+. Add a behaviour method that validates and calls `RaiseEvent`.
+. Add the event to the repository's `EventType` → type map, otherwise the stream can no longer be loaded.
+. Add a command folder (`Command`, handler interface, handler, DTO) and expose it in the application service and controller.
+. If a read model should show the change: add a handler method and register it in the `*EventSubscriptions`; if a query needs new data, add a query folder reading through a `*ReadModelRepository`.
+. Cover the aggregate behaviour by domain unit tests and the end-to-end behaviour by a Gherkin acceptance scenario.
+
+[[concept-limitations]]
+=== Consequences and Known Limitations
+
+The following follow from the current, deliberately simple infrastructure. They are acceptable for the demonstration purpose of the system, but would need attention before a production deployment.
+
+* *The event bus is not durable.* Events live in an in-memory queue of a single process. If the process stops after an event has been committed but before its handlers have run, the event is safe in the event store but its projections never see it. There is no outbox, no redelivery and no second instance that could take over. Replacing the bus by a message broker is the natural next step.
+* *Projections cannot be rebuilt yet.* Read models are only ever updated live from the bus. Although all events are retained, there is currently no replay mechanism to rebuild a read model or to back-fill a new one from history.
+* *Handler failures are swallowed.* A handler exception is logged and the event is not retried. Handlers are not idempotent beyond the bus' duplicate check on the event id.
+* *No event schema versioning.* Stored events are deserialised straight into the current record types. Adding an optional property is safe; renaming or removing one, or renaming an event class, breaks old streams unless an upcasting step is introduced (see <<adr-2>>).
+* *Whole-stream loading.* An aggregate is rebuilt from all its events on each command; there are no aggregate snapshots. This is fine for aggregates with short streams such as these. (Not to be confused with the *submission snapshots* of <<adr-5>>, which are copies of content inside an event.)
+* *Events are append-only.* Data in events cannot simply be edited or erased afterwards, which has to be considered for personal data such as speaker names and biographies.
+
+=== Testing
+
+* *Aggregates* are tested as plain unit tests in the `*.Domain.UnitTests` projects, with 100 % line coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".
+* *Everything else* — command and query handlers, repositories, event store, projections, cross-context flows — is covered by the Gherkin acceptance tests which use the real REST API against a MongoDB test container. Assertions on projected state wait for eventual consistency with `Eventually` and check both the database and the GET endpoint.
+* *Structure* is guarded by the architecture tests described above.

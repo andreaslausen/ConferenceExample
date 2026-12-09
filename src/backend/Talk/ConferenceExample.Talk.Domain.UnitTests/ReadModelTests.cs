@@ -9,14 +9,24 @@ public class ReadModelTests
     {
         var id = Guid.CreateVersion7();
         var speakerId = Guid.CreateVersion7();
+        var coSpeakerIds = new List<Guid> { Guid.CreateVersion7() };
         var tags = new List<string> { "tag1" };
 
-        var readModel = new TalkReadModel(id, "Title", "Abstract", speakerId, tags, 2);
+        var readModel = new TalkReadModel(
+            id,
+            "Title",
+            "Abstract",
+            speakerId,
+            coSpeakerIds,
+            tags,
+            2
+        );
 
         Assert.Equal(id, readModel.Id);
         Assert.Equal("Title", readModel.Title);
         Assert.Equal("Abstract", readModel.Abstract);
         Assert.Equal(speakerId, readModel.SpeakerId);
+        Assert.Equal(coSpeakerIds, readModel.CoSpeakerIds);
         Assert.Equal(tags, readModel.Tags);
         Assert.Equal(2, readModel.SubmissionCount);
     }
@@ -29,8 +39,8 @@ public class ReadModelTests
         var tags = new List<string> { "tag1" };
 
         Assert.Equal(
-            new TalkReadModel(id, "Title", "Abstract", speakerId, tags, 1),
-            new TalkReadModel(id, "Title", "Abstract", speakerId, tags, 1)
+            new TalkReadModel(id, "Title", "Abstract", speakerId, [], tags, 1),
+            new TalkReadModel(id, "Title", "Abstract", speakerId, [], tags, 1)
         );
     }
 

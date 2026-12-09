@@ -108,6 +108,45 @@ public class TalkEventHandler(
         await readModelRepository.Update(readModel);
     }
 
+    public async Task HandleCoSpeakerAdded(StoredEvent storedEvent)
+    {
+        var payload = JsonSerializer.Deserialize<CoSpeakerPayload>(storedEvent.Payload);
+        if (payload is null)
+            return;
+
+        var readModel = await readModelRepository.GetById(storedEvent.AggregateId);
+        if (readModel is null)
+            return;
+
+        var coSpeakerId = payload.CoSpeakerId.ToString();
+        if (!readModel.CoSpeakerIds.Contains(coSpeakerId))
+        {
+            readModel.CoSpeakerIds.Add(coSpeakerId);
+        }
+
+        readModel.LastModifiedAt = storedEvent.OccurredAt;
+        readModel.Version = storedEvent.Version;
+
+        await readModelRepository.Update(readModel);
+    }
+
+    public async Task HandleCoSpeakerRemoved(StoredEvent storedEvent)
+    {
+        var payload = JsonSerializer.Deserialize<CoSpeakerPayload>(storedEvent.Payload);
+        if (payload is null)
+            return;
+
+        var readModel = await readModelRepository.GetById(storedEvent.AggregateId);
+        if (readModel is null)
+            return;
+
+        readModel.CoSpeakerIds.RemoveAll(id => id == payload.CoSpeakerId.ToString());
+        readModel.LastModifiedAt = storedEvent.OccurredAt;
+        readModel.Version = storedEvent.Version;
+
+        await readModelRepository.Update(readModel);
+    }
+
     /// <summary>
     /// Drops the talk from the speaker's list. Submission documents are left in place: they carry
     /// what the conferences received, and the conferences still hold those submissions.
@@ -177,4 +216,6 @@ public class TalkEventHandler(
     private record AbstractPayload(string Abstract);
 
     private record TagPayload(string Tag);
+
+    private record CoSpeakerPayload(Guid CoSpeakerId);
 }

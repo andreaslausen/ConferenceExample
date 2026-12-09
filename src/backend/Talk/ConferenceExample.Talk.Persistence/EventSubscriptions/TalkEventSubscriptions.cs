@@ -64,6 +64,18 @@ public static class TalkEventSubscriptions
         SubscribeHandler<TalkEventHandler>(
             eventBus,
             scopeFactory,
+            nameof(CoSpeakerAddedEvent),
+            (h, e) => h.HandleCoSpeakerAdded(e)
+        );
+        SubscribeHandler<TalkEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(CoSpeakerRemovedEvent),
+            (h, e) => h.HandleCoSpeakerRemoved(e)
+        );
+        SubscribeHandler<TalkEventHandler>(
+            eventBus,
+            scopeFactory,
             nameof(TalkDeletedEvent),
             (h, e) => h.HandleTalkDeleted(e)
         );
@@ -137,14 +149,11 @@ public static class TalkEventSubscriptions
     )
         where THandler : notnull
     {
-        eventBus.Subscribe(
-            eventType,
-            async storedEvent =>
-            {
-                using var scope = scopeFactory.CreateScope();
-                var handler = scope.ServiceProvider.GetRequiredService<THandler>();
-                await dispatch(handler, storedEvent);
-            }
-        );
+        eventBus.Subscribe(eventType, async storedEvent =>
+        {
+            using var scope = scopeFactory.CreateScope();
+            var handler = scope.ServiceProvider.GetRequiredService<THandler>();
+            await dispatch(handler, storedEvent);
+        });
     }
 }

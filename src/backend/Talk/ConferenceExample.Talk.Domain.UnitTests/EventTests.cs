@@ -66,6 +66,7 @@ public class EventTests
         var talkTypeId = Guid.CreateVersion7();
         var speakerId = Guid.CreateVersion7();
         var tags = new List<string> { "tag1" };
+        var coSpeakerIds = new List<Guid> { Guid.CreateVersion7() };
 
         var @event = new TalkSubmittedToConferenceEvent(
             aggregateId,
@@ -75,7 +76,8 @@ public class EventTests
             speakerId,
             "Title",
             "Abstract",
-            tags
+            tags,
+            coSpeakerIds
         );
 
         Assert.Equal(aggregateId, @event.AggregateId);
@@ -86,6 +88,7 @@ public class EventTests
         Assert.Equal("Title", @event.Title);
         Assert.Equal("Abstract", @event.Abstract);
         Assert.Equal(tags, @event.Tags);
+        Assert.Equal(coSpeakerIds, @event.CoSpeakerIds);
     }
 
     [Fact]
@@ -104,6 +107,7 @@ public class EventTests
             speakerId,
             "Title",
             "Abstract",
+            [],
             []
         );
         var event2 = new TalkSubmittedToConferenceEvent(
@@ -114,10 +118,39 @@ public class EventTests
             speakerId,
             "Title",
             "Abstract",
+            [],
             []
         );
 
         Assert.NotEqual(event1, event2);
+    }
+
+    [Fact]
+    public void CoSpeakerAddedEvent_Constructor_InitializesProperties()
+    {
+        var aggregateId = Guid.CreateVersion7();
+        var occurredAt = DateTimeOffset.UtcNow;
+        var coSpeakerId = Guid.CreateVersion7();
+
+        var @event = new CoSpeakerAddedEvent(aggregateId, occurredAt, coSpeakerId);
+
+        Assert.Equal(aggregateId, @event.AggregateId);
+        Assert.Equal(occurredAt, @event.OccurredAt);
+        Assert.Equal(coSpeakerId, @event.CoSpeakerId);
+    }
+
+    [Fact]
+    public void CoSpeakerRemovedEvent_Constructor_InitializesProperties()
+    {
+        var aggregateId = Guid.CreateVersion7();
+        var occurredAt = DateTimeOffset.UtcNow;
+        var coSpeakerId = Guid.CreateVersion7();
+
+        var @event = new CoSpeakerRemovedEvent(aggregateId, occurredAt, coSpeakerId);
+
+        Assert.Equal(aggregateId, @event.AggregateId);
+        Assert.Equal(occurredAt, @event.OccurredAt);
+        Assert.Equal(coSpeakerId, @event.CoSpeakerId);
     }
 
     [Fact]

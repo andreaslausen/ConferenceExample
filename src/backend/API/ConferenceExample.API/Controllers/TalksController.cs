@@ -1,5 +1,6 @@
 using ConferenceExample.Authentication;
 using ConferenceExample.Talk.Application;
+using ConferenceExample.Talk.Application.AddCoSpeaker;
 using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
@@ -82,6 +83,37 @@ public class TalksController(ITalkService talkService) : ControllerBase
     public async Task<IActionResult> DeleteTalk(Guid id)
     {
         await talkService.DeleteTalk(id);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Adds another speaker as co-speaker. Only the talk's owner may do this; co-speakers can see
+    /// the talk but not change, delete or submit it.
+    /// </summary>
+    [HttpPost("{id:guid}/co-speakers", Name = "AddCoSpeaker")]
+    [Authorize(Roles = nameof(UserRole.Speaker))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> AddCoSpeaker(Guid id, [FromBody] AddCoSpeakerDto dto)
+    {
+        await talkService.AddCoSpeaker(id, dto);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/co-speakers/{speakerId:guid}", Name = "RemoveCoSpeaker")]
+    [Authorize(Roles = nameof(UserRole.Speaker))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RemoveCoSpeaker(Guid id, Guid speakerId)
+    {
+        await talkService.RemoveCoSpeaker(id, speakerId);
         return NoContent();
     }
 

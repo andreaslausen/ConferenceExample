@@ -5,6 +5,7 @@ public record TalkReadModel(
     string Title,
     string Abstract,
     Guid SpeakerId,
+    IReadOnlyList<Guid> CoSpeakerIds,
     IReadOnlyList<string> Tags,
     int SubmissionCount
 );

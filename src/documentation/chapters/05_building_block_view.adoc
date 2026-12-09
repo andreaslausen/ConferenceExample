@@ -84,6 +84,279 @@ Bounded contexts communicate through well-defined interfaces. The following inte
 
 * *ID references* — contexts reference entities from other contexts by ID only (e.g. `TalkId`, `AttendeeId`). No shared domain models.
 * *Domain events* — contexts publish what happened and let others react. Talk publishes `TalkSubmittedToConferenceEvent`; Conference answers with `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`, and later with `TalkAcceptedEvent` / `TalkRejectedEvent`. Notification subscribes to program changes from Conference.
-* *Snapshots over synchronization* — a submission carries the talk's content, and the receiving conference stamps it with the speaker's details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile affects future submissions only, so a conference always reviews and publishes what was actually submitted.
-* *Local projections for identity and display* — a context keeps a minimal projection of another context's data where it needs it: Talk maps accounts to speaker profiles, Conference holds speaker names for submission snapshots. These are replicas fed by domain events, never a shared model or a synchronous call across the boundary.
+* *Snapshots over synchronization* — a submission carries the talk's content and the ids of its owner and co-speakers, and the receiving conference stamps it with those speakers' details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile, or changing its co-speakers, affects future submissions only, so a conference always reviews and publishes what was actually submitted.
+* *Local projections for identity and display* — a context keeps a minimal projection of another context's data where it needs it: Talk maps accounts to speaker profiles (and knows which profiles exist, to validate co-speakers), Conference holds speaker names for submission snapshots. These are replicas fed by domain events, never a shared model or a synchronous call across the boundary.
 * *Anti-corruption layer (ACL)* — contexts that interact with the external identity provider translate external claims into internal role/permission concepts.
+
+[[building-blocks-level-2]]
+== Level 2 — Whitebox of the Core Bounded Contexts
+
+The three core contexts are built the same way: an *API* controller calls an *Application* service, whose command and query handlers work against *Domain* types and the interfaces the domain defines; the *Persistence* project implements those interfaces on MongoDB and wires the context's event handlers to the event bus (see <<concept-es-cqrs>> for the pattern, and <<runtime-submit-talk>> for the one flow that crosses all three).
+
+Reading the diagrams: solid arrows are calls, dotted arrows with a hollow head are "implements", and dashed arrows between the contexts and the event bus are domain events. Grey blocks belong to other contexts. Every context owns its collections; none reads another context's data.
+
+=== Whitebox Speaker
+
+*Purpose:* manage a speaker's profile (name and biography). The profile has its own `SpeakerId`, distinct from the account's `UserId`.
+
+Speaker is a pure *source context*: it publishes its profile events and consumes none.
+
+[plantuml, whitebox-speaker, png]
+....
+@startuml
+skinparam defaultTextAlignment center
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam ArrowFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+
+actor "Speaker" as client
+
+package "Speaker bounded context" {
+  rectangle "API" as api {
+    component "SpeakersController" as ctrl
+  }
+  rectangle "Application" as app {
+    component "Command handlers\n(write side)" as ch
+    component "Query handlers\n(read side)" as qh
+  }
+  rectangle "Domain" as dom {
+    component "Speaker\n<<aggregate>>" as agg
+    component "Ports\n(repository interfaces)" as ports
+  }
+  rectangle "Persistence" as pers {
+    component "Repository\n(event sourcing)" as repo
+    component "Read-model\nrepositories" as rmrepo
+    component "Event handlers\n(projections)" as eh
+  }
+}
+
+database "speaker_events\n(event store)" as es
+database "speaker_readmodels" as rm
+queue "InMemoryEventBus" as bus
+component "Talk" as talk #LightGray
+component "Conference" as conf #LightGray
+
+client --> ctrl : HTTP /api/speakers
+ctrl --> ch
+ctrl --> qh
+ch --> agg
+ch --> ports
+qh --> ports
+repo .up.|> ports
+rmrepo .up.|> ports
+
+repo --> es : load / append
+rmrepo --> rm : read
+eh --> rm : update
+es --> bus : publish
+bus --> eh : subscribed events
+bus ..> talk : profile events
+bus ..> conf : profile events
+
+@enduml
+....
+
+[cols="1,3",options="header"]
+|===
+| Building block | Responsibility
+
+| `SpeakersController`
+| REST entry point: create, update and read the signed-in speaker's profile, and read a profile by id. Role checks (`Speaker`) happen here.
+
+| `SpeakerService` and handlers
+| One command or query handler per use case. Command handlers rebuild the `Speaker` from its events and append new ones; query handlers read only the read model. `CreateSpeakerProfile` uses `ISpeakerLookup` to refuse a second profile for the same account.
+
+| `Speaker` aggregate
+| Holds name and biography and enforces their invariants through its value objects. Raises `SpeakerProfileCreatedEvent` and `SpeakerProfileUpdatedEvent`.
+
+| `ISpeakerLookup`
+| Identity index inside the context (`UserId` → `SpeakerId`). Used by command handlers; deliberately not a `*ReadModelRepository`, so the CQRS architecture rule does not flag it.
+
+| `SpeakerRepository`
+| Persists the aggregate as events in `speaker_events` and republishes them on the event bus after commit.
+
+| `SpeakerEventHandler`
+| Projects the two profile events into `speaker_readmodels`, the single collection behind `MongoDbSpeakerReadModelRepository`.
+|===
+
+*Interfaces to other contexts:* Talk consumes `SpeakerProfileCreatedEvent` to learn which profile belongs to which account. Conference consumes both events to hold the speaker's name and biography for submission snapshots.
+
+=== Whitebox Talk
+
+*Purpose:* manage a speaker's talks independently of any conference — create, edit, delete and submit them — and show the speaker what became of each submission.
+
+[plantuml, whitebox-talk, png]
+....
+@startuml
+skinparam defaultTextAlignment center
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam ArrowFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+
+actor "Speaker" as client
+
+package "Talk bounded context" {
+  rectangle "API" as api {
+    component "TalksController" as ctrl
+  }
+  rectangle "Application" as app {
+    component "Command handlers\n(write side)" as ch
+    component "Query handlers\n(read side)" as qh
+  }
+  rectangle "Domain" as dom {
+    component "Talk\n<<aggregate>>\nincl. submissions" as agg
+    component "Ports\n(repository interfaces)" as ports
+  }
+  rectangle "Persistence" as pers {
+    component "Repository\n(event sourcing)" as repo
+    component "Read-model\nrepositories" as rmrepo
+    component "Event handlers\n(projections)" as eh
+  }
+}
+
+database "talk_events\n(event store)" as es
+database "Read models and replicas\n(talks, submissions,\nspeaker and conference copies)" as rm
+queue "InMemoryEventBus" as bus
+component "Speaker" as spk #LightGray
+component "Conference" as conf #LightGray
+
+client --> ctrl : HTTP /api/talks
+ctrl --> ch
+ctrl --> qh
+ch --> agg
+ch --> ports
+qh --> ports
+repo .up.|> ports
+rmrepo .up.|> ports
+
+repo --> es : load / append
+rmrepo --> rm : read
+eh --> rm : update
+es --> bus : publish
+bus --> eh : subscribed events
+spk ..> bus : profile events
+conf ..> bus : conference and\nsubmission-outcome events
+bus ..> conf : talk submitted
+@enduml
+....
+
+[cols="1,3",options="header"]
+|===
+| Building block | Responsibility
+
+| `TalksController`
+| REST entry point: create, read, edit and delete a talk, submit it to a conference (`202 Accepted`) and list its submissions. All endpoints require the `Speaker` role.
+
+| `CurrentSpeakerProvider`
+| Resolves the signed-in account to the `SpeakerId` that owns its talks, using `ISpeakerReplica`. Every handler goes through it, so ownership is checked before an aggregate is loaded.
+
+| Command and query handlers
+| One per use case. `SubmitTalkToConference` loads the `Talk`, lets it raise `TalkSubmittedToConferenceEvent` and returns without waiting for the conference. `GetTalkSubmissions` reads the submission read model and `IConferenceReplica` so the list shows conference names, not ids.
+
+| `Talk` aggregate
+| Title, abstract, tags and soft-delete flag, plus the list of `TalkSubmission` records it has made. Each submission freezes title, abstract and tags at that moment. A submission's outcome is the conference's decision and is *not* part of the aggregate.
+
+| `ISpeakerReplica`, `IConferenceReplica`
+| Minimal copies of other contexts' data: an identity index (`UserId` → `SpeakerId`) and conference names for display. Fed by events, never by a call across the boundary.
+
+| `TalkEventHandler`
+| Projects the context's own events into `talk_readmodels` and, on `TalkSubmittedToConferenceEvent`, creates the submission as `Pending` in `talk_submission_readmodels`.
+
+| `TalkSubmissionEventHandler`
+| Turns the Conference's answers (`TalkSubmissionRegistered/RejectedEvent`, `TalkAccepted/RejectedEvent`) into the submission status `Submitted`, `Accepted`, `Rejected` or `Failed`.
+
+| `SpeakerReplicaEventHandler`, `ConferenceReplicaEventHandler`
+| Maintain `talk_speaker_replica` and `talk_conference_replica`.
+|===
+
+*Interfaces to other contexts:* Talk publishes `TalkSubmittedToConferenceEvent`, carrying the snapshot. It consumes `SpeakerProfileCreatedEvent` (Speaker) and the Conference's conference and submission events. It references the other contexts' types by ID only — the event class names are mirrored as string constants because `TalkDependencyRules` forbids referencing the other domains.
+
+=== Whitebox Conference
+
+*Purpose:* manage conferences with their talk types and rooms, take in talk submissions, decide on them and build the schedule and program.
+
+[plantuml, whitebox-conference, png]
+....
+@startuml
+skinparam defaultTextAlignment center
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam ArrowFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+
+actor "Organizer" as client
+
+package "Conference bounded context" {
+  rectangle "API" as api {
+    component "ConferencesController" as ctrl
+  }
+  rectangle "Application" as app {
+    component "Command handlers\n(write side)" as ch
+    component "Query handlers\n(read side)" as qh
+  }
+  rectangle "Domain" as dom {
+    component "Conference\n<<aggregate root>>\nTalk, TalkType, Room" as agg
+    component "Ports\n(repository interfaces)" as ports
+  }
+  rectangle "Persistence" as pers {
+    component "Repository\n(event sourcing)" as repo
+    component "Read-model\nrepositories" as rmrepo
+    component "Event handlers\n(projections)" as eh
+  }
+}
+
+database "conference_events\n(event store)" as es
+database "Read models and replica\n(conferences, talks,\nspeaker copy)" as rm
+queue "InMemoryEventBus" as bus
+component "Talk" as talk #LightGray
+component "Speaker" as spk #LightGray
+
+client --> ctrl : HTTP /api/conferences
+ctrl --> ch
+ctrl --> qh
+ch --> agg
+ch --> ports
+qh --> ports
+repo .up.|> ports
+rmrepo .up.|> ports
+
+repo --> es : load / append
+rmrepo --> rm : read
+eh --> rm : update
+es --> bus : publish
+bus --> eh : subscribed events
+talk ..> bus : talk submitted
+spk ..> bus : profile events
+bus ..> talk : conference and\nsubmission-outcome events
+@enduml
+....
+
+[cols="1,3",options="header"]
+|===
+| Building block | Responsibility
+
+| `ConferencesController`
+| REST entry point for organizers (create and configure a conference, define talk types and rooms, review, accept, reject and schedule talks) and for public reads (conference list, talk types, program).
+
+| Command and query handlers
+| One per use case. Command handlers load the `Conference` from `conference_events`, call one behaviour and append the resulting events. Query handlers read the read models only.
+
+| `Conference` aggregate
+| Consistency boundary for a whole conference. Owns its `TalkType`, `Room` and `Talk` entities and enforces the rules: whether it is accepting submissions, whether it offers the talk type, whether the talk was already submitted, and the status transitions. A talk here is the conference's *view* of a submission (status, slot, room), identified by `TalkId`; its content lives in the read model.
+
+| `TalkEventHandler`
+| The entry point for submissions. On `TalkSubmittedToConferenceEvent` it loads the `Conference` and calls `SubmitTalk`; the aggregate raises `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`. On registration it writes the snapshot, combined with the speaker details from the local replica, to `conference_talk_readmodels`. It keeps that document in step with accept, reject, schedule and room events. If the conference does not exist, it publishes a transient rejection that is not persisted.
+
+| `ConferenceEventHandler`
+| Projects the conference events into `conference_readmodels`.
+
+| `SpeakerReplicaEventHandler`
+| Keeps `conference_speaker_replica` up to date from the Speaker events, so the speaker's name and biography can be frozen into a submission.
+|===
+
+*Interfaces to other contexts:* Conference consumes `TalkSubmittedToConferenceEvent` (Talk) and the two profile events (Speaker). It deliberately does *not* subscribe to Talk's edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (`TalkSubmissionRegisteredEvent`, `TalkSubmissionRejectedEvent`, `TalkAcceptedEvent`, `TalkRejectedEvent`), which Talk projects back to the speaker.

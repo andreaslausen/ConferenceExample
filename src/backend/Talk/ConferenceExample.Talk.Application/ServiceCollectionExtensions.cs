@@ -1,9 +1,11 @@
+using ConferenceExample.Talk.Application.AddCoSpeaker;
 using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.DeleteTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +19,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICreateTalkCommandHandler, CreateTalkCommandHandler>();
         services.AddScoped<IEditTalkCommandHandler, EditTalkCommandHandler>();
         services.AddScoped<IDeleteTalkCommandHandler, DeleteTalkCommandHandler>();
+        services.AddScoped<IAddCoSpeakerCommandHandler, AddCoSpeakerCommandHandler>();
+        services.AddScoped<IRemoveCoSpeakerCommandHandler, RemoveCoSpeakerCommandHandler>();
         services.AddScoped<
             ISubmitTalkToConferenceCommandHandler,
             SubmitTalkToConferenceCommandHandler

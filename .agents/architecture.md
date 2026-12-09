@@ -10,7 +10,8 @@ Three bounded contexts are implemented today, each with its own layered stack:
   deliberately distinct from the account's `UserId`, so one account can hold several role
   profiles later on.
 - **Talk** — a speaker's talks, independent of any conference: created, edited, deleted, and
-  submitted to conferences. The `Talk` aggregate also records each submission it made.
+  submitted to conferences. The `Talk` aggregate also records each submission it made. A talk
+  has exactly one owner (`SpeakerId`) and up to 3 co-speakers (see below).
 - **Conference** — conferences, talk types, rooms, schedules, and the program. Receives talk
   submissions, decides on them, schedules accepted talks.
 
@@ -27,33 +28,44 @@ rationale.
 
 1. A speaker submits an existing talk: `Talk.SubmitToConference(conferenceId, talkTypeId)`
    raises `TalkSubmittedToConferenceEvent` on the **talk's own** stream, carrying the talk's
-   title, abstract and tags as a **snapshot**.
+   title, abstract and tags as a **snapshot**, plus the talk's `CoSpeakerIds` at that moment.
 2. The Conference BC handles that event (`Conference.Persistence`'s `TalkEventHandler`) and
    calls `Conference.SubmitTalk(talkId, talkTypeId)`, which either raises
    `TalkSubmissionRegisteredEvent` or turns the submission away with
    `TalkSubmissionRejectedEvent` (unknown conference, not accepting submissions, talk type not
    offered, already submitted). On registration it writes a `ConferenceTalkDocument` combining
-   the event's snapshot with the speaker's name and biography from its own speaker projection.
+   the event's snapshot with name and biography of everyone involved (owner and co-speakers)
+   from its own speaker projection.
 3. The Talk BC projects the outcome back into its submission read model
    (`TalkSubmissionEventHandler`), so the speaker sees `Pending` → `Submitted` → `Accepted` /
    `Rejected`, or `Failed` with a reason.
 
-**Snapshots don't resync.** Editing a talk or a speaker profile afterwards affects *future*
-submissions only. The Conference BC deliberately does **not** subscribe to Talk's edit events
+**Snapshots don't resync.** Editing a talk or a speaker profile — or adding/removing
+co-speakers — afterwards affects *future* submissions only. The Conference BC deliberately does **not** subscribe to Talk's edit events
 — a conference reviews and publishes what was actually submitted. Don't "fix" this by adding
 those subscriptions.
 
 **Deleting a talk** removes it from the speaker's list only; conferences keep the submissions
 they already registered.
 
+### Co-speakers
+
+The owner (and only the owner) manages a talk's co-speakers via `Talk.AddCoSpeaker` /
+`RemoveCoSpeaker` (`POST`/`DELETE /api/talks/{id}/co-speakers`). The aggregate enforces: not the
+owner, no duplicates, at most `Talk.MaxCoSpeakers` (3), talk not deleted. That the added speaker
+has a profile is checked by the command handler via `ISpeakerReplica.Exists` — the aggregate
+cannot see other contexts. Co-speakers see the talk in "my talks" and via `GET /api/talks/{id}`
+(read-only); edit, delete, submit and co-speaker management stay owner-only (403 otherwise).
+Submission history (`GET /api/talks/{id}/submissions`) is also still owner-only.
+
 ### Cross-BC projections
 
 A context keeps a minimal replica of another's data where it genuinely needs one, fed by
 domain events — never a synchronous call or a shared model across the boundary:
 
-- `Talk.Domain.SpeakerManagement.ISpeakerReplica` — `UserId` → `SpeakerId`. An *identity
-  index*, not a read model: it answers "whose talks are these?", never "what does that profile
-  say". Command handlers may use it (via `ICurrentSpeakerProvider`) to establish ownership
+- `Talk.Domain.SpeakerManagement.ISpeakerReplica` — `UserId` → `SpeakerId`, plus "does this
+  speaker profile exist?" (used when adding a co-speaker). An *identity index*, not a read
+  model: it answers "whose talks are these?", never "what does that profile say". Command handlers may use it (via `ICurrentSpeakerProvider`) to establish ownership
   before loading the aggregate from the event store; that's why it is deliberately not named
   `*ReadModelRepository` and not covered by the CQRS rule below.
 - `Talk.Domain.ConferenceManagement.IConferenceReplica` — conference names, so a speaker's

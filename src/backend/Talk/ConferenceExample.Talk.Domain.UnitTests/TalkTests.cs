@@ -223,6 +223,8 @@ public class TalkTests
             { "EditAbstract", talk => talk.EditAbstract(new Abstract("New Abstract")) },
             { "AddTag", talk => talk.AddTag(new TalkTag("Extra")) },
             { "RemoveTag", talk => talk.RemoveTag(new TalkTag("Tag1")) },
+            { "AddCoSpeaker", talk => talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid())) },
+            { "RemoveCoSpeaker", talk => talk.RemoveCoSpeaker(new SpeakerId(GuidV7.NewGuid())) },
             {
                 "SubmitToConference",
                 talk =>
@@ -260,6 +262,212 @@ public class TalkTests
         Assert.Equal("Test Title", submitted.Title);
         Assert.Equal("Test Abstract", submitted.Abstract);
         Assert.Equal(new List<string> { "Tag1", "Tag2" }, submitted.Tags);
+        Assert.Empty(submitted.CoSpeakerIds);
+    }
+
+    [Fact]
+    public void AddCoSpeaker_AddsCoSpeakerAndRaisesEvent()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        talk.ClearUncommittedEvents();
+        var coSpeakerId = new SpeakerId(GuidV7.NewGuid());
+
+        // Act
+        talk.AddCoSpeaker(coSpeakerId);
+
+        // Assert
+        Assert.Equal(coSpeakerId, Assert.Single(talk.CoSpeakerIds));
+        var added = Assert.IsType<CoSpeakerAddedEvent>(Assert.Single(talk.GetUncommittedEvents()));
+        Assert.Equal(talk.Id.Value.Value, added.AggregateId);
+        Assert.Equal(coSpeakerId.Value.Value, added.CoSpeakerId);
+    }
+
+    [Fact]
+    public void AddCoSpeaker_DoesNotChangeTheOwner()
+    {
+        var talk = CreateTalk();
+        var owner = talk.SpeakerId;
+
+        talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid()));
+
+        Assert.Equal(owner, talk.SpeakerId);
+    }
+
+    [Fact]
+    public void AddCoSpeaker_TheOwner_ThrowsDomainException()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        talk.ClearUncommittedEvents();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => talk.AddCoSpeaker(talk.SpeakerId));
+        Assert.Contains("owns talk", exception.Message);
+        Assert.Empty(talk.CoSpeakerIds);
+        Assert.Empty(talk.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void AddCoSpeaker_SameSpeakerTwice_ThrowsDomainException()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        var coSpeakerId = new SpeakerId(GuidV7.NewGuid());
+        talk.AddCoSpeaker(coSpeakerId);
+        talk.ClearUncommittedEvents();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => talk.AddCoSpeaker(coSpeakerId));
+        Assert.Contains("already a co-speaker", exception.Message);
+        Assert.Single(talk.CoSpeakerIds);
+        Assert.Empty(talk.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void AddCoSpeaker_UpToTheMaximum_Succeeds()
+    {
+        // Arrange
+        var talk = CreateTalk();
+
+        // Act
+        for (var i = 0; i < TalkAggregate.MaxCoSpeakers; i++)
+        {
+            talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid()));
+        }
+
+        // Assert
+        Assert.Equal(3, TalkAggregate.MaxCoSpeakers);
+        Assert.Equal(3, talk.CoSpeakerIds.Count);
+    }
+
+    [Fact]
+    public void AddCoSpeaker_BeyondTheMaximum_ThrowsDomainException()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        for (var i = 0; i < TalkAggregate.MaxCoSpeakers; i++)
+        {
+            talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid()));
+        }
+        talk.ClearUncommittedEvents();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid()))
+        );
+        Assert.Contains("maximum of 3 co-speakers", exception.Message);
+        Assert.Equal(3, talk.CoSpeakerIds.Count);
+        Assert.Empty(talk.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void RemoveCoSpeaker_RemovesCoSpeakerAndRaisesEvent()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        var removedId = new SpeakerId(GuidV7.NewGuid());
+        var keptId = new SpeakerId(GuidV7.NewGuid());
+        talk.AddCoSpeaker(removedId);
+        talk.AddCoSpeaker(keptId);
+        talk.ClearUncommittedEvents();
+
+        // Act
+        talk.RemoveCoSpeaker(removedId);
+
+        // Assert
+        Assert.Equal(keptId, Assert.Single(talk.CoSpeakerIds));
+        var removed = Assert.IsType<CoSpeakerRemovedEvent>(
+            Assert.Single(talk.GetUncommittedEvents())
+        );
+        Assert.Equal(talk.Id.Value.Value, removed.AggregateId);
+        Assert.Equal(removedId.Value.Value, removed.CoSpeakerId);
+    }
+
+    [Fact]
+    public void RemoveCoSpeaker_FreesUpASlot()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        var first = new SpeakerId(GuidV7.NewGuid());
+        talk.AddCoSpeaker(first);
+        talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid()));
+        talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid()));
+
+        // Act
+        talk.RemoveCoSpeaker(first);
+        talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid()));
+
+        // Assert
+        Assert.Equal(3, talk.CoSpeakerIds.Count);
+        Assert.DoesNotContain(first, talk.CoSpeakerIds);
+    }
+
+    [Fact]
+    public void RemoveCoSpeaker_NotACoSpeaker_ThrowsDomainException()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        talk.ClearUncommittedEvents();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            talk.RemoveCoSpeaker(new SpeakerId(GuidV7.NewGuid()))
+        );
+        Assert.Contains("is not a co-speaker", exception.Message);
+        Assert.Empty(talk.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void SubmitToConference_CarriesTheCoSpeakersAtSubmissionTime()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        var first = new SpeakerId(GuidV7.NewGuid());
+        var second = new SpeakerId(GuidV7.NewGuid());
+        talk.AddCoSpeaker(first);
+        talk.AddCoSpeaker(second);
+        talk.ClearUncommittedEvents();
+
+        // Act
+        talk.SubmitToConference(
+            new ConferenceId(GuidV7.NewGuid()),
+            new TalkTypeId(GuidV7.NewGuid())
+        );
+
+        // Assert
+        var submitted = Assert.IsType<TalkSubmittedToConferenceEvent>(
+            Assert.Single(talk.GetUncommittedEvents())
+        );
+        Assert.Equal(
+            new List<Guid> { first.Value.Value, second.Value.Value },
+            submitted.CoSpeakerIds
+        );
+        Assert.Equal(talk.SpeakerId.Value.Value, submitted.SpeakerId);
+    }
+
+    [Fact]
+    public void SubmitToConference_LaterCoSpeakerChanges_DoNotAlterTheRaisedEvent()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        var coSpeaker = new SpeakerId(GuidV7.NewGuid());
+        talk.AddCoSpeaker(coSpeaker);
+        talk.ClearUncommittedEvents();
+        talk.SubmitToConference(
+            new ConferenceId(GuidV7.NewGuid()),
+            new TalkTypeId(GuidV7.NewGuid())
+        );
+        var submitted = Assert.IsType<TalkSubmittedToConferenceEvent>(
+            Assert.Single(talk.GetUncommittedEvents())
+        );
+
+        // Act: the owner swaps the co-speaker after submitting
+        talk.RemoveCoSpeaker(coSpeaker);
+        talk.AddCoSpeaker(new SpeakerId(GuidV7.NewGuid()));
+
+        // Assert: what was submitted is what the event says
+        Assert.Equal(coSpeaker.Value.Value, Assert.Single(submitted.CoSpeakerIds));
     }
 
     [Fact]
@@ -326,6 +534,8 @@ public class TalkTests
         var conferenceId = GuidV7.NewGuid();
         var talkTypeId = GuidV7.NewGuid();
         var submittedAt = DateTimeOffset.UtcNow;
+        var firstCoSpeakerId = GuidV7.NewGuid();
+        var secondCoSpeakerId = GuidV7.NewGuid();
 
         var events = new List<IDomainEvent>
         {
@@ -345,8 +555,12 @@ public class TalkTests
                 speakerId,
                 "Original Title",
                 "Original Abstract",
-                ["Tag1"]
+                ["Tag1"],
+                []
             ),
+            new CoSpeakerAddedEvent(talkId, DateTimeOffset.UtcNow, firstCoSpeakerId),
+            new CoSpeakerAddedEvent(talkId, DateTimeOffset.UtcNow, secondCoSpeakerId),
+            new CoSpeakerRemovedEvent(talkId, DateTimeOffset.UtcNow, firstCoSpeakerId),
             new TalkTitleEditedEvent(talkId, DateTimeOffset.UtcNow, "Edited Title"),
             new TalkAbstractEditedEvent(talkId, DateTimeOffset.UtcNow, "Edited Abstract"),
             new TalkTagAddedEvent(talkId, DateTimeOffset.UtcNow, "Tag2"),
@@ -363,7 +577,8 @@ public class TalkTests
         Assert.Equal(new SpeakerId(speakerId), talk.SpeakerId);
         Assert.Equal(new List<TalkTag> { new("Tag2") }, talk.Tags);
         Assert.False(talk.IsDeleted);
-        Assert.Equal(5, talk.Version);
+        Assert.Equal(new List<SpeakerId> { new(secondCoSpeakerId) }, talk.CoSpeakerIds);
+        Assert.Equal(8, talk.Version);
         Assert.Empty(talk.GetUncommittedEvents());
 
         var submission = Assert.Single(talk.Submissions);

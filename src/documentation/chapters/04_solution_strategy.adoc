@@ -89,7 +89,7 @@ Not every subdomain requires a custom-built bounded context. The following table
 The system is built as a *modular monolith*: all bounded contexts are deployed within a single ASP.NET Core application, but are strictly isolated as modules with clear boundaries.
 
 * *Single API* — one ASP.NET Core host exposes all endpoints. Each module registers its own controllers/endpoints, but externally there is one unified API.
-* *Event Store per module* — each module persists its aggregate state as an immutable sequence of domain events via `IEventStore`. No module may access another module's event stream directly. The concrete persistence technology behind `IEventStore` is not yet decided (see open decision OD-3); the current implementation uses an in-memory event store as a placeholder.
+* *Event Store per module* — each module persists its aggregate state as an immutable sequence of domain events via `IEventStore`, in its own collection. No module may access another module's event stream directly. The current implementation uses MongoDB (the technology choice is still tracked as open decision OD-3). Event Sourcing and CQRS are explained in <<concept-es-cqrs>>.
 * *In-process communication* — modules communicate via defined interfaces (domain events, mediator, or explicit contracts), not via network calls.
 * *Extractability* — the strict module boundaries are designed so that individual bounded contexts can be extracted into separate services later if scaling or organisational needs require it.
 

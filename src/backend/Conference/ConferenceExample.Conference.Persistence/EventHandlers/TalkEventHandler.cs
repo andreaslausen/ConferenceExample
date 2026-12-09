@@ -15,9 +15,11 @@ namespace ConferenceExample.Conference.Persistence.EventHandlers;
 /// ConferenceTalkDocument read model in step with the conference's own decisions about them
 /// (accept, reject, schedule, assign a room).
 ///
-/// What a talk says is snapshotted once, when the submission is registered. The Talk BC's later
-/// edit events are deliberately not subscribed to: a conference reviews and schedules what was
-/// submitted, not whatever the talk has since become.
+/// What a talk says is snapshotted once, when the submission is registered — including who was
+/// involved: the owner and the co-speakers named in the submission event, each with the name and
+/// biography from this context's own speaker projection. The Talk BC's later edit events (and its
+/// co-speaker changes) are deliberately not subscribed to: a conference reviews and schedules what
+/// was submitted, not whatever the talk has since become.
 /// </summary>
 public class TalkEventHandler(
     IConferenceTalkDocumentRepository readModelRepository,
@@ -75,6 +77,22 @@ public class TalkEventHandler(
 
         var speaker = await speakerReplica.GetById(payload.SpeakerId);
 
+        // Submissions stored before co-speakers existed carry no list at all.
+        var coSpeakers = new List<ConferenceTalkCoSpeakerDocument>();
+        foreach (var coSpeakerId in (payload.CoSpeakerIds ?? []).Distinct())
+        {
+            var coSpeaker = await speakerReplica.GetById(coSpeakerId);
+            coSpeakers.Add(
+                new ConferenceTalkCoSpeakerDocument
+                {
+                    SpeakerId = coSpeakerId.ToString(),
+                    FirstName = coSpeaker?.FirstName ?? string.Empty,
+                    LastName = coSpeaker?.LastName ?? string.Empty,
+                    Biography = coSpeaker?.Biography ?? string.Empty,
+                }
+            );
+        }
+
         var newReadModel = new ConferenceTalkDocument
         {
             Id = ConferenceTalkDocument.BuildId(payload.ConferenceId, talkId),
@@ -86,6 +104,7 @@ public class TalkEventHandler(
             SpeakerFirstName = speaker?.FirstName ?? string.Empty,
             SpeakerLastName = speaker?.LastName ?? string.Empty,
             SpeakerBiography = speaker?.Biography ?? string.Empty,
+            CoSpeakers = coSpeakers,
             TalkTypeId = payload.TalkTypeId.ToString(),
             Tags = payload.Tags,
             Status = TalkStatus.Submitted.ToString(),
@@ -109,14 +128,11 @@ public class TalkEventHandler(
         if (payload is null)
             return;
 
-        await UpdateTalk(
-            storedEvent,
-            (document, _) =>
-            {
-                document.SlotStart = payload.TalkStart;
-                document.SlotEnd = payload.TalkEnd;
-            }
-        );
+        await UpdateTalk(storedEvent, (document, _) =>
+        {
+            document.SlotStart = payload.TalkStart;
+            document.SlotEnd = payload.TalkEnd;
+        });
     }
 
     public async Task HandleTalkAssignedToRoom(StoredEvent storedEvent)
@@ -125,14 +141,11 @@ public class TalkEventHandler(
         if (payload is null)
             return;
 
-        await UpdateTalk(
-            storedEvent,
-            (document, _) =>
-            {
-                document.RoomId = payload.RoomId.ToString();
-                document.RoomName = payload.RoomName;
-            }
-        );
+        await UpdateTalk(storedEvent, (document, _) =>
+        {
+            document.RoomId = payload.RoomId.ToString();
+            document.RoomName = payload.RoomName;
+        });
     }
 
     /// <summary>
@@ -184,7 +197,8 @@ public class TalkEventHandler(
         Guid SpeakerId,
         string Title,
         string Abstract,
-        List<string> Tags
+        List<string> Tags,
+        List<Guid>? CoSpeakerIds
     );
 
     private record TalkIdPayload(Guid TalkId);

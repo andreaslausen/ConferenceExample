@@ -8,6 +8,7 @@ public record ConferenceTalkReadModel(
     string SpeakerFirstName,
     string SpeakerLastName,
     string SpeakerBiography,
+    IReadOnlyList<ConferenceTalkCoSpeaker> CoSpeakers,
     string Status,
     IReadOnlyList<string> Tags,
     Guid TalkTypeId,

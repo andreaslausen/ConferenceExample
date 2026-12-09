@@ -9,11 +9,18 @@ namespace ConferenceExample.Talk.Domain.TalkManagement;
 /// <summary>
 /// A talk owned by one speaker, independent of any conference. It is created, edited and deleted
 /// on its own, and can be submitted to any number of conferences; each submission freezes the
-/// talk's content at that moment.
+/// talk's content — and its co-speakers — at that moment.
+///
+/// The owner can add up to <see cref="MaxCoSpeakers"/> co-speakers. Which speakers may do so is an
+/// authorization question for the application layer; the aggregate enforces only the rules about
+/// the co-speaker list itself.
 /// </summary>
 public class Talk : AggregateRoot
 {
+    public const int MaxCoSpeakers = 3;
+
     private readonly List<TalkTag> _tags = [];
+    private readonly List<SpeakerId> _coSpeakerIds = [];
     private readonly List<TalkSubmission> _submissions = [];
 
     public TalkId Id { get; private set; } = null!;
@@ -21,6 +28,7 @@ public class Talk : AggregateRoot
     public Abstract Abstract { get; private set; } = null!;
     public SpeakerId SpeakerId { get; private set; } = null!;
     public bool IsDeleted { get; private set; }
+    public IReadOnlyList<SpeakerId> CoSpeakerIds => _coSpeakerIds;
     public IReadOnlyList<TalkTag> Tags => _tags;
     public IReadOnlyList<TalkSubmission> Submissions => _submissions;
 
@@ -85,6 +93,48 @@ public class Talk : AggregateRoot
         RaiseEvent(new TalkTagRemovedEvent(Id.Value, DateTimeOffset.UtcNow, tag.Tag));
     }
 
+    public void AddCoSpeaker(SpeakerId coSpeakerId)
+    {
+        EnsureNotDeleted();
+
+        if (coSpeakerId == SpeakerId)
+        {
+            throw new DomainException(
+                $"Speaker '{coSpeakerId.Value}' owns talk '{Id.Value}' and cannot also be its co-speaker."
+            );
+        }
+
+        if (_coSpeakerIds.Contains(coSpeakerId))
+        {
+            throw new DomainException(
+                $"Speaker '{coSpeakerId.Value}' is already a co-speaker of talk '{Id.Value}'."
+            );
+        }
+
+        if (_coSpeakerIds.Count >= MaxCoSpeakers)
+        {
+            throw new DomainException(
+                $"Talk '{Id.Value}' already has the maximum of {MaxCoSpeakers} co-speakers."
+            );
+        }
+
+        RaiseEvent(new CoSpeakerAddedEvent(Id.Value, DateTimeOffset.UtcNow, coSpeakerId.Value));
+    }
+
+    public void RemoveCoSpeaker(SpeakerId coSpeakerId)
+    {
+        EnsureNotDeleted();
+
+        if (!_coSpeakerIds.Contains(coSpeakerId))
+        {
+            throw new DomainException(
+                $"Speaker '{coSpeakerId.Value}' is not a co-speaker of talk '{Id.Value}'."
+            );
+        }
+
+        RaiseEvent(new CoSpeakerRemovedEvent(Id.Value, DateTimeOffset.UtcNow, coSpeakerId.Value));
+    }
+
     /// <summary>
     /// Deleting a talk withdraws it from the speaker's own list only. Conferences keep the
     /// submissions they already registered, because those are snapshots they own — a published
@@ -117,7 +167,8 @@ public class Talk : AggregateRoot
                 SpeakerId.Value,
                 Title.Title,
                 Abstract.Content,
-                _tags.Select(t => t.Tag).ToList()
+                _tags.Select(t => t.Tag).ToList(),
+                _coSpeakerIds.Select(s => s.Value.Value).ToList()
             )
         );
     }
@@ -144,6 +195,12 @@ public class Talk : AggregateRoot
                 break;
             case TalkTagRemovedEvent e:
                 _tags.RemoveAll(t => t.Tag == e.Tag);
+                break;
+            case CoSpeakerAddedEvent e:
+                _coSpeakerIds.Add(new SpeakerId(new GuidV7(e.CoSpeakerId)));
+                break;
+            case CoSpeakerRemovedEvent e:
+                _coSpeakerIds.Remove(new SpeakerId(new GuidV7(e.CoSpeakerId)));
                 break;
             case TalkDeletedEvent:
                 IsDeleted = true;

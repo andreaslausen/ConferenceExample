@@ -479,24 +479,52 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_important_interfaces">5.1.2. Important Interfaces</a></li>
 </ul>
 </li>
+<li><a href="#building-blocks-level-2">5.2. Level 2 — Whitebox of the Core Bounded Contexts</a>
+<ul class="sectlevel3">
+<li><a href="#_whitebox_speaker">5.2.1. Whitebox Speaker</a></li>
+<li><a href="#_whitebox_talk">5.2.2. Whitebox Talk</a></li>
+<li><a href="#_whitebox_conference">5.2.3. Whitebox Conference</a></li>
 </ul>
 </li>
-<li><a href="#_runtime_view">6. Runtime View</a></li>
+</ul>
+</li>
+<li><a href="#_runtime_view">6. Runtime View</a>
+<ul class="sectlevel2">
+<li><a href="#runtime-submit-talk">6.1. Submitting a Talk to a Conference</a></li>
+<li><a href="#runtime-edit-talk">6.2. Editing a Talk</a></li>
+</ul>
+</li>
 <li><a href="#_deployment_view">7. Deployment View</a>
 <ul class="sectlevel2">
 <li><a href="#_infrastructure_level_1">7.1. Infrastructure Level 1</a></li>
 </ul>
 </li>
-<li><a href="#_cross_cutting_concepts">8. Cross-cutting Concepts</a></li>
+<li><a href="#_cross_cutting_concepts">8. Cross-cutting Concepts</a>
+<ul class="sectlevel2">
+<li><a href="#concept-es-cqrs">8.1. Event Sourcing and CQRS</a>
+<ul class="sectlevel3">
+<li><a href="#_the_idea_in_two_paragraphs">8.1.1. The Idea in Two Paragraphs</a></li>
+<li><a href="#_overview">8.1.2. Overview</a></li>
+<li><a href="#concept-event-sourcing">8.1.3. Event Sourcing</a></li>
+<li><a href="#concept-cqrs">8.1.4. CQRS</a></li>
+<li><a href="#concept-eventual-consistency">8.1.5. Eventual Consistency</a></li>
+<li><a href="#concept-integration">8.1.6. Events Between Bounded Contexts</a></li>
+<li><a href="#concept-evolving">8.1.7. Adding or Changing a Fact</a></li>
+<li><a href="#concept-limitations">8.1.8. Consequences and Known Limitations</a></li>
+<li><a href="#_testing">8.1.9. Testing</a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li><a href="#_architecture_decisions">9. Architecture Decisions</a>
 <ul class="sectlevel2">
 <li><a href="#_architecture_decision_records">9.1. Architecture Decision Records</a>
 <ul class="sectlevel3">
 <li><a href="#_adr_1_modular_monolith_as_deployment_architecture">9.1.1. ADR-1: Modular Monolith as Deployment Architecture</a></li>
-<li><a href="#_adr_2_event_sourcing_and_cqrs">9.1.2. ADR-2: Event Sourcing and CQRS</a></li>
+<li><a href="#adr-2">9.1.2. ADR-2: Event Sourcing and CQRS</a></li>
 <li><a href="#_adr_3_frontend_technology_react_with_vite_and_typescript">9.1.3. ADR-3: Frontend Technology — React with Vite and TypeScript</a></li>
 <li><a href="#_adr_4_frontend_boundary_single_shared_application">9.1.4. ADR-4: Frontend Boundary — Single Shared Application</a></li>
-<li><a href="#_adr_5_talks_independent_of_conferences_submissions_as_snapshots">9.1.5. ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a></li>
+<li><a href="#adr-5">9.1.5. ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a></li>
 </ul>
 </li>
 <li><a href="#_open_decisions">9.2. Open Decisions</a>
@@ -705,7 +733,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="images/business-context.png" alt="business context" width="542" height="368">
+<img src="images/business-context.png" alt="business context" width="542" height="369">
 </div>
 </div>
 <table class="tableblock frame-all grid-all stretch">
@@ -746,7 +774,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="images/technical-context.png" alt="technical context" width="1344" height="497">
+<img src="images/technical-context.png" alt="technical context" width="1342" height="497">
 </div>
 </div>
 </div>
@@ -893,7 +921,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p><strong>Single API</strong> — one ASP.NET Core host exposes all endpoints. Each module registers its own controllers/endpoints, but externally there is one unified API.</p>
 </li>
 <li>
-<p><strong>Event Store per module</strong> — each module persists its aggregate state as an immutable sequence of domain events via <code>IEventStore</code>. No module may access another module&#8217;s event stream directly. The concrete persistence technology behind <code>IEventStore</code> is not yet decided (see open decision OD-3); the current implementation uses an in-memory event store as a placeholder.</p>
+<p><strong>Event Store per module</strong> — each module persists its aggregate state as an immutable sequence of domain events via <code>IEventStore</code>, in its own collection. No module may access another module&#8217;s event stream directly. The current implementation uses MongoDB (the technology choice is still tracked as open decision OD-3). Event Sourcing and CQRS are explained in <a href="#concept-es-cqrs">Event Sourcing and CQRS</a>.</p>
 </li>
 <li>
 <p><strong>In-process communication</strong> — modules communicate via defined interfaces (domain events, mediator, or explicit contracts), not via network calls.</p>
@@ -945,7 +973,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="images/bounded-context-map.png" alt="bounded context map" width="628" height="665">
+<img src="images/bounded-context-map.png" alt="bounded context map" width="633" height="663">
 </div>
 </div>
 <div class="sect3">
@@ -1021,10 +1049,10 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p><strong>Domain events</strong> — contexts publish what happened and let others react. Talk publishes <code>TalkSubmittedToConferenceEvent</code>; Conference answers with <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>, and later with <code>TalkAcceptedEvent</code> / <code>TalkRejectedEvent</code>. Notification subscribes to program changes from Conference.</p>
 </li>
 <li>
-<p><strong>Snapshots over synchronization</strong> — a submission carries the talk&#8217;s content, and the receiving conference stamps it with the speaker&#8217;s details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile affects future submissions only, so a conference always reviews and publishes what was actually submitted.</p>
+<p><strong>Snapshots over synchronization</strong> — a submission carries the talk&#8217;s content and the ids of its owner and co-speakers, and the receiving conference stamps it with those speakers' details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile, or changing its co-speakers, affects future submissions only, so a conference always reviews and publishes what was actually submitted.</p>
 </li>
 <li>
-<p><strong>Local projections for identity and display</strong> — a context keeps a minimal projection of another context&#8217;s data where it needs it: Talk maps accounts to speaker profiles, Conference holds speaker names for submission snapshots. These are replicas fed by domain events, never a shared model or a synchronous call across the boundary.</p>
+<p><strong>Local projections for identity and display</strong> — a context keeps a minimal projection of another context&#8217;s data where it needs it: Talk maps accounts to speaker profiles (and knows which profiles exist, to validate co-speakers), Conference holds speaker names for submission snapshots. These are replicas fed by domain events, never a shared model or a synchronous call across the boundary.</p>
 </li>
 <li>
 <p><strong>Anti-corruption layer (ACL)</strong> — contexts that interact with the external identity provider translate external claims into internal role/permission concepts.</p>
@@ -1033,12 +1061,245 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 </div>
 </div>
+<div class="sect2">
+<h3 id="building-blocks-level-2">5.2. Level 2 — Whitebox of the Core Bounded Contexts</h3>
+<div class="paragraph">
+<p>The three core contexts are built the same way: an <strong>API</strong> controller calls an <strong>Application</strong> service, whose command and query handlers work against <strong>Domain</strong> types and the interfaces the domain defines; the <strong>Persistence</strong> project implements those interfaces on MongoDB and wires the context&#8217;s event handlers to the event bus (see <a href="#concept-es-cqrs">Event Sourcing and CQRS</a> for the pattern, and <a href="#runtime-submit-talk">Submitting a Talk to a Conference</a> for the one flow that crosses all three).</p>
+</div>
+<div class="paragraph">
+<p>Reading the diagrams: solid arrows are calls, dotted arrows with a hollow head are "implements", and dashed arrows between the contexts and the event bus are domain events. Grey blocks belong to other contexts. Every context owns its collections; none reads another context&#8217;s data.</p>
+</div>
+<div class="sect3">
+<h4 id="_whitebox_speaker">5.2.1. Whitebox Speaker</h4>
+<div class="paragraph">
+<p><strong>Purpose:</strong> manage a speaker&#8217;s profile (name and biography). The profile has its own <code>SpeakerId</code>, distinct from the account&#8217;s <code>UserId</code>.</p>
+</div>
+<div class="paragraph">
+<p>Speaker is a pure <strong>source context</strong>: it publishes its profile events and consumes none.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="images/whitebox-speaker.png" alt="whitebox speaker" width="518" height="983">
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Building block</th>
+<th class="tableblock halign-left valign-top">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakersController</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">REST entry point: create, update and read the signed-in speaker&#8217;s profile, and read a profile by id. Role checks (<code>Speaker</code>) happen here.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerService</code> and handlers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One command or query handler per use case. Command handlers rebuild the <code>Speaker</code> from its events and append new ones; query handlers read only the read model. <code>CreateSpeakerProfile</code> uses <code>ISpeakerLookup</code> to refuse a second profile for the same account.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Speaker</code> aggregate</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Holds name and biography and enforces their invariants through its value objects. Raises <code>SpeakerProfileCreatedEvent</code> and <code>SpeakerProfileUpdatedEvent</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ISpeakerLookup</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Identity index inside the context (<code>UserId</code> → <code>SpeakerId</code>). Used by command handlers; deliberately not a <code>*ReadModelRepository</code>, so the CQRS architecture rule does not flag it.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerRepository</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Persists the aggregate as events in <code>speaker_events</code> and republishes them on the event bus after commit.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Projects the two profile events into <code>speaker_readmodels</code>, the single collection behind <code>MongoDbSpeakerReadModelRepository</code>.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><strong>Interfaces to other contexts:</strong> Talk consumes <code>SpeakerProfileCreatedEvent</code> to learn which profile belongs to which account. Conference consumes both events to hold the speaker&#8217;s name and biography for submission snapshots.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_whitebox_talk">5.2.2. Whitebox Talk</h4>
+<div class="paragraph">
+<p><strong>Purpose:</strong> manage a speaker&#8217;s talks independently of any conference — create, edit, delete and submit them — and show the speaker what became of each submission.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="images/whitebox-talk.png" alt="whitebox talk" width="695" height="1028">
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Building block</th>
+<th class="tableblock halign-left valign-top">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalksController</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">REST entry point: create, read, edit and delete a talk, submit it to a conference (<code>202 Accepted</code>) and list its submissions. All endpoints require the <code>Speaker</code> role.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CurrentSpeakerProvider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resolves the signed-in account to the <code>SpeakerId</code> that owns its talks, using <code>ISpeakerReplica</code>. Every handler goes through it, so ownership is checked before an aggregate is loaded.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Command and query handlers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One per use case. <code>SubmitTalkToConference</code> loads the <code>Talk</code>, lets it raise <code>TalkSubmittedToConferenceEvent</code> and returns without waiting for the conference. <code>GetTalkSubmissions</code> reads the submission read model and <code>IConferenceReplica</code> so the list shows conference names, not ids.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Talk</code> aggregate</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Title, abstract, tags and soft-delete flag, plus the list of <code>TalkSubmission</code> records it has made. Each submission freezes title, abstract and tags at that moment. A submission&#8217;s outcome is the conference&#8217;s decision and is <strong>not</strong> part of the aggregate.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ISpeakerReplica</code>, <code>IConferenceReplica</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Minimal copies of other contexts' data: an identity index (<code>UserId</code> → <code>SpeakerId</code>) and conference names for display. Fed by events, never by a call across the boundary.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Projects the context&#8217;s own events into <code>talk_readmodels</code> and, on <code>TalkSubmittedToConferenceEvent</code>, creates the submission as <code>Pending</code> in <code>talk_submission_readmodels</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkSubmissionEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Turns the Conference&#8217;s answers (<code>TalkSubmissionRegistered/RejectedEvent</code>, <code>TalkAccepted/RejectedEvent</code>) into the submission status <code>Submitted</code>, <code>Accepted</code>, <code>Rejected</code> or <code>Failed</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerReplicaEventHandler</code>, <code>ConferenceReplicaEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Maintain <code>talk_speaker_replica</code> and <code>talk_conference_replica</code>.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><strong>Interfaces to other contexts:</strong> Talk publishes <code>TalkSubmittedToConferenceEvent</code>, carrying the snapshot. It consumes <code>SpeakerProfileCreatedEvent</code> (Speaker) and the Conference&#8217;s conference and submission events. It references the other contexts' types by ID only — the event class names are mirrored as string constants because <code>TalkDependencyRules</code> forbids referencing the other domains.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_whitebox_conference">5.2.3. Whitebox Conference</h4>
+<div class="paragraph">
+<p><strong>Purpose:</strong> manage conferences with their talk types and rooms, take in talk submissions, decide on them and build the schedule and program.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="images/whitebox-conference.png" alt="whitebox conference" width="659" height="1028">
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Building block</th>
+<th class="tableblock halign-left valign-top">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ConferencesController</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">REST entry point for organizers (create and configure a conference, define talk types and rooms, review, accept, reject and schedule talks) and for public reads (conference list, talk types, program).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Command and query handlers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One per use case. Command handlers load the <code>Conference</code> from <code>conference_events</code>, call one behaviour and append the resulting events. Query handlers read the read models only.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Conference</code> aggregate</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consistency boundary for a whole conference. Owns its <code>TalkType</code>, <code>Room</code> and <code>Talk</code> entities and enforces the rules: whether it is accepting submissions, whether it offers the talk type, whether the talk was already submitted, and the status transitions. A talk here is the conference&#8217;s <strong>view</strong> of a submission (status, slot, room), identified by <code>TalkId</code>; its content lives in the read model.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The entry point for submissions. On <code>TalkSubmittedToConferenceEvent</code> it loads the <code>Conference</code> and calls <code>SubmitTalk</code>; the aggregate raises <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>. On registration it writes the snapshot, combined with the speaker details from the local replica, to <code>conference_talk_readmodels</code>. It keeps that document in step with accept, reject, schedule and room events. If the conference does not exist, it publishes a transient rejection that is not persisted.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ConferenceEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Projects the conference events into <code>conference_readmodels</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerReplicaEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Keeps <code>conference_speaker_replica</code> up to date from the Speaker events, so the speaker&#8217;s name and biography can be frozen into a submission.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><strong>Interfaces to other contexts:</strong> Conference consumes <code>TalkSubmittedToConferenceEvent</code> (Talk) and the two profile events (Speaker). It deliberately does <strong>not</strong> subscribe to Talk&#8217;s edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (<code>TalkSubmissionRegisteredEvent</code>, <code>TalkSubmissionRejectedEvent</code>, <code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code>), which Talk projects back to the speaker.</p>
+</div>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
 <h2 id="_runtime_view">6. Runtime View</h2>
 <div class="sectionbody">
-
+<div class="sect2">
+<h3 id="runtime-submit-talk">6.1. Submitting a Talk to a Conference</h3>
+<div class="paragraph">
+<p>This is the one scenario that crosses all three bounded contexts, and the clearest illustration of Event Sourcing and CQRS at work (see <a href="#concept-es-cqrs">Event Sourcing and CQRS</a>). A speaker submits an existing talk; the Conference decides asynchronously whether it takes the submission into review; the outcome flows back to the speaker as a projection.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="images/submit-talk-flow.png" alt="submit talk flow" width="2086" height="902">
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Phase</th>
+<th class="tableblock halign-left valign-top">What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Talk: write side</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The command handler loads the <code>Talk</code> aggregate from <code>talk_events</code>, verifies that the signed-in speaker owns it, and calls <code>SubmitToConference</code>. The aggregate raises <code>TalkSubmittedToConferenceEvent</code> carrying a snapshot of title, abstract and tags. The event is appended with the expected version and the request returns <code>202 Accepted</code> — not <code>201</code>/<code>204</code>, because the outcome is not known yet.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Talk: read side</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The event reaches Talk&#8217;s own projection, which records the submission as <code>Pending</code> and increments the talk&#8217;s submission count.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Conference: write side</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The same event reaches the Conference context. Its handler loads the <code>Conference</code> aggregate from <code>conference_events</code> and lets it decide. All rules (is it accepting submissions, does it offer this talk type, was the talk submitted before) live in the aggregate.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Outcome as an event</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Acceptance and refusal are both recorded as facts on the conference&#8217;s stream. On registration the Conference context also writes its own read model, freezing the talk&#8217;s snapshot together with the speaker&#8217;s name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so a transient <code>TalkSubmissionRejectedEvent</code> is published on the bus without being persisted.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Outcome back to the speaker</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The Talk context&#8217;s projection turns the outcome into the submission&#8217;s status (<code>Submitted</code> or <code>Failed</code> with the reason). Because the bus is a single FIFO queue and this event is published while the first one is being handled, the <code>Pending</code> document is always in place before the outcome is applied.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Query side</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The UI polls the submissions endpoint, whose query handler reads only the <code>talk_submission_readmodels</code> projection, until the status is no longer <code>Pending</code>.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Later, the conference&#8217;s own decision (<code>TalkAcceptedEvent</code> / <code>TalkRejectedEvent</code>) follows the same route back to the speaker&#8217;s submission list.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="runtime-edit-talk">6.2. Editing a Talk</h3>
+<div class="paragraph">
+<p>A plain single-context command, showing how the write side and the read side are connected. The sequence is shown in <a href="#concept-cqrs">CQRS</a>: the handler loads the <code>Talk</code> from its events, the aggregate raises <code>TalkTitleEditedEvent</code> and the other change events, the repository appends them under optimistic concurrency, and the response <code>204 No Content</code> is returned. Afterwards the bus delivers each event to the projection, which updates <code>talk_readmodels</code>. A concurrent edit of the same talk that was loaded at the same version fails with <code>409 Conflict</code>; a rule violation, such as editing a deleted talk, also yields <code>409 Conflict</code>.</p>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -1057,7 +1318,591 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="sect1">
 <h2 id="_cross_cutting_concepts">8. Cross-cutting Concepts</h2>
 <div class="sectionbody">
+<div class="sect2">
+<h3 id="concept-es-cqrs">8.1. Event Sourcing and CQRS</h3>
+<div class="paragraph">
+<p>Event Sourcing and CQRS are the backbone of every custom bounded context (Speaker, Talk, Conference). They shape how state is stored, how use cases are structured, how bounded contexts talk to each other, and what clients can and cannot assume about the API. The decision itself and its trade-offs are recorded in <a href="#adr-2">ADR-2: Event Sourcing and CQRS</a>; this section explains how the concepts are realised in the code.</p>
+</div>
+<div class="sect3">
+<h4 id="_the_idea_in_two_paragraphs">8.1.1. The Idea in Two Paragraphs</h4>
+<div class="paragraph">
+<p><strong>Event Sourcing.</strong> The system never stores the current state of an aggregate. It stores the <strong>sequence of domain events</strong> that happened to it (<code>TalkCreatedEvent</code>, <code>TalkTitleEditedEvent</code>, <code>TalkSubmittedToConferenceEvent</code>, &#8230;&#8203;). Current state is a left fold over that sequence: load the events, apply them one by one, and the aggregate is back where it was. Events are immutable and are only ever appended.</p>
+</div>
+<div class="paragraph">
+<p><strong>CQRS.</strong> Writing and reading are separated into two models. The <strong>write side</strong> (commands) loads an aggregate from its events, lets it decide, and appends new events. The <strong>read side</strong> (queries) never touches the event store: it reads <strong>read models</strong> — documents shaped for one particular view — that are kept up to date by event handlers reacting to the events the write side has published.</p>
+</div>
+<div class="paragraph">
+<p>The two patterns complement each other: the event stream is the natural, lossless feed from which any number of read models can be derived.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_overview">8.1.2. Overview</h4>
+<div class="imageblock">
+<div class="content">
+<img src="images/es-cqrs-overview.png" alt="es cqrs overview" width="671" height="925">
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 40%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top">Write side (commands)</th>
+<th class="tableblock halign-left valign-top">Read side (queries)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Purpose</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Decide whether something may happen and record that it did.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Answer questions quickly in the shape the caller needs.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Source of data</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The event store, via the aggregate&#8217;s repository (<code>I&lt;Aggregate&gt;Repository</code>).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Read models, via <code>I&lt;Name&gt;ReadModelRepository</code>. Never the event store.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Model</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Aggregate (<code>Talk</code>, <code>Conference</code>, <code>Speaker</code>) with invariants and behaviour.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Flat, denormalised documents (<code>TalkDocument</code>, <code>ConferenceTalkDocument</code>, &#8230;&#8203;) returned as <code>*ReadModel</code> records.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consistency</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Strongly consistent within one aggregate (optimistic concurrency on its stream).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Eventually consistent with the write side.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Entry point</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{UseCase}CommandHandler</code>, one folder per use case in the Application project.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{UseCase}QueryHandler</code>, one folder per use case in the Application project.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">HTTP</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>POST</code>, <code>PUT</code>, <code>DELETE</code> — respond with <code>201</code>, <code>202</code>, <code>204</code> or an error; at most an identifier is returned.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GET</code> — respond with a DTO assembled from the read model.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect3">
+<h4 id="concept-event-sourcing">8.1.3. Event Sourcing</h4>
+<div class="sect4">
+<h5 id="_domain_events">Domain Events</h5>
+<div class="paragraph">
+<p>A domain event is a past-tense fact in the ubiquitous language of its bounded context, implemented as an immutable C# <code>record</code> that implements <code>IDomainEvent</code> (<code>AggregateId</code>, <code>OccurredAt</code>) and is named <code>&lt;Something&gt;Event</code>. Events carry exactly the data needed to apply the change and to let others react to it — nothing is looked up afterwards.</p>
+</div>
+<div class="paragraph">
+<p>The events of the Talk bounded context:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 40%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Event</th>
+<th class="tableblock halign-left valign-top">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkCreatedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A speaker created a talk (title, abstract, tags, owning speaker).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkTitleEditedEvent</code>, <code>TalkAbstractEditedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The title or the abstract was changed.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkTagAddedEvent</code>, <code>TalkTagRemovedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A tag was added to or removed from the talk.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CoSpeakerAddedEvent</code>, <code>CoSpeakerRemovedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The owner added another speaker as co-speaker (at most three) or removed one again.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkDeletedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The speaker withdrew the talk from their own list.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkSubmittedToConferenceEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The speaker submitted the talk to a conference. Carries a <strong>snapshot</strong> of title, abstract, tags and co-speakers (see <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a>).</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Business rejections are facts too. When a conference turns a submission away, it does not throw — it records a <code>TalkSubmissionRejectedEvent</code> with the reason, which the Talk context later projects as a failed submission.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_the_event_stream_of_an_aggregate">The Event Stream of an Aggregate</h5>
+<div class="paragraph">
+<p>All events of one aggregate instance form its <strong>stream</strong>, ordered by a per-stream <code>Version</code> that starts at <code>0</code>. The state of a talk that was created, retitled, tagged and submitted is nothing more than:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 14.2857%;">
+<col style="width: 42.8571%;">
+<col style="width: 42.8572%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Version</th>
+<th class="tableblock halign-left valign-top">Event type</th>
+<th class="tableblock halign-left valign-top">Payload (JSON, excerpt)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkCreatedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{ "Title": "Event Sourcing in Practice", "Tags": ["ddd"], &#8230;&#8203; }</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkTitleEditedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{ "Title": "Event Sourcing in the Real World" }</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkTagAddedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{ "Tag": "cqrs" }</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkSubmittedToConferenceEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{ "ConferenceId": "&#8230;&#8203;", "Title": "Event Sourcing in the Real World", &#8230;&#8203; }</code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_aggregates_decide_record_apply">Aggregates: Decide, Record, Apply</h5>
+<div class="paragraph">
+<p>Each aggregate derives from the bounded context&#8217;s <code>AggregateRoot</code> and follows one pattern:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public void EditTitle(TalkTitle title)
+{
+    EnsureNotDeleted();                                  // 1. decide: check invariants against current state
+    RaiseEvent(new TalkTitleEditedEvent(                 // 2. record: raise the fact
+        Id.Value, DateTimeOffset.UtcNow, title.Title));
+}
 
+protected override void ApplyEvent(IDomainEvent @event)  // 3. apply: the ONLY place state changes
+{
+    switch (@event)
+    {
+        case TalkTitleEditedEvent e: Title = new TalkTitle(e.Title); break;
+        // ...
+    }
+}</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Behaviour methods</strong> (<code>EditTitle</code>, <code>SubmitToConference</code>, &#8230;&#8203;) validate business rules against the current state and, if all is well, call <code>RaiseEvent</code>. A violated rule throws a <code>DomainException</code> and nothing is recorded.</p>
+</li>
+<li>
+<p><code>RaiseEvent</code> applies the event to the aggregate immediately (so the in-memory state is up to date within the same use case) and keeps it in a list of <strong>uncommitted events</strong>.</p>
+</li>
+<li>
+<p><code>ApplyEvent</code> is the single place where fields are mutated. It must be free of validation, side effects and non-determinism: it is also run when <strong>historical</strong> events are replayed, and replaying must always succeed and always yield the same state.</p>
+</li>
+<li>
+<p><code>LoadFromHistory(events)</code> creates an empty instance and replays the stored events through <code>ApplyEvent</code>. This increments <code>Version</code>, which afterwards equals the version of the last event in the stream (<code>-1</code> for a stream that does not exist yet).</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Because the aggregate is a pure function of its events, it is trivially testable: the domain unit tests need no database, only events in and events out.</p>
+</div>
+<div class="paragraph">
+<p>Each Domain project carries its own small copy of <code>AggregateRoot</code> and <code>IDomainEvent</code>. This duplication is deliberate: a shared assembly would couple the release cadence of all bounded contexts.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="concept-event-store">Event Store</h5>
+<div class="paragraph">
+<p>Persistence is split between a generic infrastructure project and the bounded contexts:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>ConferenceExample.EventStore</code> provides <code>IEventStore</code> (<code>AppendEvents</code>, <code>GetEvents</code>), the abstract <code>MongoDbEventStore</code>, the <code>StoredEvent</code> record, <code>ConcurrencyException</code> and the event bus.</p>
+</li>
+<li>
+<p>Each <code>*.Persistence</code> project derives its own store that merely names its collection: <code>speaker_events</code>, <code>talk_events</code> and <code>conference_events</code>. No bounded context reads another&#8217;s collection; they only see each other&#8217;s events on the bus (see <a href="#concept-integration">Events Between Bounded Contexts</a>).</p>
+</li>
+<li>
+<p>Each <code>*.Persistence</code> project has a repository (<code>TalkRepository</code>, &#8230;&#8203;) that implements the Domain&#8217;s <code>I&lt;Aggregate&gt;Repository</code>. It translates between aggregates and stored events.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A <code>StoredEvent</code> is the technical envelope around a domain event:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unique id of this event (GUID v7). Also used by the bus to drop duplicates.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>AggregateId</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Identifies the stream — e.g. the <code>TalkId</code>, or the <code>ConferenceId</code> for events raised by a conference.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>EventType</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The event&#8217;s class name (<code>TalkTitleEditedEvent</code>). Used for deserialisation and as the routing key on the bus.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Payload</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The event serialised as JSON (<code>System.Text.Json</code>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>OccurredAt</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Timestamp from the domain event.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Position within the aggregate&#8217;s stream, starting at <code>0</code>.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><strong>Loading</strong> an aggregate reads the stream ordered by <code>Version</code>, deserialises each payload using an explicit <code>EventType</code> → C# type map in the repository, and hands the events to <code>LoadFromHistory</code>. An unknown event type is an error, not silently skipped.</p>
+</div>
+<div class="paragraph">
+<p><strong>Saving</strong> turns the aggregate&#8217;s uncommitted events into <code>StoredEvent`s numbered `aggregate.Version + 1</code>, <code>+ 2</code>, &#8230;&#8203; and appends them in one call, passing the version the aggregate had when it was loaded:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">// TalkRepository.Save (simplified)
+var stored = talk.GetUncommittedEvents().Select((e, i) =&gt; new StoredEvent(
+    Id: GuidV7.NewGuid().Value, AggregateId: e.AggregateId, EventType: e.GetType().Name,
+    Payload: JsonSerializer.Serialize(e, e.GetType()), OccurredAt: e.OccurredAt,
+    Version: talk.Version + i + 1));
+
+await eventStore.AppendEvents(talk.Id.Value, stored, expectedVersion: talk.Version);
+talk.ClearUncommittedEvents();</code></pre>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_optimistic_concurrency">Optimistic Concurrency</h5>
+<div class="paragraph">
+<p>Two requests may try to change the same aggregate at the same time. Neither takes a lock. <code>AppendEvents</code> runs in a MongoDB transaction (which is why MongoDB runs as a replica set, see the deployment notes in the repository), compares <code>expectedVersion</code> with the highest version stored for that stream, and only inserts the new events if they match. Otherwise it throws a <code>ConcurrencyException</code>, the API maps it to <code>409 Conflict</code>, and the client may reload and retry. A command therefore never overwrites a change it has not seen.</p>
+</div>
+<div class="paragraph">
+<p>Business-rule violations (<code>DomainException</code>) are also reported as <code>409 Conflict</code>; a missing aggregate (<code>NotFoundException</code>) as <code>404 Not Found</code>, and a caller who does not own the aggregate (<code>UnauthorizedAccessException</code>) as <code>403 Forbidden</code>.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_publishing_events">Publishing Events</h5>
+<div class="paragraph">
+<p>Only after the append transaction has committed, <code>MongoDbEventStore</code> hands every stored event to the <code>IEventBus</code>. The implementation, <code>InMemoryEventBus</code>, is deliberately simple:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>It is an in-process, unbounded queue with a <strong>single</strong> background consumer. Events are therefore delivered <strong>one at a time, in the order they were published</strong> — across all bounded contexts.</p>
+</li>
+<li>
+<p>Subscribers register for an <strong>event type name</strong> (a string). Each bounded context wires its subscriptions in its <code>*EventSubscriptions</code> class, which the API calls once at startup.</p>
+</li>
+<li>
+<p>Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.</p>
+</li>
+<li>
+<p>A handler that throws is logged, and the remaining handlers and events continue; there is no retry.</p>
+</li>
+<li>
+<p>Events are de-duplicated by <code>StoredEvent.Id</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Handlers may themselves append events (the Conference context does so when it receives a submission). Those events go back onto the same queue and are processed after the event currently being handled — which also guarantees that a follow-up fact is never seen before the fact that caused it.</p>
+</div>
+<div class="paragraph">
+<p>The limitations of this bus are listed in <a href="#concept-limitations">Consequences and Known Limitations</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="concept-cqrs">8.1.4. CQRS</h4>
+<div class="sect4">
+<h5 id="_write_side_commands">Write Side: Commands</h5>
+<div class="paragraph">
+<p>Every command is one folder in the Application project, for example <code>EditTalk/</code>:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 40%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>EditTalkCommand</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Immutable input record.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>IEditTalkCommandHandler</code> / <code>EditTalkCommandHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The use case. Orchestrates; contains no business rules of its own.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>EditTalkDto</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The HTTP request body, mapped to the command by the application service (<code>ITalkService</code>).</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>A command handler always follows the same four steps:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Load</strong> the aggregate from the event store through the Domain&#8217;s repository interface.</p>
+</li>
+<li>
+<p><strong>Authorise</strong> against the aggregate&#8217;s own state, e.g. "the current speaker must own this talk".</p>
+</li>
+<li>
+<p><strong>Call</strong> behaviour on the aggregate. It validates, and raises events.</p>
+</li>
+<li>
+<p><strong>Save</strong> through the repository, which appends the new events.</p>
+</li>
+</ol>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="images/es-cqrs-command-flow.png" alt="es cqrs command flow" width="1533" height="760">
+</div>
+</div>
+<div class="paragraph">
+<p>The response is sent as soon as the events are safely stored. Updating read models happens afterwards (see <a href="#concept-eventual-consistency">Eventual Consistency</a>).</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_read_side_queries_and_projections">Read Side: Queries and Projections</h5>
+<div class="paragraph">
+<p>Every query is also one folder, e.g. <code>GetTalkById/</code>: a <code>GetTalkByIdQuery</code>, a <code>GetTalkByIdQueryHandler</code> and a <code>GetTalkByIdDto</code>. The query handler reads exclusively through a <code>*ReadModelRepository</code> interface declared in the Domain project and implemented on top of MongoDB in the Persistence project. It never replays events and never loads an aggregate.</p>
+</div>
+<div class="paragraph">
+<p>A <strong>projection</strong> has three parts:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Event handlers</strong> (<code><strong>.Persistence/EventHandlers</code>) subscribed via <code>*EventSubscriptions</code>. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta</strong> to the stored document: <code>TalkTitleEditedEvent</code> sets <code>Title</code>, <code>TalkTagAddedEvent</code> adds to <code>Tags</code>, <code>TalkDeletedEvent</code> deletes the document.</p>
+</li>
+<li>
+<p><strong>Documents</strong> (<code>TalkDocument</code>, <code>TalkSubmissionDocument</code>, <code>ConferenceTalkDocument</code>, &#8230;&#8203;) stored in collections such as <code>talk_readmodels</code>. A document is shaped for its consumer, not for the domain: e.g. <code>TalkDocument</code> carries a <code>SubmissionCount</code> so the talk list needs no join.</p>
+</li>
+<li>
+<p><strong>Repositories.</strong> One MongoDB class typically implements up to three narrow, consumer-specific interfaces over the same collection:</p>
+</li>
+</ul>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Interface</th>
+<th class="tableblock halign-left valign-top">Declared in</th>
+<th class="tableblock halign-left valign-top">Consumer and purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>*DocumentRepository</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Persistence</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The projection&#8217;s own event handler. Plain create/update/delete on the stored document. Not a query API for application code.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>*ReadModelRepository</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Domain</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Query handlers. Returns the domain-shaped <code>*ReadModel</code> record.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>*Replica</code> / <code>*Lookup</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Domain</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Command handlers, when they need to <strong>find</strong> the right aggregate (for example <code>UserId</code> → <code>SpeakerId</code>) before loading it from the event store. An identity index, not a source of state. <code>*Replica</code> is a copy of another context&#8217;s data, <code>*Lookup</code> stays within the owning context.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>For example, <code>MongoDbSpeakerReadModelRepository</code> implements <code>ISpeakerDocumentRepository</code>, <code>ISpeakerReadModelRepository</code> and <code>ISpeakerLookup</code> on one collection, for three different consumers.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_rules_enforced_by_architecture_tests">Rules Enforced by Architecture Tests</h5>
+<div class="paragraph">
+<p>The separation is verified by <code>ConferenceExample.ArchitectureTests</code> (<code>EventSourcingRules</code>, plus the layer rules):</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>A <code>*CommandHandler</code> must not depend on, or call, any <code>*ReadModelRepository</code>, nor depend on any <code>*ReadModel</code> type. State on the write side comes from the event store only.</p>
+</li>
+<li>
+<p>The Domain project depends on nothing; Application depends on the Domain only and does not know the Persistence project; bounded contexts do not reference each other.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The <code>*Replica</code> / <code>*Lookup</code> exception exists because a command handler legitimately needs to ask "which aggregate belongs to the signed-in user?". The deliberate naming keeps such an index visibly apart from read models, so the rule above stays strict.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="concept-eventual-consistency">8.1.5. Eventual Consistency</h4>
+<div class="paragraph">
+<p>Between the moment events are committed and the moment the projections have processed them, a read may return the old state. In a single process this is usually a matter of milliseconds, but it is a <strong>design property</strong>, not an accident, and it surfaces in three places:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>API.</strong> Commands do not return read models. A successful create returns <code>201</code> with a location, an edit <code>204</code>. Submitting a talk returns <code>202 Accepted</code>, because the conference decides asynchronously (see <a href="#runtime-submit-talk">Submitting a Talk to a Conference</a>).</p>
+</li>
+<li>
+<p><strong>UI.</strong> A freshly submitted talk is shown as <code>Pending</code>; the talk detail page polls until the conference has answered with <code>Submitted</code> or <code>Failed</code>. Clients must not assume read-your-writes.</p>
+</li>
+<li>
+<p><strong>Tests.</strong> Acceptance tests that assert projected state wait for it with <code>Eventually</code> instead of reading once.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Consistency <strong>inside</strong> an aggregate is never eventual: its invariants are checked against its own, current event stream, and concurrent writers are serialised by the version check.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="concept-integration">8.1.6. Events Between Bounded Contexts</h4>
+<div class="paragraph">
+<p>The same event stream that feeds a context&#8217;s own read models is also how contexts talk to each other. Contexts never call each other and never share a model; one publishes facts, the other reacts.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>The event name and its JSON property names are the contract.</strong> A subscriber in another context does not reference the publisher&#8217;s assembly (the architecture tests forbid it). It subscribes by event type name — kept as named constants, e.g. <code>TalkSubmissionRegisteredEventType</code> — and deserialises the payload into its <strong>own</strong> private record with only the properties it needs. Consequently, renaming an event class or one of its properties is a breaking change for every subscriber, even though the compiler will not point it out.</p>
+</li>
+<li>
+<p><strong>Snapshots, not synchronisation.</strong> <code>TalkSubmittedToConferenceEvent</code> carries the talk&#8217;s content as it was at submission time, and the Conference context freezes it, together with the details of the owner and the co-speakers, into its own document. Later edits are deliberately not propagated (see <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a>).</p>
+</li>
+<li>
+<p><strong>Local projections instead of queries.</strong> Where a context needs a little of another&#8217;s data — which speaker profile belongs to an account, the name of a conference — it keeps a minimal replica fed by that context&#8217;s events (<code>ISpeakerReplica</code>, <code>IConferenceReplica</code>).</p>
+</li>
+<li>
+<p><strong>One transient event.</strong> If a submission targets a conference that does not exist, there is no Conference aggregate that could raise a fact. The Conference context then publishes a <code>TalkSubmissionRejectedEvent</code> directly on the bus, <strong>without</strong> persisting it. This is the only event that does not originate from an event store.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="concept-evolving">8.1.7. Adding or Changing a Fact</h4>
+<div class="paragraph">
+<p>Adding a new behaviour to an aggregate touches the same places every time:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Define the event record in the Domain project and handle it in the aggregate&#8217;s <code>ApplyEvent</code>.</p>
+</li>
+<li>
+<p>Add a behaviour method that validates and calls <code>RaiseEvent</code>.</p>
+</li>
+<li>
+<p>Add the event to the repository&#8217;s <code>EventType</code> → type map, otherwise the stream can no longer be loaded.</p>
+</li>
+<li>
+<p>Add a command folder (<code>Command</code>, handler interface, handler, DTO) and expose it in the application service and controller.</p>
+</li>
+<li>
+<p>If a read model should show the change: add a handler method and register it in the <code>*EventSubscriptions</code>; if a query needs new data, add a query folder reading through a <code>*ReadModelRepository</code>.</p>
+</li>
+<li>
+<p>Cover the aggregate behaviour by domain unit tests and the end-to-end behaviour by a Gherkin acceptance scenario.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect3">
+<h4 id="concept-limitations">8.1.8. Consequences and Known Limitations</h4>
+<div class="paragraph">
+<p>The following follow from the current, deliberately simple infrastructure. They are acceptable for the demonstration purpose of the system, but would need attention before a production deployment.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>The event bus is not durable.</strong> Events live in an in-memory queue of a single process. If the process stops after an event has been committed but before its handlers have run, the event is safe in the event store but its projections never see it. There is no outbox, no redelivery and no second instance that could take over. Replacing the bus by a message broker is the natural next step.</p>
+</li>
+<li>
+<p><strong>Projections cannot be rebuilt yet.</strong> Read models are only ever updated live from the bus. Although all events are retained, there is currently no replay mechanism to rebuild a read model or to back-fill a new one from history.</p>
+</li>
+<li>
+<p><strong>Handler failures are swallowed.</strong> A handler exception is logged and the event is not retried. Handlers are not idempotent beyond the bus' duplicate check on the event id.</p>
+</li>
+<li>
+<p><strong>No event schema versioning.</strong> Stored events are deserialised straight into the current record types. Adding an optional property is safe; renaming or removing one, or renaming an event class, breaks old streams unless an upcasting step is introduced (see <a href="#adr-2">ADR-2: Event Sourcing and CQRS</a>).</p>
+</li>
+<li>
+<p><strong>Whole-stream loading.</strong> An aggregate is rebuilt from all its events on each command; there are no aggregate snapshots. This is fine for aggregates with short streams such as these. (Not to be confused with the <strong>submission snapshots</strong> of <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a>, which are copies of content inside an event.)</p>
+</li>
+<li>
+<p><strong>Events are append-only.</strong> Data in events cannot simply be edited or erased afterwards, which has to be considered for personal data such as speaker names and biographies.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_testing">8.1.9. Testing</h4>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Aggregates</strong> are tested as plain unit tests in the <code>*.Domain.UnitTests</code> projects, with 100 % line coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".</p>
+</li>
+<li>
+<p><strong>Everything else</strong> — command and query handlers, repositories, event store, projections, cross-context flows — is covered by the Gherkin acceptance tests which use the real REST API against a MongoDB test container. Assertions on projected state wait for eventual consistency with <code>Eventually</code> and check both the database and the GET endpoint.</p>
+</li>
+<li>
+<p><strong>Structure</strong> is guarded by the architecture tests described above.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -1127,7 +1972,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </table>
 </div>
 <div class="sect3">
-<h4 id="_adr_2_event_sourcing_and_cqrs">9.1.2. ADR-2: Event Sourcing and CQRS</h4>
+<h4 id="adr-2">9.1.2. ADR-2: Event Sourcing and CQRS</h4>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
 <col style="width: 25%;">
@@ -1150,7 +1995,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Decision</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Adopt <strong>Event Sourcing</strong> combined with <strong>CQRS</strong> (Command Query Responsibility Segregation). Aggregate state is not stored as a current snapshot but as an immutable sequence of domain events. The write and read sides are explicitly separated: commands mutate state via the event store, while queries are served by optimised read models (projections).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Adopt <strong>Event Sourcing</strong> combined with <strong>CQRS</strong> (Command Query Responsibility Segregation). Aggregate state is not stored as a current snapshot but as an immutable sequence of domain events. The write and read sides are explicitly separated: commands mutate state via the event store, while queries are served by optimised read models (projections). How this is realised in the code is described in <a href="#concept-es-cqrs">Event Sourcing and CQRS</a>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Rationale</p></td>
@@ -1371,7 +2216,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </table>
 </div>
 <div class="sect3">
-<h4 id="_adr_5_talks_independent_of_conferences_submissions_as_snapshots">9.1.5. ADR-5: Talks Independent of Conferences, Submissions as Snapshots</h4>
+<h4 id="adr-5">9.1.5. ADR-5: Talks Independent of Conferences, Submissions as Snapshots</h4>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
 <col style="width: 25%;">
@@ -1411,7 +2256,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </ul>
 </div>
 <div class="paragraph">
-<p>A submission travels as a domain event from Talk to Conference and carries the talk&#8217;s content as a <strong>snapshot</strong>. The receiving conference stamps it with the speaker&#8217;s details as they stood at that moment. Neither is kept in sync afterwards. The conference&#8217;s decision travels back as a domain event and reaches the speaker through a projection in the Talk context.</p>
+<p>A submission travels as a domain event from Talk to Conference and carries the talk&#8217;s content, and the ids of its owner and co-speakers, as a <strong>snapshot</strong>. The receiving conference stamps it with those speakers' details as they stood at that moment. Neither is kept in sync afterwards. The conference&#8217;s decision travels back as a domain event and reaches the speaker through a projection in the Talk context.</p>
 </div></div></td>
 </tr>
 <tr>
@@ -1649,8 +2494,8 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="sectionbody">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
-<col style="width: 33.3333%;">
-<col style="width: 66.6667%;">
+<col style="width: 25%;">
+<col style="width: 75%;">
 </colgroup>
 <thead>
 <tr>
@@ -1660,8 +2505,68 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Aggregate</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A cluster of domain objects that is changed as one unit and protects its own invariants (<code>Talk</code>, <code>Conference</code>, <code>Speaker</code>). In this system its state is rebuilt from its events. See <a href="#concept-event-sourcing">Event Sourcing</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bounded Context (BC)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A part of the domain with its own model and ubiquitous language, implemented as a module with its own layers and its own event store collection.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Command</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An intent to change the system (<code>EditTalkCommand</code>). Handled by exactly one <code>*CommandHandler</code>, which loads an aggregate from the event store and appends new events. See <a href="#concept-cqrs">CQRS</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CQRS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Command Query Responsibility Segregation: writing (commands) and reading (queries) use separate models. See <a href="#concept-cqrs">CQRS</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Domain Event</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An immutable, past-tense fact about something that happened in the domain (<code>TalkTitleEditedEvent</code>). The unit of persistence and of communication between bounded contexts.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Eventual Consistency</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Read models and other bounded contexts catch up with the write side shortly <strong>after</strong> events are committed, not within the same request. See <a href="#concept-eventual-consistency">Eventual Consistency</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Event Bus</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The in-process queue (<code>InMemoryEventBus</code>) that delivers committed events to subscribed handlers, one at a time and in publication order.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Event Sourcing</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Persisting the sequence of domain events instead of the current state. See <a href="#concept-event-sourcing">Event Sourcing</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Event Store</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The append-only store for events, one MongoDB collection per bounded context (<code>speaker_events</code>, <code>talk_events</code>, <code>conference_events</code>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Event Stream</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">All events of one aggregate instance, ordered by version.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Lookup / Replica</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A small projection used by command handlers to find the right aggregate (for example <code>UserId</code> → <code>SpeakerId</code>). A <strong>Replica</strong> holds data copied from another bounded context, a <strong>Lookup</strong> stays within its own. An identity index, not a read model.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Optimistic Concurrency</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Concurrent writers are not blocked; instead each append states the version it expects, and a mismatch is rejected with <code>409 Conflict</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Projection / Read Model</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A document, kept up to date by event handlers, shaped for one query. Written only by event handlers and read only by query handlers.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Query</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A request for data (<code>GetTalkByIdQuery</code>). Handled by a <code>*QueryHandler</code> that reads only from read models.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Submission Snapshot</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The copy of a talk&#8217;s content (and the details of its owner and co-speakers) frozen into a submission when it is made. Not to be confused with an aggregate snapshot, which this system does not use. See <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Version</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The position of an event within its aggregate&#8217;s stream, starting at <code>0</code>; also the version of the aggregate after its events have been replayed (<code>-1</code> while it has none).</p></td>
 </tr>
 </tbody>
 </table>
@@ -1670,7 +2575,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-09-06 09:36:28 UTC
+Last updated 2026-05-11 19:24:22 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

@@ -42,4 +42,14 @@ public class MongoDbSpeakerReplica : ISpeakerReplicaDocumentRepository, ISpeaker
 
         return document is null ? null : new SpeakerId(document.Id.ToGuid());
     }
+
+    public async Task<bool> Exists(SpeakerId speakerId)
+    {
+        var filter = Builders<SpeakerReplicaDocument>.Filter.Eq(
+            d => d.Id,
+            speakerId.Value.Value.ToString()
+        );
+
+        return await _collection.CountDocumentsAsync(filter, new CountOptions { Limit = 1 }) > 0;
+    }
 }

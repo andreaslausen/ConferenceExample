@@ -47,13 +47,29 @@ public class SpeakerSteps(HttpClient httpClient, ScenarioState state)
     {
         state.SignInAsSpeaker();
         _speakerId = await CreateProfile("Jane", "Doe", "Test speaker biography.");
+        state.SpeakerId = _speakerId;
     }
 
     [Given("the other speaker has a profile")]
     public async Task GivenTheOtherSpeakerHasAProfile()
     {
         state.SignInAsOtherSpeaker();
-        await CreateProfile("John", "Smith", "Another speaker biography.");
+        state.OtherSpeakerId = await CreateProfile("John", "Smith", "Another speaker biography.");
+    }
+
+    [Given("{int} further speakers with profiles are registered")]
+    [Given("{int} further speaker with a profile is registered")]
+    public async Task GivenFurtherSpeakersWithProfilesAreRegistered(int count)
+    {
+        for (var i = 1; i <= count; i++)
+        {
+            var token = await Register(UserRole.Speaker);
+            state.FurtherSpeakers.Add((token, Guid.Empty));
+            state.SignInAsFurtherSpeaker(state.FurtherSpeakers.Count);
+
+            var speakerId = await CreateProfile($"Further{i}", "Speaker", "Further biography.");
+            state.FurtherSpeakers[^1] = (token, speakerId);
+        }
     }
 
     [When("the speaker creates a profile named {string} {string}")]

@@ -1,4 +1,6 @@
+using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
+using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 
 namespace ConferenceExample.Talk.Application.GetMyTalks;
 
@@ -23,6 +25,9 @@ public class GetMyTalksQueryHandler(
                 talk.Id,
                 talk.Title,
                 talk.Abstract,
+                talk.SpeakerId,
+                talk.CoSpeakerIds.ToList(),
+                new SpeakerId(new GuidV7(talk.SpeakerId)) == speakerId,
                 talk.Tags.ToList(),
                 talk.SubmissionCount
             ))
