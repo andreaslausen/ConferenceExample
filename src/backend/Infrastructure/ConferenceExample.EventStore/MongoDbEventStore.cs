@@ -14,6 +14,8 @@ public abstract class MongoDbEventStore : IEventStore
         CreateIndexes();
     }
 
+    private const string AggregateVersionIndexName = "idx_aggregate_version";
+
     private void CreateIndexes()
     {
         var aggregateIndexKeys = Builders<StoredEvent>
@@ -22,7 +24,7 @@ public abstract class MongoDbEventStore : IEventStore
 
         var aggregateIndexModel = new CreateIndexModel<StoredEvent>(
             aggregateIndexKeys,
-            new CreateIndexOptions { Name = "idx_aggregate_version" }
+            new CreateIndexOptions { Name = AggregateVersionIndexName, Unique = true }
         );
 
         var versionIndexKeys = Builders<StoredEvent>.IndexKeys.Ascending(e => e.Version);
@@ -75,10 +77,13 @@ public abstract class MongoDbEventStore : IEventStore
         catch (MongoWriteException ex)
             when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey)
         {
-            throw new ConcurrencyException(
-                $"Duplicate event detected for aggregate {aggregateId}. Possible concurrency conflict.",
-                ex
-            );
+            throw DuplicateEvent(aggregateId, ex);
+        }
+        // InsertMany reports duplicate keys as a bulk write failure, not as a MongoWriteException.
+        catch (MongoBulkWriteException ex)
+            when (ex.WriteErrors.Any(e => e.Category == ServerErrorCategory.DuplicateKey))
+        {
+            throw DuplicateEvent(aggregateId, ex);
         }
 
         foreach (var storedEvent in eventsList)
@@ -86,6 +91,12 @@ public abstract class MongoDbEventStore : IEventStore
             _eventBus.Publish(storedEvent);
         }
     }
+
+    private static ConcurrencyException DuplicateEvent(Guid aggregateId, Exception inner) =>
+        new(
+            $"Duplicate event detected for aggregate {aggregateId}. Possible concurrency conflict.",
+            inner
+        );
 
     public async Task<IReadOnlyList<StoredEvent>> GetEvents(Guid aggregateId)
     {

@@ -32,27 +32,27 @@ public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
     [Given("the speaker has added the other speaker as co-speaker")]
     public async Task GivenTheSpeakerHasAddedTheOtherSpeakerAsCoSpeaker()
     {
-        await AddCoSpeaker(state.OtherSpeakerId);
+        await AddKnownCoSpeaker(state.OtherSpeakerId);
         Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
     [Given("the speaker has added further speaker {int} as co-speaker")]
     public async Task GivenTheSpeakerHasAddedFurtherSpeakerAsCoSpeaker(int number)
     {
-        await AddCoSpeaker(state.FurtherSpeakers[number - 1].SpeakerId);
+        await AddKnownCoSpeaker(state.FurtherSpeakers[number - 1].SpeakerId);
         Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
     [When("the speaker adds the other speaker as co-speaker")]
     public async Task WhenTheSpeakerAddsTheOtherSpeakerAsCoSpeaker()
     {
-        await AddCoSpeaker(state.OtherSpeakerId);
+        await AddKnownCoSpeaker(state.OtherSpeakerId);
     }
 
     [When("the speaker adds further speaker {int} as co-speaker")]
     public async Task WhenTheSpeakerAddsFurtherSpeakerAsCoSpeaker(int number)
     {
-        await AddCoSpeaker(state.FurtherSpeakers[number - 1].SpeakerId);
+        await AddKnownCoSpeaker(state.FurtherSpeakers[number - 1].SpeakerId);
     }
 
     [When("the speaker adds themselves as co-speaker")]
@@ -255,6 +255,13 @@ public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
         var body = await GetConferenceTalksBody(_ => true);
         Assert.Contains(expectedName, body, StringComparison.Ordinal);
         Assert.DoesNotContain("Further1", body, StringComparison.Ordinal);
+    }
+
+    // For co-speakers who do have a profile: the Talk context only accepts them once it knows them.
+    private async Task AddKnownCoSpeaker(Guid coSpeakerId)
+    {
+        await SpeakerReplication.WaitUntilTalkContextKnows(coSpeakerId);
+        await AddCoSpeaker(coSpeakerId);
     }
 
     private async Task AddCoSpeaker(Guid coSpeakerId)

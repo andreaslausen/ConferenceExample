@@ -5,6 +5,7 @@ using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetTalkById;
+using ConferenceExample.Talk.Persistence;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
@@ -18,6 +19,8 @@ namespace ConferenceExample.AcceptanceTests.StepDefinitions.Talk;
 [Binding]
 public class TalkSteps(HttpClient httpClient, ScenarioState state)
 {
+    private HttpResponseMessage[] _concurrentResponses = [];
+
     private static readonly JsonSerializerOptions ResponseJsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -59,6 +62,31 @@ public class TalkSteps(HttpClient httpClient, ScenarioState state)
             new EditTalkDto(title, "An overview of Domain-Driven Design", [])
         );
         Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
+    }
+
+    [When("the speaker renames the talk {int} times at once")]
+    public async Task WhenTheSpeakerRenamesTheTalkConcurrently(int count)
+    {
+        state.SignInAsSpeaker();
+
+        // All requests load the talk at the same version, so they race to append the next one.
+        using var startGate = new ManualResetEventSlim(false);
+        var requests = Enumerable
+            .Range(1, count)
+            .Select(i =>
+                Task.Run(async () =>
+                {
+                    startGate.Wait();
+                    return await httpClient.PutAsJsonAsync(
+                        $"/api/talks/{state.TalkId}",
+                        new EditTalkDto($"Concurrent title {i}", "An overview of DDD", [])
+                    );
+                })
+            )
+            .ToList();
+        startGate.Set();
+
+        _concurrentResponses = await Task.WhenAll(requests);
     }
 
     [When("the speaker deletes the talk")]
@@ -141,8 +169,42 @@ public class TalkSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Then("each rename either succeeds with status 204 or is rejected with status 409")]
+    public void ThenEachRenameEitherSucceedsOrConflicts()
+    {
+        Assert.All(_concurrentResponses, response =>
+            Assert.True(
+                response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.Conflict,
+                $"Unexpected status {(int)response.StatusCode}"
+            )
+        );
+    }
+
+    [Then("at least one rename succeeds")]
+    public void ThenAtLeastOneRenameSucceeds()
+    {
+        Assert.Contains(_concurrentResponses, r => r.StatusCode == HttpStatusCode.NoContent);
+    }
+
+    [Then("the talk's event stream contains no version twice")]
+    public async Task ThenTheEventStreamContainsNoVersionTwice()
+    {
+        using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+        var eventStore = scope.ServiceProvider.GetRequiredService<ITalkEventStore>();
+
+        var versions = (await eventStore.GetEvents(state.TalkId)).Select(e => e.Version).ToList();
+
+        Assert.Equal(versions.Distinct().Count(), versions.Count);
+        // Creation plus one event per successful rename, without gaps.
+        Assert.Equal(Enumerable.Range(0, versions.Count).Select(v => (long)v), versions.Order());
+    }
+
     private async Task CreateTalk(string title, string @abstract, List<string> tags)
     {
+        // Without a profile there is nothing to wait for — that case expects the rejection.
+        if (state.SpeakerId != Guid.Empty)
+            await SpeakerReplication.WaitUntilTalkContextKnows(state.SpeakerId);
+
         state.SignInAsSpeaker();
 
         state.LastResponse = await httpClient.PostAsJsonAsync(
@@ -153,8 +215,7 @@ public class TalkSteps(HttpClient httpClient, ScenarioState state)
         if (state.LastResponse.StatusCode != HttpStatusCode.Created)
             return;
 
-        var location =
-            state.LastResponse.Headers.Location?.ToString()
+        var location = state.LastResponse.Headers.Location?.ToString()
             ?? throw new InvalidOperationException(
                 "Talk creation response did not include a Location header."
             );

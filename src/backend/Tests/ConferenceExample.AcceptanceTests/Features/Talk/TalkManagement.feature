@@ -59,3 +59,12 @@ Feature: Talk Management
     And the speaker has a talk titled "Introduction to DDD"
     When the other speaker tries to delete the talk
     Then the talk request is rejected with status 403
+
+  Scenario: Concurrent edits of the same talk never write the same version twice
+    Given a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker renames the talk 10 times at once
+    Then each rename either succeeds with status 204 or is rejected with status 409
+    And at least one rename succeeds
+    And the talk's event stream contains no version twice

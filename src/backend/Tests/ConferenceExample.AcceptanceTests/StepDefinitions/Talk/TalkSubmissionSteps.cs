@@ -151,6 +151,8 @@ public class TalkSubmissionSteps(HttpClient httpClient, ScenarioState state)
 
     private async Task Submit(Guid conferenceId, Guid talkTypeId)
     {
+        await SpeakerReplication.WaitUntilConferenceContextKnows(state.SpeakerId);
+
         state.SignInAsSpeaker();
 
         state.LastResponse = await httpClient.PostAsJsonAsync(

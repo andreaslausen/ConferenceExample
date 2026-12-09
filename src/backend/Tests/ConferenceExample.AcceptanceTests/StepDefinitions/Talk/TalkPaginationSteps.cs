@@ -25,6 +25,7 @@ public class TalkPaginationSteps(HttpClient httpClient, ScenarioState state)
     public async Task GivenTheSpeakerHasCreatedTalks(int count)
     {
         state.SignInAsSpeaker();
+        await SpeakerReplication.WaitUntilTalkContextKnows(state.SpeakerId);
 
         for (var i = 1; i <= count; i++)
         {
