@@ -1,7 +1,54 @@
 = Glossary
 
-[cols="1,2",options="header"]
+[cols="1,3",options="header"]
 |===
 | Term | Definition
-| |
+
+| Aggregate
+| A cluster of domain objects that is changed as one unit and protects its own invariants (`Talk`, `Conference`, `Speaker`). In this system its state is rebuilt from its events. See <<concept-event-sourcing>>.
+
+| Bounded Context (BC)
+| A part of the domain with its own model and ubiquitous language, implemented as a module with its own layers and its own event store collection.
+
+| Command
+| An intent to change the system (`EditTalkCommand`). Handled by exactly one `*CommandHandler`, which loads an aggregate from the event store and appends new events. See <<concept-cqrs>>.
+
+| CQRS
+| Command Query Responsibility Segregation: writing (commands) and reading (queries) use separate models. See <<concept-cqrs>>.
+
+| Domain Event
+| An immutable, past-tense fact about something that happened in the domain (`TalkTitleEditedEvent`). The unit of persistence and of communication between bounded contexts.
+
+| Eventual Consistency
+| Read models and other bounded contexts catch up with the write side shortly *after* events are committed, not within the same request. See <<concept-eventual-consistency>>.
+
+| Event Bus
+| The in-process queue (`InMemoryEventBus`) that delivers committed events to subscribed handlers, one at a time and in publication order.
+
+| Event Sourcing
+| Persisting the sequence of domain events instead of the current state. See <<concept-event-sourcing>>.
+
+| Event Store
+| The append-only store for events, one MongoDB collection per bounded context (`speaker_events`, `talk_events`, `conference_events`).
+
+| Event Stream
+| All events of one aggregate instance, ordered by version.
+
+| Lookup / Replica
+| A small projection used by command handlers to find the right aggregate (for example `UserId` → `SpeakerId`). A *Replica* holds data copied from another bounded context, a *Lookup* stays within its own. An identity index, not a read model.
+
+| Optimistic Concurrency
+| Concurrent writers are not blocked; instead each append states the version it expects, and a mismatch is rejected with `409 Conflict`.
+
+| Projection / Read Model
+| A document, kept up to date by event handlers, shaped for one query. Written only by event handlers and read only by query handlers.
+
+| Query
+| A request for data (`GetTalkByIdQuery`). Handled by a `*QueryHandler` that reads only from read models.
+
+| Submission Snapshot
+| The copy of a talk's content (and the details of its owner and co-speakers) frozen into a submission when it is made. Not to be confused with an aggregate snapshot, which this system does not use. See <<adr-5>>.
+
+| Version
+| The position of an event within its aggregate's stream, starting at `0`; also the version of the aggregate after its events have been replayed (`-1` while it has none).
 |===

@@ -97,6 +97,13 @@ public class MongoDbConferenceTalkReadModelRepository
             d.SpeakerFirstName,
             d.SpeakerLastName,
             d.SpeakerBiography,
+            d.CoSpeakers.Select(c => new ConferenceTalkCoSpeaker(
+                    c.SpeakerId.ToGuid(),
+                    c.FirstName,
+                    c.LastName,
+                    c.Biography
+                ))
+                .ToList(),
             d.Status,
             d.Tags,
             d.TalkTypeId.ToGuid(),

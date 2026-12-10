@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Application.AddCoSpeaker;
 using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
@@ -15,6 +16,8 @@ public interface ITalkService
     Task<Result<GetTalkByIdDto>> GetTalkById(Guid talkId);
     Task<Result> EditTalk(Guid talkId, EditTalkDto editTalkDto);
     Task<Result> DeleteTalk(Guid talkId);
+    Task<Result> AddCoSpeaker(Guid talkId, AddCoSpeakerDto addCoSpeakerDto);
+    Task<Result> RemoveCoSpeaker(Guid talkId, Guid coSpeakerId);
     Task<Result> SubmitTalkToConference(Guid talkId, SubmitTalkToConferenceDto submitTalkDto);
     Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> GetTalkSubmissions(Guid talkId);
 }

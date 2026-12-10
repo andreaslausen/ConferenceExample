@@ -7,8 +7,10 @@ namespace ConferenceExample.Conference.Persistence.Projections;
 /// <summary>
 /// One talk's submission to this conference. Keyed by conference and talk together, because the
 /// same talk can be submitted to several conferences, each with its own review outcome and
-/// schedule. Title, abstract, tags and the speaker's details are the snapshot taken when the
-/// submission was registered — later edits by the speaker do not reach this document.
+/// schedule. Title, abstract, tags and the details of everyone involved — the owner and the
+/// co-speakers as they were at submission time — are the snapshot taken when the submission was
+/// registered; later edits by the speaker, or changes to the talk's co-speakers, do not reach this
+/// document.
 /// </summary>
 public class ConferenceTalkDocument
 {
@@ -45,6 +47,9 @@ public class ConferenceTalkDocument
 
     [BsonElement("speakerBiography")]
     public string SpeakerBiography { get; set; } = string.Empty;
+
+    [BsonElement("coSpeakers")]
+    public List<ConferenceTalkCoSpeakerDocument> CoSpeakers { get; set; } = new();
 
     [BsonElement("talkTypeId")]
     [BsonRepresentation(BsonType.String)]

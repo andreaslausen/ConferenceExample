@@ -14,6 +14,13 @@ public class ScenarioState(HttpClient httpClient)
     public string SpeakerToken { get; set; } = string.Empty;
     public string OtherSpeakerToken { get; set; } = string.Empty;
 
+    /// <summary>Speaker profile ids of the signed-in speakers, set once their profiles exist.</summary>
+    public Guid SpeakerId { get; set; }
+    public Guid OtherSpeakerId { get; set; }
+
+    /// <summary>Further speakers (token and profile id) for scenarios that need more than two.</summary>
+    public List<(string Token, Guid SpeakerId)> FurtherSpeakers { get; } = [];
+
     public Guid ConferenceId { get; set; }
     public Guid TalkTypeId { get; set; }
     public Guid TalkId { get; set; }
@@ -26,6 +33,9 @@ public class ScenarioState(HttpClient httpClient)
     public void SignInAsSpeaker() => SetBearerToken(SpeakerToken);
 
     public void SignInAsOtherSpeaker() => SetBearerToken(OtherSpeakerToken);
+
+    public void SignInAsFurtherSpeaker(int number) =>
+        SetBearerToken(FurtherSpeakers[number - 1].Token);
 
     public void SignOut() => httpClient.DefaultRequestHeaders.Authorization = null;
 

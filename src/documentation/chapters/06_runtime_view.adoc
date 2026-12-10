@@ -1,1 +1,83 @@
 = Runtime View
+
+[[runtime-submit-talk]]
+== Submitting a Talk to a Conference
+
+This is the one scenario that crosses all three bounded contexts, and the clearest illustration of Event Sourcing and CQRS at work (see <<concept-es-cqrs>>). A speaker submits an existing talk; the Conference decides asynchronously whether it takes the submission into review; the outcome flows back to the speaker as a projection.
+
+[plantuml, submit-talk-flow, png]
+....
+@startuml
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Speaker
+participant "Talk API\n(command handler)" as tapi
+database "talk_events" as tes
+queue "Event bus" as bus
+participant "Talk BC\nTalkEventHandler" as tbc
+database "talk_submission_\nreadmodels" as tsub
+participant "Conference BC\nTalkEventHandler" as cbc
+database "conference_events" as ces
+database "conference_talk_\nreadmodels" as ctalk
+participant "Talk BC\nTalkSubmissionEventHandler" as tres
+
+Speaker -> tapi : POST /api/talks/{id}/submissions
+tapi -> tes : load Talk, check ownership,\nappend TalkSubmittedToConferenceEvent
+tapi --> Speaker : 202 Accepted
+tes -> bus : publish
+
+== asynchronously ==
+
+bus -> tbc : TalkSubmittedToConferenceEvent
+tbc -> tsub : save submission, status = Pending
+bus -> cbc : TalkSubmittedToConferenceEvent
+cbc -> ces : load Conference,\nConference.SubmitTalk(...)
+
+alt submission is taken into review
+  cbc -> ces : append TalkSubmissionRegisteredEvent
+  cbc -> ctalk : save snapshot of the talk\n+ speaker details (status = Submitted)
+else conference refuses (not accepting, talk type not offered, already submitted)
+  cbc -> ces : append TalkSubmissionRejectedEvent (reason)
+else conference does not exist
+  cbc -> bus : publish TalkSubmissionRejectedEvent\n(transient, not persisted)
+end
+
+ces -> bus : publish the appended event
+bus -> tres : TalkSubmissionRegisteredEvent /\nTalkSubmissionRejectedEvent
+tres -> tsub : status = Submitted, or\nFailed with reason
+
+Speaker -> tapi : GET /api/talks/{id}/submissions\n(polled by the UI)
+tapi --> Speaker : Pending -> Submitted / Failed
+@enduml
+....
+
+[cols="1,4",options="header"]
+|===
+| Phase | What happens
+
+| Talk: write side
+| The command handler loads the `Talk` aggregate from `talk_events`, verifies that the signed-in speaker owns it, and calls `SubmitToConference`. The aggregate raises `TalkSubmittedToConferenceEvent` carrying a snapshot of title, abstract and tags. The event is appended with the expected version and the request returns `202 Accepted` — not `201`/`204`, because the outcome is not known yet.
+
+| Talk: read side
+| The event reaches Talk's own projection, which records the submission as `Pending` and increments the talk's submission count.
+
+| Conference: write side
+| The same event reaches the Conference context. Its handler loads the `Conference` aggregate from `conference_events` and lets it decide. All rules (is it accepting submissions, does it offer this talk type, was the talk submitted before) live in the aggregate.
+
+| Outcome as an event
+| Acceptance and refusal are both recorded as facts on the conference's stream. On registration the Conference context also writes its own read model, freezing the talk's snapshot together with the speaker's name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so a transient `TalkSubmissionRejectedEvent` is published on the bus without being persisted.
+
+| Outcome back to the speaker
+| The Talk context's projection turns the outcome into the submission's status (`Submitted` or `Failed` with the reason). Because the bus is a single FIFO queue and this event is published while the first one is being handled, the `Pending` document is always in place before the outcome is applied.
+
+| Query side
+| The UI polls the submissions endpoint, whose query handler reads only the `talk_submission_readmodels` projection, until the status is no longer `Pending`.
+|===
+
+Later, the conference's own decision (`TalkAcceptedEvent` / `TalkRejectedEvent`) follows the same route back to the speaker's submission list.
+
+[[runtime-edit-talk]]
+== Editing a Talk
+
+A plain single-context command, showing how the write side and the read side are connected. The sequence is shown in <<concept-cqrs>>: the handler loads the `Talk` from its events, the aggregate raises `TalkTitleEditedEvent` and the other change events, the repository appends them under optimistic concurrency, and the response `204 No Content` is returned. Afterwards the bus delivers each event to the projection, which updates `talk_readmodels`. A concurrent edit of the same talk that was loaded at the same version fails with `409 Conflict`; a rule violation, such as editing a deleted talk, also yields `409 Conflict`.

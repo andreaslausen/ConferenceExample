@@ -46,6 +46,11 @@ public class GetConferenceTalksQueryHandler(
                 talk.Abstract,
                 talk.SpeakerId,
                 $"{talk.SpeakerFirstName} {talk.SpeakerLastName}".Trim(),
+                talk.CoSpeakers.Select(c => new GetConferenceTalksCoSpeakerDto(
+                        c.SpeakerId,
+                        $"{c.FirstName} {c.LastName}".Trim()
+                    ))
+                    .ToList(),
                 talk.Status,
                 talk.Tags.ToList(),
                 talk.TalkTypeId

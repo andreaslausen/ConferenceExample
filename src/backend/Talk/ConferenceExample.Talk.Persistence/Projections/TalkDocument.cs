@@ -20,6 +20,10 @@ public class TalkDocument
     [BsonRepresentation(BsonType.String)]
     public string SpeakerId { get; set; } = string.Empty;
 
+    [BsonElement("coSpeakerIds")]
+    [BsonRepresentation(BsonType.String)]
+    public List<string> CoSpeakerIds { get; set; } = new();
+
     [BsonElement("tags")]
     public List<string> Tags { get; set; } = new();
 

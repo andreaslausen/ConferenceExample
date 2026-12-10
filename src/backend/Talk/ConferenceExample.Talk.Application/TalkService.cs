@@ -1,9 +1,11 @@
+using ConferenceExample.Talk.Application.AddCoSpeaker;
 using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.DeleteTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using ConferenceExample.Talk.Domain.ValueObjects;
 using ConferenceExample.Talk.Domain;
@@ -14,6 +16,8 @@ public class TalkService(
     ICreateTalkCommandHandler createTalkCommandHandler,
     IEditTalkCommandHandler editTalkCommandHandler,
     IDeleteTalkCommandHandler deleteTalkCommandHandler,
+    IAddCoSpeakerCommandHandler addCoSpeakerCommandHandler,
+    IRemoveCoSpeakerCommandHandler removeCoSpeakerCommandHandler,
     ISubmitTalkToConferenceCommandHandler submitTalkToConferenceCommandHandler,
     IGetMyTalksQueryHandler getMyTalksQueryHandler,
     IGetTalkByIdQueryHandler getTalkByIdQueryHandler,
@@ -61,6 +65,18 @@ public class TalkService(
     public async Task<Result> DeleteTalk(Guid talkId)
     {
         return await deleteTalkCommandHandler.Handle(new DeleteTalkCommand(talkId));
+    }
+
+    public async Task<Result> AddCoSpeaker(Guid talkId, AddCoSpeakerDto addCoSpeakerDto)
+    {
+        return await addCoSpeakerCommandHandler.Handle(
+            new AddCoSpeakerCommand(talkId, addCoSpeakerDto.SpeakerId)
+        );
+    }
+
+    public async Task<Result> RemoveCoSpeaker(Guid talkId, Guid coSpeakerId)
+    {
+        return await removeCoSpeakerCommandHandler.Handle(new RemoveCoSpeakerCommand(talkId, coSpeakerId));
     }
 
     public async Task<Result> SubmitTalkToConference(Guid talkId, SubmitTalkToConferenceDto submitTalkDto)

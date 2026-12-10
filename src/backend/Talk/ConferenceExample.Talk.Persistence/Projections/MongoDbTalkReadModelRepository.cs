@@ -24,7 +24,13 @@ public class MongoDbTalkReadModelRepository : ITalkDocumentRepository, ITalkRead
             new CreateIndexOptions { Name = "idx_speakerId" }
         );
 
-        _collection.Indexes.CreateOne(speakerIndexModel);
+        var coSpeakerIndexKeys = Builders<TalkDocument>.IndexKeys.Ascending(t => t.CoSpeakerIds);
+        var coSpeakerIndexModel = new CreateIndexModel<TalkDocument>(
+            coSpeakerIndexKeys,
+            new CreateIndexOptions { Name = "idx_coSpeakerIds" }
+        );
+
+        _collection.Indexes.CreateMany([speakerIndexModel, coSpeakerIndexModel]);
     }
 
     public async Task<TalkDocument?> GetById(Guid talkId)
@@ -46,9 +52,11 @@ public class MongoDbTalkReadModelRepository : ITalkDocumentRepository, ITalkRead
         int TotalCount
     )> ITalkReadModelRepository.GetBySpeakerId(SpeakerId speakerId, PageRequest pageRequest)
     {
-        var filter = Builders<TalkDocument>.Filter.Eq(
-            t => t.SpeakerId,
-            speakerId.Value.Value.ToString()
+        // "My talks" are the ones the speaker owns plus the ones they co-speak.
+        var id = speakerId.Value.Value.ToString();
+        var filter = Builders<TalkDocument>.Filter.Or(
+            Builders<TalkDocument>.Filter.Eq(t => t.SpeakerId, id),
+            Builders<TalkDocument>.Filter.AnyEq(t => t.CoSpeakerIds, id)
         );
 
         var countTask = _collection.CountDocumentsAsync(filter);
@@ -70,6 +78,7 @@ public class MongoDbTalkReadModelRepository : ITalkDocumentRepository, ITalkRead
             document.Title,
             document.Abstract,
             document.SpeakerId.ToGuid(),
+            document.CoSpeakerIds.Select(id => id.ToGuid()).ToList(),
             document.Tags,
             document.SubmissionCount
         );
