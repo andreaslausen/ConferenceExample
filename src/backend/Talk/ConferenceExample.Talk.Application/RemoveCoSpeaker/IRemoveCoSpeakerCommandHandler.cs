@@ -1,6 +1,8 @@
+using ConferenceExample.Talk.Domain;
+
 namespace ConferenceExample.Talk.Application.RemoveCoSpeaker;
 
 public interface IRemoveCoSpeakerCommandHandler
 {
-    Task Handle(RemoveCoSpeakerCommand command);
+    Task<Result> Handle(RemoveCoSpeakerCommand command);
 }

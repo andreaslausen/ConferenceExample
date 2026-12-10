@@ -1,7 +1,7 @@
-using ConferenceExample.Speaker.Domain;
 using ConferenceExample.Speaker.Domain.SpeakerManagement;
-using ConferenceExample.Speaker.Domain.ValueObjects;
 using ConferenceExample.Speaker.Domain.ValueObjects.Ids;
+using ConferenceExample.Speaker.Domain.ValueObjects;
+using ConferenceExample.Speaker.Domain;
 
 namespace ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
 
@@ -11,15 +11,23 @@ public class UpdateSpeakerProfileCommandHandler(
     ICurrentUserService currentUserService
 ) : IUpdateSpeakerProfileCommandHandler
 {
-    public async Task Handle(UpdateSpeakerProfileCommand command)
+    public async Task<Result> Handle(UpdateSpeakerProfileCommand command)
     {
         var userId = new UserId(new GuidV7(currentUserService.GetCurrentUserId()));
 
-        var speakerId =
-            await speakerLookup.FindSpeakerIdByUserId(userId)
-            ?? throw new NotFoundException("No speaker profile exists for this account.");
+        var speakerId = await speakerLookup.FindSpeakerIdByUserId(userId);
+        if (speakerId is null)
+        {
+            return Error.NotFound("No speaker profile exists for this account.");
+        }
 
-        var speaker = await speakerRepository.GetById(speakerId);
+        var speakerResult = await speakerRepository.GetById(speakerId);
+        if (speakerResult.IsFailure)
+        {
+            return speakerResult.Error;
+        }
+
+        var speaker = speakerResult.Value;
 
         speaker.UpdateProfile(
             new Name(command.FirstName, command.LastName),
@@ -27,5 +35,7 @@ public class UpdateSpeakerProfileCommandHandler(
         );
 
         await speakerRepository.Save(speaker);
+
+        return Result.Success();
     }
 }

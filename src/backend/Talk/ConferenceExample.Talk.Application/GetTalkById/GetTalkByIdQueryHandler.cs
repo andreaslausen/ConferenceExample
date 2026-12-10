@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
@@ -15,14 +16,20 @@ public class GetTalkByIdQueryHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IGetTalkByIdQueryHandler
 {
-    public async Task<GetTalkByIdDto?> Handle(GetTalkByIdQuery query)
+    public async Task<Result<GetTalkByIdDto>> Handle(GetTalkByIdQuery query)
     {
         var talk = await talkReadModelRepository.GetById(new TalkId(new GuidV7(query.TalkId)));
 
         if (talk is null)
-            return null;
+            return Error.NotFound($"Talk with id {query.TalkId} not found.");
 
-        var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var currentSpeakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (currentSpeakerIdResult.IsFailure)
+        {
+            return currentSpeakerIdResult.Error;
+        }
+
+        var currentSpeakerId = currentSpeakerIdResult.Value;
 
         // 404, not 403: talks aren't listed publicly, so revealing that a talk exists but
         // belongs to someone else would leak information an outsider shouldn't have.
@@ -31,7 +38,7 @@ public class GetTalkByIdQueryHandler(
             .CoSpeakerIds.Select(id => new SpeakerId(new GuidV7(id)))
             .Contains(currentSpeakerId);
         if (!isOwner && !isCoSpeaker)
-            return null;
+            return Error.NotFound($"Talk with id {query.TalkId} not found.");
 
         return new GetTalkByIdDto(
             talk.Id,

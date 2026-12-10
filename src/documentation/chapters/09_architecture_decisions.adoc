@@ -174,6 +174,46 @@ a|
 * *Negative / trade-offs:* The same content is stored more than once (the talk, plus one snapshot per submission), so a speaker's edit is deliberately not reflected in submissions already made — which has to be visible in the UI to avoid surprising them. A submission's outcome is eventually consistent: it stays `Pending` until the conference has processed it. Resolving the signed-in account to its speaker profile requires a small projection in the Talk context, since the two identities are no longer the same value.
 |===
 
+[[adr-6]]
+=== ADR-6: Result Pattern for Expected Failures
+
+[cols="1,3",options="header"]
+|===
+| Attribute | Value
+
+| Status
+| Accepted
+
+| Context
+| Lookups such as "load this aggregate by id" and checks such as "is the caller the organizer of this conference?" have outcomes that are expected and routine, yet they were signalled with exceptions (`NotFoundException`, `UnauthorizedAccessException`) that surfaced as 404 and 403 only through global exception handlers. The control flow was invisible in the method signatures: a caller could not tell from `GetById` that it might not return an aggregate, and a handler could forget the case without the compiler noticing.
+
+| Decision
+a|
+Expected failures are values, not exceptions. Each bounded context's Domain project has its own copy of a small `Result` / `Result<T>` type with an `Error` (kind `NotFound` or `Forbidden`, plus a message).
+
+* *Repositories* (`IConferenceRepository`, `ISpeakerRepository`, `ITalkRepository`) return `Result<T>`; an unknown aggregate id is `Error.NotFound`.
+* *Application handlers and services* — commands and queries alike, including read-model queries — return `Result` / `Result<T>` and propagate failures from repositories. A missing read-model row, or one the caller must not see, is `Error.NotFound`; ownership violations are `Error.Forbidden`.
+* *Controllers* translate the result into an HTTP response with `ResultExtensions.Match` (`NotFound` becomes 404, `Forbidden` becomes 403, both as `ProblemDetails`).
+* *Violated business invariants* inside aggregates remain exceptions (`DomainException`, mapped to 409), as do technical failures such as concurrency conflicts, an unreadable event stream or a malformed token claim (`UnauthorizedAccessException` from the authentication infrastructure, mapped to 403). They signal "this must not happen" rather than an outcome the caller is expected to handle. The Conference aggregate additionally throws `NotPartOfConferenceException` when a room, talk or talk type is addressed that does not belong to it. That is a violated contract of the caller, not an outcome to handle, so it stays an exception (mapped to 404 because the URL addresses a sub-resource that does not exist).
+
+*Rule of thumb: Result or exception?* "Expected" does not mean "frequent"; it means "part of the contract of the operation". An outcome is a `Result` if a correct client can trigger it through its input or its identity in normal operation: the id refers to something that no longer exists or is hidden from the caller, or the caller is signed in but is not the owner. The HTTP contract declares these outcomes (404, 403) and the client has to handle them. An outcome is an exception if the caller broke the contract of the code it called, or if the system itself is in a state that should not occur: an aggregate is asked about a room it does not have, an invariant is violated, the event stream cannot be read.
+
+Like the other technical building blocks, `Result` is duplicated per bounded context instead of shared (see "Technical building blocks are duplicated on purpose"). Because the application layer exposes these types, the architecture test allows controllers to depend on the Domain projects; in practice they only use `Result` and `Error`.
+
+| Rationale
+a|
+* *Ownership is an outcome, not a fault* — any signed-in organizer can call an endpoint with any conference id; "you are not the owner" follows deterministically from input and identity and is part of the HTTP contract (403). It is therefore a `Result` even though a well-behaved UI rarely produces it.
+* *Visible in the signature* — `Task<Result<Conference>>` tells every caller that the aggregate may not exist, and the handler has to decide what to do with that.
+* *Cheaper and more honest* — a missing aggregate or a rejected caller is an everyday outcome, not an exceptional one; exceptions are reserved for things that indicate a bug or an infrastructure fault.
+* *One place for the HTTP mapping* — the translation to status codes lives in a single extension instead of being spread across global exception handlers.
+* *Why not `null`?* A bare `null` says "absent" but not why, and it forces every handler to invent its own error message. `Result` carries the error from where it is detected, including the id that was looked up.
+
+| Consequences
+a|
+* *Positive:* Failure paths are explicit and checked by the compiler. The HTTP behaviour of the API did not change.
+* *Negative / trade-offs:* Handlers carry a small amount of boilerplate (`if (result.IsFailure) return result.Error;`). `Result` exists three times, once per bounded context, each with its own unit tests (100% mutation score). A 404 can come from two mechanisms: an `Error.NotFound` result or, for sub-resources of a conference, a `NotPartOfConferenceException`.
+|===
+
 == Open Decisions
 
 === OD-3: Event Store Persistence Technology

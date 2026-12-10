@@ -110,6 +110,10 @@ Runs automatically on staged `.cs` files via the pre-commit hook — don't skip 
   `private const string` that mirrors the external type's name, with a comment explaining why
   `nameof` isn't possible there, instead of an inline literal.
 
+- Expected failures (not found, forbidden) are returned as `Result` / `Result<T>`, not thrown
+  and not signalled with `null` — see "Error handling: Result pattern" in
+  `.agents/architecture.md`.
+
 ## OpenAPI
 
 `dotnet build` regenerates `openapi.json` in the repo root automatically (via

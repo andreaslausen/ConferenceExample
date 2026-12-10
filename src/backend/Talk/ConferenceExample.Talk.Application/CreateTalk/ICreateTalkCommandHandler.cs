@@ -1,6 +1,8 @@
+using ConferenceExample.Talk.Domain;
+
 namespace ConferenceExample.Talk.Application.CreateTalk;
 
 public interface ICreateTalkCommandHandler
 {
-    Task<Guid> Handle(CreateTalkCommand command);
+    Task<Result<Guid>> Handle(CreateTalkCommand command);
 }

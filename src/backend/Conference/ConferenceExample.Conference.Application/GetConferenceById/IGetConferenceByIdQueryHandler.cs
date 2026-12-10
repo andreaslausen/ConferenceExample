@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.GetConferenceById;
 
 public interface IGetConferenceByIdQueryHandler
 {
-    Task<GetConferenceByIdDto?> Handle(GetConferenceByIdQuery query);
+    Task<Result<GetConferenceByIdDto>> Handle(GetConferenceByIdQuery query);
 }

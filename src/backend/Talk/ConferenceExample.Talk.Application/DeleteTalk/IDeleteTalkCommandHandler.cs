@@ -1,6 +1,8 @@
+using ConferenceExample.Talk.Domain;
+
 namespace ConferenceExample.Talk.Application.DeleteTalk;
 
 public interface IDeleteTalkCommandHandler
 {
-    Task Handle(DeleteTalkCommand command);
+    Task<Result> Handle(DeleteTalkCommand command);
 }

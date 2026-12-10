@@ -1,3 +1,4 @@
+using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
 using ConferenceExample.Talk.Application;
 using ConferenceExample.Talk.Application.AddCoSpeaker;
@@ -30,8 +31,9 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> CreateTalk([FromBody] CreateTalkDto dto)
     {
-        var talkId = await talkService.CreateTalk(dto);
-        return Created($"/api/talks/{talkId}", null);
+        return (await talkService.CreateTalk(dto)).Match(talkId =>
+            Created($"/api/talks/{talkId}", null)
+        );
     }
 
     [HttpGet("{id:guid}", Name = "GetTalkById")]
@@ -41,10 +43,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GetTalkByIdDto>> GetTalkById(Guid id)
     {
-        var talk = await talkService.GetTalkById(id);
-        if (talk is null)
-            return NotFound();
-        return Ok(talk);
+        return (await talkService.GetTalkById(id)).Match(talk => Ok(talk));
     }
 
     [HttpGet("my-talks", Name = "GetMyTalks")]
@@ -57,8 +56,9 @@ public class TalksController(ITalkService talkService) : ControllerBase
         [FromQuery] int pageSize = 20
     )
     {
-        var (items, totalCount) = await talkService.GetMyTalks(page, pageSize);
-        return Ok(new PagedResult<GetMyTalksDto>(items, totalCount, page, pageSize));
+        return (await talkService.GetMyTalks(page, pageSize)).Match(talks =>
+            Ok(new PagedResult<GetMyTalksDto>(talks.Items, talks.TotalCount, page, pageSize))
+        );
     }
 
     [HttpPut("{id:guid}", Name = "EditTalk")]
@@ -70,8 +70,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> EditTalk(Guid id, [FromBody] EditTalkDto dto)
     {
-        await talkService.EditTalk(id, dto);
-        return NoContent();
+        return (await talkService.EditTalk(id, dto)).Match(NoContent);
     }
 
     [HttpDelete("{id:guid}", Name = "DeleteTalk")]
@@ -82,8 +81,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteTalk(Guid id)
     {
-        await talkService.DeleteTalk(id);
-        return NoContent();
+        return (await talkService.DeleteTalk(id)).Match(NoContent);
     }
 
     /// <summary>
@@ -100,8 +98,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> AddCoSpeaker(Guid id, [FromBody] AddCoSpeakerDto dto)
     {
-        await talkService.AddCoSpeaker(id, dto);
-        return NoContent();
+        return (await talkService.AddCoSpeaker(id, dto)).Match(NoContent);
     }
 
     [HttpDelete("{id:guid}/co-speakers/{speakerId:guid}", Name = "RemoveCoSpeaker")]
@@ -113,8 +110,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> RemoveCoSpeaker(Guid id, Guid speakerId)
     {
-        await talkService.RemoveCoSpeaker(id, speakerId);
-        return NoContent();
+        return (await talkService.RemoveCoSpeaker(id, speakerId)).Match(NoContent);
     }
 
     /// <summary>
@@ -133,8 +129,9 @@ public class TalksController(ITalkService talkService) : ControllerBase
         [FromBody] SubmitTalkToConferenceDto dto
     )
     {
-        await talkService.SubmitTalkToConference(id, dto);
-        return Accepted($"/api/talks/{id}/submissions");
+        return (await talkService.SubmitTalkToConference(id, dto)).Match(() =>
+            Accepted($"/api/talks/{id}/submissions")
+        );
     }
 
     [HttpGet("{id:guid}/submissions", Name = "GetTalkSubmissions")]
@@ -147,9 +144,6 @@ public class TalksController(ITalkService talkService) : ControllerBase
         Guid id
     )
     {
-        var submissions = await talkService.GetTalkSubmissions(id);
-        if (submissions is null)
-            return NotFound();
-        return Ok(submissions);
+        return (await talkService.GetTalkSubmissions(id)).Match(submissions => Ok(submissions));
     }
 }

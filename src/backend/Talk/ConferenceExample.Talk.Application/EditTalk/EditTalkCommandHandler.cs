@@ -1,5 +1,6 @@
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Application.EditTalk;
 
@@ -8,17 +9,29 @@ public class EditTalkCommandHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IEditTalkCommandHandler
 {
-    public async Task Handle(EditTalkCommand command)
+    public async Task<Result> Handle(EditTalkCommand command)
     {
-        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        if (talkResult.IsFailure)
+        {
+            return talkResult.Error;
+        }
+
+        var talk = talkResult.Value;
 
         // Only the speaker who owns the talk may edit it. Submissions already registered by a
         // conference keep the content they were submitted with — see Talk.SubmitToConference.
-        var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var currentSpeakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (currentSpeakerIdResult.IsFailure)
+        {
+            return currentSpeakerIdResult.Error;
+        }
+
+        var currentSpeakerId = currentSpeakerIdResult.Value;
 
         if (talk.SpeakerId != currentSpeakerId)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"Speaker {currentSpeakerId.Value} is not authorized to edit talk {talk.Id.Value}."
             );
         }
@@ -38,5 +51,7 @@ public class EditTalkCommandHandler(
         }
 
         await talkRepository.Save(talk);
+
+        return Result.Success();
     }
 }

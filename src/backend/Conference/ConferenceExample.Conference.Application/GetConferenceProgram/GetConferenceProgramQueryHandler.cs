@@ -1,6 +1,7 @@
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.GetConferenceProgram;
 
@@ -9,13 +10,17 @@ public class GetConferenceProgramQueryHandler(
     IConferenceRepository conferenceRepository
 ) : IGetConferenceProgramQueryHandler
 {
-    public async Task<IReadOnlyList<GetConferenceProgramDto>> Handle(
+    public async Task<Result<IReadOnlyList<GetConferenceProgramDto>>> Handle(
         GetConferenceProgramQuery query
     )
     {
         // Validate conference exists
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
-        await conferenceRepository.GetById(conferenceId);
+        var conferenceResult = await conferenceRepository.GetById(conferenceId);
+        if (conferenceResult.IsFailure)
+        {
+            return conferenceResult.Error;
+        }
 
         var talks = await talkReadModelRepository.GetByConferenceId(conferenceId);
 

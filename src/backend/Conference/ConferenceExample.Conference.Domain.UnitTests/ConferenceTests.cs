@@ -792,7 +792,7 @@ public class ConferenceTests
         var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
 
         // Act & Assert
-        var exception = Assert.Throws<NotFoundException>(() =>
+        var exception = Assert.Throws<NotPartOfConferenceException>(() =>
             conference.RemoveTalkType(talkTypeId)
         );
         Assert.Contains("does not exist", exception.Message);
@@ -1192,14 +1192,14 @@ public class ConferenceTests
     }
 
     [Fact]
-    public void RemoveRoom_NonExistingRoom_ThrowsNotFoundException()
+    public void RemoveRoom_NonExistingRoom_ThrowsNotPartOfConferenceException()
     {
         // Arrange
         var conference = CreateValidConference();
         var roomId = new RoomId(GuidV7.NewGuid());
 
         // Act & Assert
-        var exception = Assert.Throws<NotFoundException>(() => conference.RemoveRoom(roomId));
+        var exception = Assert.Throws<NotPartOfConferenceException>(() => conference.RemoveRoom(roomId));
         Assert.Contains("does not exist", exception.Message);
     }
 
@@ -1222,14 +1222,14 @@ public class ConferenceTests
     }
 
     [Fact]
-    public void AcceptTalk_UnknownTalkId_ThrowsNotFoundException()
+    public void AcceptTalk_UnknownTalkId_ThrowsNotPartOfConferenceException()
     {
         // Arrange
         var conference = CreateValidConference();
         var unknownTalkId = new TalkId(GuidV7.NewGuid());
 
         // Act & Assert
-        Assert.Throws<NotFoundException>(() => conference.AcceptTalk(unknownTalkId));
+        Assert.Throws<NotPartOfConferenceException>(() => conference.AcceptTalk(unknownTalkId));
     }
 
     [Fact]

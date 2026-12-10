@@ -1,6 +1,7 @@
 using ConferenceExample.Conference.Domain.ConferenceManagement;
-using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain.ValueObjects;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.UpdateConferenceDetails;
 
@@ -9,11 +10,17 @@ public class UpdateConferenceDetailsCommandHandler(
     ICurrentUserService currentUserService
 ) : IUpdateConferenceDetailsCommandHandler
 {
-    public async Task Handle(UpdateConferenceDetailsCommand command)
+    public async Task<Result> Handle(UpdateConferenceDetailsCommand command)
     {
-        var conference = await conferenceRepository.GetById(
+        var conferenceResult = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(command.Id))
         );
+        if (conferenceResult.IsFailure)
+        {
+            return conferenceResult.Error;
+        }
+
+        var conference = conferenceResult.Value;
 
         // Check ownership: Only the organizer who created the conference can update it
         var currentUserId = currentUserService.GetCurrentUserId();
@@ -21,7 +28,7 @@ public class UpdateConferenceDetailsCommandHandler(
 
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"User {currentUserId} is not authorized to update conference {conference.Id.Value}. Only the organizer who created the conference can update it."
             );
         }
@@ -44,5 +51,7 @@ public class UpdateConferenceDetailsCommandHandler(
             )
         );
         await conferenceRepository.Save(conference);
+
+        return Result.Success();
     }
 }

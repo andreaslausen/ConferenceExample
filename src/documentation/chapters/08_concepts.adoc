@@ -219,7 +219,7 @@ talk.ClearUncommittedEvents();
 
 Two requests may try to change the same aggregate at the same time. Neither takes a lock. `AppendEvents` runs in a MongoDB transaction (which is why MongoDB runs as a replica set, see the deployment notes in the repository), compares `expectedVersion` with the highest version stored for that stream, and only inserts the new events if they match. Otherwise it throws a `ConcurrencyException`, the API maps it to `409 Conflict`, and the client may reload and retry. A command therefore never overwrites a change it has not seen.
 
-Business-rule violations (`DomainException`) are also reported as `409 Conflict`; a missing aggregate (`NotFoundException`) as `404 Not Found`, and a caller who does not own the aggregate (`UnauthorizedAccessException`) as `403 Forbidden`.
+Business-rule violations (`DomainException`) are also reported as `409 Conflict`. A missing aggregate or a caller who does not own it is not an exception but a failed `Result`, reported as `404 Not Found` or `403 Forbidden` (see <<concept-error-handling>>).
 
 ==== Publishing Events
 
@@ -393,3 +393,8 @@ The following follow from the current, deliberately simple infrastructure. They 
 * *Aggregates* are tested as plain unit tests in the `*.Domain.UnitTests` projects, with 100 % line coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".
 * *Everything else* — command and query handlers, repositories, event store, projections, cross-context flows — is covered by the Gherkin acceptance tests which use the real REST API against a MongoDB test container. Assertions on projected state wait for eventual consistency with `Eventually` and check both the database and the GET endpoint.
 * *Structure* is guarded by the architecture tests described above.
+
+[[concept-error-handling]]
+== Error Handling
+
+Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a `Result` / `Result<T>` from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 `NotFound`, 403 `Forbidden`, both as `ProblemDetails`). Violated business invariants raise a `DomainException` (409); the Conference aggregate raises a `NotPartOfConferenceException` (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <<adr-6>>.

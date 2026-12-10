@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.RemoveTalkType;
 
 public interface IRemoveTalkTypeCommandHandler
 {
-    Task Handle(RemoveTalkTypeCommand command);
+    Task<Result> Handle(RemoveTalkTypeCommand command);
 }

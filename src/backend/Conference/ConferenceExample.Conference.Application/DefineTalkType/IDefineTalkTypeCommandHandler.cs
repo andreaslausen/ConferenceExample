@@ -1,6 +1,8 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.DefineTalkType;
 
 public interface IDefineTalkTypeCommandHandler
 {
-    Task<TalkTypeDefinedDto> Handle(DefineTalkTypeCommand command);
+    Task<Result<TalkTypeDefinedDto>> Handle(DefineTalkTypeCommand command);
 }

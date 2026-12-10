@@ -4,9 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace ConferenceExample.API.Extensions;
 
 /// <summary>
-/// Maps <see cref="UnauthorizedAccessException"/> thrown by application-layer ownership
-/// checks (e.g. "you are not the organizer of this conference") to a 403 Forbidden response,
-/// matching the controllers' <c>[ProducesResponseType(StatusCodes.Status403Forbidden)]</c>.
+/// Maps <see cref="UnauthorizedAccessException"/> thrown by the authentication infrastructure
+/// (e.g. a missing or malformed claim in the user's token) to a 403 Forbidden response. Ownership
+/// checks in the application layer ("you are not the organizer of this conference") don't throw;
+/// they return <c>Error.Forbidden</c> as a <c>Result</c>.
 /// </summary>
 public class AuthorizationExceptionHandler : IExceptionHandler
 {

@@ -9,8 +9,8 @@ using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
 using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
-using ConferenceExample.Conference.Application.GetConferenceTalks;
 using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
+using ConferenceExample.Conference.Application.GetConferenceTalks;
 using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RejectTalk;
 using ConferenceExample.Conference.Application.RemoveRoom;
@@ -19,6 +19,7 @@ using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
 using ConferenceExample.Conference.Domain.ValueObjects;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application;
 
@@ -62,13 +63,13 @@ public class ConferenceService(
         return await createConferenceCommandHandler.Handle(command);
     }
 
-    public async Task RenameConference(Guid id, RenameConferenceDto dto)
+    public async Task<Result> RenameConference(Guid id, RenameConferenceDto dto)
     {
         var command = new RenameConferenceCommand(id, dto.Name);
-        await renameConferenceCommandHandler.Handle(command);
+        return await renameConferenceCommandHandler.Handle(command);
     }
 
-    public async Task UpdateConferenceDetails(Guid id, UpdateConferenceDetailsDto dto)
+    public async Task<Result> UpdateConferenceDetails(Guid id, UpdateConferenceDetailsDto dto)
     {
         var command = new UpdateConferenceDetailsCommand(
             id,
@@ -82,13 +83,13 @@ public class ConferenceService(
             dto.PostalCode,
             dto.Country
         );
-        await updateConferenceDetailsCommandHandler.Handle(command);
+        return await updateConferenceDetailsCommandHandler.Handle(command);
     }
 
-    public async Task ChangeConferenceStatus(Guid id, ChangeConferenceStatusDto dto)
+    public async Task<Result> ChangeConferenceStatus(Guid id, ChangeConferenceStatusDto dto)
     {
         var command = new ChangeConferenceStatusCommand(id, dto.Status);
-        await changeConferenceStatusCommandHandler.Handle(command);
+        return await changeConferenceStatusCommandHandler.Handle(command);
     }
 
     public async Task<(
@@ -109,13 +110,13 @@ public class ConferenceService(
         return await getMyConferencesQueryHandler.Handle(query);
     }
 
-    public async Task<GetConferenceByIdDto?> GetConferenceById(Guid conferenceId)
+    public async Task<Result<GetConferenceByIdDto>> GetConferenceById(Guid conferenceId)
     {
         var query = new GetConferenceByIdQuery(conferenceId);
         return await getConferenceByIdQueryHandler.Handle(query);
     }
 
-    public async Task<IReadOnlyList<GetConferenceScheduleDto>> GetConferenceSchedule(
+    public async Task<Result<IReadOnlyList<GetConferenceScheduleDto>>> GetConferenceSchedule(
         Guid conferenceId
     )
     {
@@ -123,52 +124,52 @@ public class ConferenceService(
         return await getConferenceScheduleQueryHandler.Handle(query);
     }
 
-    public async Task<(
+    public async Task<Result<(
         IReadOnlyList<GetConferenceTalksDto> Items,
         int TotalCount
-    )> GetConferenceTalks(Guid conferenceId, int page, int pageSize)
+    )>> GetConferenceTalks(Guid conferenceId, int page, int pageSize)
     {
         var query = new GetConferenceTalksQuery(conferenceId, new PageRequest(page, pageSize));
         return await getConferenceTalksQueryHandler.Handle(query);
     }
 
-    public async Task AcceptTalk(Guid conferenceId, Guid talkId)
+    public async Task<Result> AcceptTalk(Guid conferenceId, Guid talkId)
     {
         var command = new AcceptTalkCommand(conferenceId, talkId);
-        await acceptTalkCommandHandler.Handle(command);
+        return await acceptTalkCommandHandler.Handle(command);
     }
 
-    public async Task RejectTalk(Guid conferenceId, Guid talkId)
+    public async Task<Result> RejectTalk(Guid conferenceId, Guid talkId)
     {
         var command = new RejectTalkCommand(conferenceId, talkId);
-        await rejectTalkCommandHandler.Handle(command);
+        return await rejectTalkCommandHandler.Handle(command);
     }
 
-    public async Task ScheduleTalk(Guid conferenceId, Guid talkId, ScheduleTalkDto dto)
+    public async Task<Result> ScheduleTalk(Guid conferenceId, Guid talkId, ScheduleTalkDto dto)
     {
         var command = new ScheduleTalkCommand(conferenceId, talkId, dto.Start, dto.End);
-        await scheduleTalkCommandHandler.Handle(command);
+        return await scheduleTalkCommandHandler.Handle(command);
     }
 
-    public async Task AssignTalkToRoom(Guid conferenceId, Guid talkId, AssignTalkToRoomDto dto)
+    public async Task<Result> AssignTalkToRoom(Guid conferenceId, Guid talkId, AssignTalkToRoomDto dto)
     {
         var command = new AssignTalkToRoomCommand(conferenceId, talkId, dto.RoomId);
-        await assignTalkToRoomCommandHandler.Handle(command);
+        return await assignTalkToRoomCommandHandler.Handle(command);
     }
 
-    public async Task<TalkTypeDefinedDto> DefineTalkType(Guid conferenceId, DefineTalkTypeDto dto)
+    public async Task<Result<TalkTypeDefinedDto>> DefineTalkType(Guid conferenceId, DefineTalkTypeDto dto)
     {
         var command = new DefineTalkTypeCommand(conferenceId, dto.Name, dto.DurationInMinutes);
         return await defineTalkTypeCommandHandler.Handle(command);
     }
 
-    public async Task RemoveTalkType(Guid conferenceId, Guid talkTypeId)
+    public async Task<Result> RemoveTalkType(Guid conferenceId, Guid talkTypeId)
     {
         var command = new RemoveTalkTypeCommand(conferenceId, talkTypeId);
-        await removeTalkTypeCommandHandler.Handle(command);
+        return await removeTalkTypeCommandHandler.Handle(command);
     }
 
-    public async Task<IReadOnlyList<GetConferenceTalkTypesDto>> GetConferenceTalkTypes(
+    public async Task<Result<IReadOnlyList<GetConferenceTalkTypesDto>>> GetConferenceTalkTypes(
         Guid conferenceId
     )
     {
@@ -176,7 +177,7 @@ public class ConferenceService(
         return await getConferenceTalkTypesQueryHandler.Handle(query);
     }
 
-    public async Task<IReadOnlyList<GetConferenceProgramDto>> GetConferenceProgram(
+    public async Task<Result<IReadOnlyList<GetConferenceProgramDto>>> GetConferenceProgram(
         Guid conferenceId
     )
     {
@@ -184,19 +185,19 @@ public class ConferenceService(
         return await getConferenceProgramQueryHandler.Handle(query);
     }
 
-    public async Task<RoomAddedDto> AddRoom(Guid conferenceId, AddRoomDto dto)
+    public async Task<Result<RoomAddedDto>> AddRoom(Guid conferenceId, AddRoomDto dto)
     {
         var command = new AddRoomCommand(conferenceId, dto.Name);
         return await addRoomCommandHandler.Handle(command);
     }
 
-    public async Task RemoveRoom(Guid conferenceId, Guid roomId)
+    public async Task<Result> RemoveRoom(Guid conferenceId, Guid roomId)
     {
         var command = new RemoveRoomCommand(conferenceId, roomId);
-        await removeRoomCommandHandler.Handle(command);
+        return await removeRoomCommandHandler.Handle(command);
     }
 
-    public async Task<IReadOnlyList<GetConferenceRoomsDto>> GetConferenceRooms(Guid conferenceId)
+    public async Task<Result<IReadOnlyList<GetConferenceRoomsDto>>> GetConferenceRooms(Guid conferenceId)
     {
         var query = new GetConferenceRoomsQuery(conferenceId);
         return await getConferenceRoomsQueryHandler.Handle(query);

@@ -1,6 +1,8 @@
+using ConferenceExample.Speaker.Domain;
+
 namespace ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
 
 public interface IUpdateSpeakerProfileCommandHandler
 {
-    Task Handle(UpdateSpeakerProfileCommand command);
+    Task<Result> Handle(UpdateSpeakerProfileCommand command);
 }

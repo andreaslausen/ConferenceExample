@@ -1,5 +1,6 @@
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.GetConferenceById;
 
@@ -8,15 +9,22 @@ public class GetConferenceByIdQueryHandler(
     ICurrentUserService currentUserService
 ) : IGetConferenceByIdQueryHandler
 {
-    public async Task<GetConferenceByIdDto?> Handle(GetConferenceByIdQuery query)
+    public async Task<Result<GetConferenceByIdDto>> Handle(GetConferenceByIdQuery query)
     {
-        var conference = await conferenceRepository.GetById(
+        var conferenceResult = await conferenceRepository.GetById(
             new ConferenceId(new GuidV7(query.ConferenceId))
         );
+        if (conferenceResult.IsFailure)
+        {
+            return conferenceResult.Error;
+        }
+
+        var conference = conferenceResult.Value;
 
         if (conference.Status == ConferenceStatus.Draft && !IsOrganizer(conference))
         {
-            return null;
+            // Drafts are invisible to everyone but the organizer — indistinguishable from "missing".
+            return Error.NotFound($"Conference with id {conference.Id.Value} not found.");
         }
 
         var talkTypesCount = conference.TalkTypes.Count;

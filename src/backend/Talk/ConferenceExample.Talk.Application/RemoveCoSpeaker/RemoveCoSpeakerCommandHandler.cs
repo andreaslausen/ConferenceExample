@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
@@ -9,15 +10,27 @@ public class RemoveCoSpeakerCommandHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IRemoveCoSpeakerCommandHandler
 {
-    public async Task Handle(RemoveCoSpeakerCommand command)
+    public async Task<Result> Handle(RemoveCoSpeakerCommand command)
     {
-        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        if (talkResult.IsFailure)
+        {
+            return talkResult.Error;
+        }
 
-        var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var talk = talkResult.Value;
+
+        var currentSpeakerResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (currentSpeakerResult.IsFailure)
+        {
+            return currentSpeakerResult.Error;
+        }
+
+        var currentSpeakerId = currentSpeakerResult.Value;
 
         if (talk.SpeakerId != currentSpeakerId)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"Speaker {currentSpeakerId.Value} is not authorized to manage co-speakers of talk {talk.Id.Value}."
             );
         }
@@ -25,5 +38,7 @@ public class RemoveCoSpeakerCommandHandler(
         talk.RemoveCoSpeaker(new SpeakerId(new GuidV7(command.CoSpeakerId)));
 
         await talkRepository.Save(talk);
+
+        return Result.Success();
     }
 }

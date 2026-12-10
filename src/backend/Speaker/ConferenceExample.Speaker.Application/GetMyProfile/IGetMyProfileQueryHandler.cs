@@ -1,6 +1,8 @@
+using ConferenceExample.Speaker.Domain;
+
 namespace ConferenceExample.Speaker.Application.GetMyProfile;
 
 public interface IGetMyProfileQueryHandler
 {
-    Task<GetMyProfileDto?> Handle(GetMyProfileQuery query);
+    Task<Result<GetMyProfileDto>> Handle(GetMyProfileQuery query);
 }

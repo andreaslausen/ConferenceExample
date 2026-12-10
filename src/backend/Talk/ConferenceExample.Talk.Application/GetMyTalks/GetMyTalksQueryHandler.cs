@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
@@ -9,11 +10,17 @@ public class GetMyTalksQueryHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IGetMyTalksQueryHandler
 {
-    public async Task<(IReadOnlyList<GetMyTalksDto> Items, int TotalCount)> Handle(
+    public async Task<Result<(IReadOnlyList<GetMyTalksDto> Items, int TotalCount)>> Handle(
         GetMyTalksQuery query
     )
     {
-        var speakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var speakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (speakerIdResult.IsFailure)
+        {
+            return speakerIdResult.Error;
+        }
+
+        var speakerId = speakerIdResult.Value;
 
         var (talks, totalCount) = await talkReadModelRepository.GetBySpeakerId(
             speakerId,

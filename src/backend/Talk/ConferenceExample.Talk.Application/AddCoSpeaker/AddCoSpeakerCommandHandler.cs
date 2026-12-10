@@ -11,16 +11,28 @@ public class AddCoSpeakerCommandHandler(
     ISpeakerReplica speakerReplica
 ) : IAddCoSpeakerCommandHandler
 {
-    public async Task Handle(AddCoSpeakerCommand command)
+    public async Task<Result> Handle(AddCoSpeakerCommand command)
     {
-        var talk = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
+        if (talkResult.IsFailure)
+        {
+            return talkResult.Error;
+        }
+
+        var talk = talkResult.Value;
 
         // Only the owner manages co-speakers — a co-speaker cannot add further ones.
-        var currentSpeakerId = await currentSpeakerProvider.GetCurrentSpeakerId();
+        var currentSpeakerResult = await currentSpeakerProvider.GetCurrentSpeakerId();
+        if (currentSpeakerResult.IsFailure)
+        {
+            return currentSpeakerResult.Error;
+        }
+
+        var currentSpeakerId = currentSpeakerResult.Value;
 
         if (talk.SpeakerId != currentSpeakerId)
         {
-            throw new UnauthorizedAccessException(
+            return Error.Forbidden(
                 $"Speaker {currentSpeakerId.Value} is not authorized to manage co-speakers of talk {talk.Id.Value}."
             );
         }
@@ -31,7 +43,7 @@ public class AddCoSpeakerCommandHandler(
 
         if (!await speakerReplica.Exists(coSpeakerId))
         {
-            throw new NotFoundException(
+            return Error.NotFound(
                 $"Speaker profile {command.CoSpeakerId} does not exist and cannot be added as co-speaker."
             );
         }
@@ -39,5 +51,7 @@ public class AddCoSpeakerCommandHandler(
         talk.AddCoSpeaker(coSpeakerId);
 
         await talkRepository.Save(talk);
+
+        return Result.Success();
     }
 }
