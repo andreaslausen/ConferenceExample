@@ -133,6 +133,11 @@ Expected failures are values, not exceptions (see ADR-6 in
 - **Controllers** turn the result into a response with `ResultExtensions.Match`
   (`NotFound` → 404, `Forbidden` → 403, as `ProblemDetails`). Adding a new `ErrorType`
   means extending that mapping.
+- **Result or exception?** "Expected" means "part of the operation's contract", not
+  "frequent". If a correct client can trigger the outcome through its input or identity in
+  normal operation (unknown/hidden id, not the owner), it is a `Result`. If the caller broke
+  the contract of the code it called, or the system is in a state that shouldn't occur
+  (unknown room for an aggregate, violated invariant, unreadable stream), it is an exception.
 - **Domain invariants** (a rule an aggregate enforces on its own state) still throw
   `DomainException` (→ 409). Technical failures (concurrency conflict, unreadable event
   stream) stay exceptions too.
