@@ -85,7 +85,9 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
         // Persisted state: the aggregate is rebuilt from the stored events.
         using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
         var repository = scope.ServiceProvider.GetRequiredService<IConferenceRepository>();
-        var conference = await repository.GetById(new ConferenceId(new GuidV7(state.ConferenceId)));
+        var result = await repository.GetById(new ConferenceId(new GuidV7(state.ConferenceId)));
+        Assert.True(result.IsSuccess);
+        var conference = result.Value;
         Assert.Equal(expectedNames, conference.Rooms.Select(r => r.Name.Value).Order().ToList());
 
         // Read path: routing, controller and DTO mapping.
