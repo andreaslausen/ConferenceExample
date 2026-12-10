@@ -1,14 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useParams, Link } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
+import { useToast } from "../shared/components/Toast";
 
 type Talk = components["schemas"]["GetTalkByIdDto"];
 type Submission = components["schemas"]["GetTalkSubmissionsDto"];
 
 const POLL_INTERVAL_MS = 3000;
+
+// Mirrors Talk.MaxCoSpeakers in the backend domain.
+const MAX_CO_SPEAKERS = 3;
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const STATUS_LABELS: Record<string, string> = {
   Pending: "Wird geprüft",
@@ -45,15 +51,204 @@ function formatDate(value: string) {
 }
 
 /**
+ * The talk's owner and co-speakers. Only the owner manages co-speakers; for a co-speaker the
+ * section is read-only. The API adds speakers by id (there is no speaker search), so the owner
+ * pastes the id the other speaker finds on their profile page.
+ */
+function CoSpeakersSection({
+  talk,
+  isOwner,
+  onChange,
+}: {
+  talk: Talk;
+  isOwner: boolean;
+  onChange: (coSpeakerIds: string[]) => void;
+}) {
+  const { toast } = useToast();
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [speakerIdInput, setSpeakerIdInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const speakerIds = [talk.speakerId, ...talk.coSpeakerIds];
+  const idsKey = speakerIds.join(",");
+
+  useEffect(() => {
+    let cancelled = false;
+    for (const speakerId of idsKey.split(",")) {
+      apiClient
+        .GET("/api/Speakers/{id}", { params: { path: { id: speakerId } } })
+        .then(({ data }) => {
+          if (cancelled || !data) return;
+          setNames((current) => ({
+            ...current,
+            [speakerId]: `${data.firstName} ${data.lastName}`,
+          }));
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [idsKey]);
+
+  const nameOf = (speakerId: string) => names[speakerId] ?? "Speaker wird geladen…";
+  const isFull = talk.coSpeakerIds.length >= MAX_CO_SPEAKERS;
+
+  async function handleAdd(e: FormEvent) {
+    e.preventDefault();
+    const speakerId = speakerIdInput.trim().toLowerCase();
+    setFormError(null);
+
+    if (!UUID_PATTERN.test(speakerId)) {
+      setFormError("Bitte eine gültige Speaker-ID eingeben.");
+      return;
+    }
+    if (speakerId === talk.speakerId) {
+      setFormError("Du bist bereits der Owner dieses Talks.");
+      return;
+    }
+    if (talk.coSpeakerIds.includes(speakerId)) {
+      setFormError("Dieser Speaker ist bereits Co-Speaker.");
+      return;
+    }
+
+    setBusy(true);
+    const { error, response } = await apiClient.POST("/api/Talks/{id}/co-speakers", {
+      params: { path: { id: talk.id } },
+      body: { speakerId },
+    });
+    setBusy(false);
+
+    if (error) {
+      setFormError(
+        response.status === 404
+          ? "Zu dieser Speaker-ID gibt es kein Speaker-Profil."
+          : response.status === 403
+            ? "Nur der Owner kann Co-Speaker verwalten."
+            : response.status === 409
+              ? `Der Speaker kann nicht hinzugefügt werden (maximal ${MAX_CO_SPEAKERS} Co-Speaker, nicht beim eingereichten oder gelöschten Talk).`
+              : "Co-Speaker konnte nicht hinzugefügt werden.",
+      );
+      return;
+    }
+
+    setSpeakerIdInput("");
+    toast({ title: "Co-Speaker hinzugefügt." });
+    onChange([...talk.coSpeakerIds, speakerId]);
+  }
+
+  async function handleRemove(speakerId: string) {
+    if (!window.confirm(`${nameOf(speakerId)} als Co-Speaker entfernen?`)) return;
+
+    setBusy(true);
+    const { error } = await apiClient.DELETE("/api/Talks/{id}/co-speakers/{speakerId}", {
+      params: { path: { id: talk.id, speakerId } },
+    });
+    setBusy(false);
+
+    if (error) {
+      toast({ title: "Co-Speaker konnte nicht entfernt werden.", variant: "destructive" });
+      return;
+    }
+
+    toast({ title: "Co-Speaker entfernt." });
+    onChange(talk.coSpeakerIds.filter((id) => id !== speakerId));
+  }
+
+  return (
+    <section className="mb-10" aria-labelledby="speakers-heading">
+      <h2 id="speakers-heading" className="mb-3 text-lg font-semibold">
+        Speaker
+      </h2>
+
+      <ul className="space-y-2">
+        <li className="border-border flex items-center justify-between rounded-lg border p-3">
+          <span className="text-sm font-medium">{nameOf(talk.speakerId)}</span>
+          <span className="bg-primary/10 text-primary rounded-full px-2.5 py-0.5 text-xs font-medium">
+            Owner
+          </span>
+        </li>
+        {talk.coSpeakerIds.map((speakerId) => (
+          <li
+            key={speakerId}
+            className="border-border flex items-center justify-between rounded-lg border p-3"
+          >
+            <span className="text-sm font-medium">{nameOf(speakerId)}</span>
+            <div className="flex items-center gap-2">
+              <span className="bg-secondary text-secondary-foreground rounded-full px-2.5 py-0.5 text-xs font-medium">
+                Co-Speaker
+              </span>
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => handleRemove(speakerId)}
+                  disabled={busy}
+                  aria-label={`${nameOf(speakerId)} als Co-Speaker entfernen`}
+                  className="border-input text-destructive hover:bg-destructive/10 inline-flex h-8 items-center rounded-md border px-2.5 text-xs disabled:pointer-events-none disabled:opacity-50"
+                >
+                  Entfernen
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {isOwner &&
+        (isFull ? (
+          <p className="text-muted-foreground mt-3 text-sm">
+            Maximal {MAX_CO_SPEAKERS} Co-Speaker erreicht. Entferne einen, um einen anderen
+            hinzuzufügen.
+          </p>
+        ) : (
+          <form onSubmit={handleAdd} className="mt-4 max-w-lg space-y-1.5">
+            <label htmlFor="co-speaker-id" className="text-sm font-medium">
+              Co-Speaker hinzufügen
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="co-speaker-id"
+                value={speakerIdInput}
+                onChange={(e) => setSpeakerIdInput(e.target.value)}
+                placeholder="Speaker-ID (steht im Profil des anderen Speakers)"
+                aria-invalid={formError !== null}
+                aria-describedby={formError ? "co-speaker-error" : undefined}
+                className="border-input bg-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 font-mono text-sm focus-visible:ring-2 focus-visible:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={busy || speakerIdInput.trim() === ""}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 shrink-0 items-center rounded-md px-4 text-sm font-medium disabled:pointer-events-none disabled:opacity-50"
+              >
+                Hinzufügen
+              </button>
+            </div>
+            {formError && (
+              <p id="co-speaker-error" role="alert" className="text-destructive text-sm">
+                {formError}
+              </p>
+            )}
+          </form>
+        ))}
+    </section>
+  );
+}
+
+/**
  * A speaker's own talk, with every conference it was submitted to and what came of it. The
  * submitted content is a snapshot — it does not change when the talk is edited afterwards.
  */
 export default function TalkDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [talk, setTalk] = useState<Talk | null>(null);
+  const [mySpeakerId, setMySpeakerId] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiClient.GET("/api/Speakers/profile").then(({ data }) => setMySpeakerId(data?.id ?? null));
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -77,7 +272,9 @@ export default function TalkDetailPage() {
         return;
       }
 
-      setTalk(talkResult.data);
+      // Only the first load sets the talk: the read model is eventually consistent, so a later
+      // poll could otherwise overwrite a co-speaker change that was just made.
+      if (showSkeleton) setTalk(talkResult.data);
       const items = submissionsResult.data ?? [];
       setSubmissions(items);
       setLoading(false);
@@ -119,26 +316,30 @@ export default function TalkDetailPage() {
     );
   }
 
+  const isOwner = mySpeakerId === talk.speakerId;
+
   return (
     <PageLayout>
       <Breadcrumbs items={[{ label: "Meine Talks", to: "/my-talks" }, { label: talk.title }]} />
 
       <div className="mb-6 flex items-start justify-between gap-4">
         <h1 className="text-2xl font-semibold">{talk.title}</h1>
-        <div className="flex shrink-0 gap-2">
-          <Link
-            to={`/my-talks/${talk.id}/submit`}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium"
-          >
-            Einreichen
-          </Link>
-          <Link
-            to={`/my-talks/${talk.id}/edit`}
-            className="border-input hover:bg-accent inline-flex h-9 items-center rounded-md border px-3 text-sm"
-          >
-            Bearbeiten
-          </Link>
-        </div>
+        {isOwner && (
+          <div className="flex shrink-0 gap-2">
+            <Link
+              to={`/my-talks/${talk.id}/submit`}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium"
+            >
+              Einreichen
+            </Link>
+            <Link
+              to={`/my-talks/${talk.id}/edit`}
+              className="border-input hover:bg-accent inline-flex h-9 items-center rounded-md border px-3 text-sm"
+            >
+              Bearbeiten
+            </Link>
+          </div>
+        )}
       </div>
 
       {talk.tags.length > 0 && (
@@ -155,6 +356,18 @@ export default function TalkDetailPage() {
       )}
 
       <p className="text-foreground mb-10 leading-relaxed whitespace-pre-wrap">{talk.abstract}</p>
+
+      {mySpeakerId !== null && !isOwner && (
+        <p className="text-muted-foreground mb-6 text-sm">
+          Du bist Co-Speaker dieses Talks. Ändern, Einreichen und Löschen kann nur der Owner.
+        </p>
+      )}
+
+      <CoSpeakersSection
+        talk={talk}
+        isOwner={isOwner}
+        onChange={(coSpeakerIds) => setTalk({ ...talk, coSpeakerIds })}
+      />
 
       <h2 className="mb-3 text-lg font-semibold">Einreichungen</h2>
 

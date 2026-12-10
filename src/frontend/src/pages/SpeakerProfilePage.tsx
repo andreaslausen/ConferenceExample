@@ -91,11 +91,42 @@ export default function SpeakerProfilePage() {
     );
   }
 
+  async function copySpeakerId() {
+    if (!profile) return;
+    try {
+      await navigator.clipboard.writeText(profile.id);
+      toast({ title: "Speaker-ID kopiert." });
+    } catch {
+      toast({ title: "Speaker-ID konnte nicht kopiert werden.", variant: "destructive" });
+    }
+  }
+
   return (
     <PageLayout>
       <h1 className="mb-6 text-2xl font-semibold">
         {profile ? "Profil bearbeiten" : "Profil anlegen"}
       </h1>
+      {profile && (
+        <div className="mb-6 max-w-lg space-y-1.5">
+          <p className="text-sm font-medium">Deine Speaker-ID</p>
+          <div className="flex items-center gap-2">
+            <code className="bg-muted min-w-0 flex-1 truncate rounded-md px-3 py-2 font-mono text-sm">
+              {profile.id}
+            </code>
+            <button
+              type="button"
+              onClick={copySpeakerId}
+              className="border-input hover:bg-accent inline-flex h-9 shrink-0 items-center rounded-md border px-3 text-sm"
+            >
+              Kopieren
+            </button>
+          </div>
+          <p className="text-muted-foreground text-xs">
+            Teile diese ID mit dem Owner eines Talks, damit du als Co-Speaker hinzugefügt werden
+            kannst.
+          </p>
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
         <div className="space-y-1.5">
           <label htmlFor="firstName" className="text-sm font-medium">
