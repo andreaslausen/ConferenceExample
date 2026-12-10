@@ -129,6 +129,16 @@ docker ps | grep mongodb
 docker restart conference-mongo-express
 ```
 
+### Transactions fail ("Transaction numbers are only allowed on a replica set member")
+
+MongoDB is not running as a replica set (it is initiated by the container's healthcheck).
+Restart the stack and check the logs:
+```bash
+docker-compose down
+./scripts/dev-start.sh
+docker logs conference-mongodb
+```
+
 ### Permission denied on keyfile
 
 **Fix permissions:**
@@ -179,4 +189,10 @@ docker exec -it conference-mongodb mongosh -u admin -p admin123
 ```bash
 docker-compose down -v
 rm scripts/mongo-keyfile
+```
+
+**Backup and restore:**
+```bash
+docker exec conference-mongodb mongodump -u admin -p admin123 --authenticationDatabase admin --db conference_example --out /dump
+docker exec conference-mongodb mongorestore -u admin -p admin123 --authenticationDatabase admin --db conference_example /dump/conference_example
 ```

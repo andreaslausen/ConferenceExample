@@ -12,7 +12,6 @@ services:
     volumes:
       - mongodb_data:/data/db
       - mongodb_config:/data/configdb
-      - ./scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
       - ./scripts/mongo-keyfile:/data/mongo-keyfile:ro
     command:
       - --replSet

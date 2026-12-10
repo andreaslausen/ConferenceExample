@@ -25,6 +25,8 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         [nameof(TalkAssignedToRoomEvent)] = typeof(TalkAssignedToRoomEvent),
         [nameof(TalkTypeDefinedEvent)] = typeof(TalkTypeDefinedEvent),
         [nameof(TalkTypeRemovedEvent)] = typeof(TalkTypeRemovedEvent),
+        [nameof(RoomAddedEvent)] = typeof(RoomAddedEvent),
+        [nameof(RoomRemovedEvent)] = typeof(RoomRemovedEvent),
     };
 
     public async Task<Result<ConferenceAggregate>> GetById(ConferenceId id)
