@@ -43,7 +43,7 @@ The frontend proxies `/api/*` to the backend. Mongo Express is available at http
 ./scripts/dev-reset.sh   # Reset dev services (deletes all data!)
 ```
 
-More details: [scripts/README.md](scripts/README.md), [docs/mongodb-setup.md](docs/mongodb-setup.md).
+More details: [scripts/README.md](scripts/README.md).
 
 ## Everyday commands
 

@@ -8,8 +8,8 @@ Change Streams.
 Each bounded context has its own event store, all backed by the abstract `MongoDbEventStore`
 (`src/backend/Infrastructure/ConferenceExample.EventStore`) and the same database. They differ
 only in the collection: `conference_events`, `talk_events`, `speaker_events`. Collections and
-indexes (unique `(AggregateId, Version)`) are created by the application on startup —
-`scripts/mongo-init.js` is not needed for them. Read models and replicas live in further
+indexes (unique `(AggregateId, Version)`) are created by the application on startup, so no
+init script is needed. Read models and replicas live in further
 collections of the same database (`*_readmodels`, `*_replica`), and user accounts in `users`.
 The event bus is a single-process, non-durable FIFO queue that de-duplicates by event id.
 
@@ -42,6 +42,15 @@ running — use `dev-stop.sh`).
 
 ## Details and troubleshooting
 
-Full script documentation (logs, keyfile regeneration, port conflicts, etc.) is in
-`scripts/README.md`. Production/configuration considerations are in
-`docs/mongodb-setup.md`.
+Full script documentation (logs, keyfile regeneration, port conflicts, transaction errors,
+backup/restore, etc.) is in `scripts/README.md`.
+
+## Production considerations
+
+The local setup is a demo setup. For production:
+
+- **Event bus**: `InMemoryEventBus` only dispatches within the process that appended the
+  event, and events are not redelivered after a crash. Multiple instances need a shared bus
+  (RabbitMQ/Kafka) or MongoDB Change Streams.
+- **MongoDB**: run a real replica set with several nodes (transactions need one), and use
+  credentials other than the local `admin`/`admin123`.
