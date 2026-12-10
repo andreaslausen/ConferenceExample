@@ -93,39 +93,50 @@ export default function MyTalksPage() {
               className="border-border flex items-center justify-between rounded-lg border p-4"
             >
               <div className="min-w-0 flex-1">
-                <Link
-                  to={`/my-talks/${talk.id}`}
-                  className="hover:text-primary truncate text-sm font-medium"
-                >
-                  {talk.title}
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to={`/my-talks/${talk.id}`}
+                    className="hover:text-primary truncate text-sm font-medium"
+                  >
+                    {talk.title}
+                  </Link>
+                  {!talk.isOwner && (
+                    <span className="bg-secondary text-secondary-foreground shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">
+                      Co-Speaker
+                    </span>
+                  )}
+                </div>
                 <p className="text-muted-foreground mt-0.5 truncate text-xs">
                   {Number(talk.submissionCount) === 0
                     ? "Noch nicht eingereicht"
                     : `${talk.submissionCount} Einreichung${Number(talk.submissionCount) === 1 ? "" : "en"}`}
+                  {talk.coSpeakerIds.length > 0 &&
+                    ` · ${talk.coSpeakerIds.length} Co-Speaker`}
                   {talk.tags.length > 0 && ` · ${talk.tags.join(", ")}`}
                 </p>
               </div>
-              <div className="ml-4 flex items-center gap-2">
-                <Link
-                  to={`/my-talks/${talk.id}/submit`}
-                  className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs"
-                >
-                  Einreichen
-                </Link>
-                <Link
-                  to={`/my-talks/${talk.id}/edit`}
-                  className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs"
-                >
-                  Bearbeiten
-                </Link>
-                <button
-                  onClick={() => handleDelete(talk)}
-                  className="border-input text-destructive hover:bg-destructive/10 inline-flex h-8 items-center rounded-md border px-2.5 text-xs"
-                >
-                  Löschen
-                </button>
-              </div>
+              {talk.isOwner && (
+                <div className="ml-4 flex items-center gap-2">
+                  <Link
+                    to={`/my-talks/${talk.id}/submit`}
+                    className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs"
+                  >
+                    Einreichen
+                  </Link>
+                  <Link
+                    to={`/my-talks/${talk.id}/edit`}
+                    className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs"
+                  >
+                    Bearbeiten
+                  </Link>
+                  <button
+                    onClick={() => handleDelete(talk)}
+                    className="border-input text-destructive hover:bg-destructive/10 inline-flex h-8 items-center rounded-md border px-2.5 text-xs"
+                  >
+                    Löschen
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>

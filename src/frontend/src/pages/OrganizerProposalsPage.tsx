@@ -35,6 +35,10 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function speakerNames(talk: Talk): string {
+  return [talk.speakerName, ...talk.coSpeakers.map((c) => c.speakerName)].join(", ");
+}
+
 export default function OrganizerProposalsPage() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
@@ -190,7 +194,7 @@ export default function OrganizerProposalsPage() {
                     {talk.title}
                   </td>
                   <td className="text-muted-foreground px-4 py-3">
-                    {talk.speakerName}
+                    {speakerNames(talk)}
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={talk.status} />
@@ -265,6 +269,17 @@ export default function OrganizerProposalsPage() {
               </p>
               <p className="mt-1 text-sm">{selectedTalk.speakerName}</p>
             </div>
+
+            {selectedTalk.coSpeakers.length > 0 && (
+              <div>
+                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+                  Co-Speaker
+                </p>
+                <p className="mt-1 text-sm">
+                  {selectedTalk.coSpeakers.map((c) => c.speakerName).join(", ")}
+                </p>
+              </div>
+            )}
 
             <div>
               <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
