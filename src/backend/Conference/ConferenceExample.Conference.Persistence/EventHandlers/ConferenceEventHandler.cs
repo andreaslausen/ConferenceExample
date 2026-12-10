@@ -152,6 +152,49 @@ public class ConferenceEventHandler
         await _readModelRepository.Update(readModel);
     }
 
+    public async Task HandleRoomAdded(StoredEvent storedEvent)
+    {
+        var payload = JsonSerializer.Deserialize<RoomAddedPayload>(storedEvent.Payload);
+        if (payload is null)
+            return;
+
+        var readModel = await _readModelRepository.GetById(storedEvent.AggregateId);
+        if (readModel is null)
+            return;
+
+        var roomId = payload.RoomId.ToString();
+        if (readModel.Rooms.All(r => r.Id != roomId))
+        {
+            readModel.Rooms.Add(
+                new ConferenceDocument.RoomDocument { Id = roomId, Name = payload.RoomName }
+            );
+        }
+
+        readModel.LastModifiedAt = storedEvent.OccurredAt;
+        readModel.Version = storedEvent.Version;
+
+        await _readModelRepository.Update(readModel);
+    }
+
+    public async Task HandleRoomRemoved(StoredEvent storedEvent)
+    {
+        var payload = JsonSerializer.Deserialize<RoomRemovedPayload>(storedEvent.Payload);
+        if (payload is null)
+            return;
+
+        var readModel = await _readModelRepository.GetById(storedEvent.AggregateId);
+        if (readModel is null)
+            return;
+
+        var roomId = payload.RoomId.ToString();
+        readModel.Rooms.RemoveAll(r => r.Id == roomId);
+
+        readModel.LastModifiedAt = storedEvent.OccurredAt;
+        readModel.Version = storedEvent.Version;
+
+        await _readModelRepository.Update(readModel);
+    }
+
     private record ConferenceCreatedPayload(
         string Name,
         DateTimeOffset Start,
@@ -189,4 +232,8 @@ public class ConferenceEventHandler
     );
 
     private record TalkTypeRemovedPayload(Guid TalkTypeId);
+
+    private record RoomAddedPayload(Guid RoomId, string RoomName);
+
+    private record RoomRemovedPayload(Guid RoomId);
 }

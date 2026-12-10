@@ -1,12 +1,12 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
-using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.GetConferenceSchedule;
 
 public class GetConferenceScheduleQueryHandler(
-    IConferenceRepository conferenceRepository,
+    IConferenceReadModelRepository conferenceReadModelRepository,
     IConferenceTalkReadModelRepository talkReadModelRepository,
     ICurrentUserService currentUserService
 ) : IGetConferenceScheduleQueryHandler
@@ -16,7 +16,7 @@ public class GetConferenceScheduleQueryHandler(
     )
     {
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
-        var conferenceResult = await conferenceRepository.GetById(conferenceId);
+        var conferenceResult = await conferenceReadModelRepository.GetById(conferenceId);
         if (conferenceResult.IsFailure)
         {
             return conferenceResult.Error;
@@ -30,7 +30,7 @@ public class GetConferenceScheduleQueryHandler(
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
             return Error.Forbidden(
-                $"User {currentUserId} is not authorized to view the schedule for conference {conference.Id.Value}. Only the organizer who created the conference can view the schedule."
+                $"User {currentUserId} is not authorized to view the schedule for conference {conference.Id}. Only the organizer who created the conference can view the schedule."
             );
         }
 

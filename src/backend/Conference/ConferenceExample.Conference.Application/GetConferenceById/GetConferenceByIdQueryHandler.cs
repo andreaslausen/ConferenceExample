@@ -1,19 +1,20 @@
-using ConferenceExample.Conference.Domain.ConferenceManagement;
-using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 using ConferenceExample.Conference.Domain;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
+using ConferenceExample.Conference.Domain.TalkManagement;
+using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 
 namespace ConferenceExample.Conference.Application.GetConferenceById;
 
 public class GetConferenceByIdQueryHandler(
-    IConferenceRepository conferenceRepository,
+    IConferenceReadModelRepository conferenceReadModelRepository,
+    IConferenceTalkReadModelRepository talkReadModelRepository,
     ICurrentUserService currentUserService
 ) : IGetConferenceByIdQueryHandler
 {
     public async Task<Result<GetConferenceByIdDto>> Handle(GetConferenceByIdQuery query)
     {
-        var conferenceResult = await conferenceRepository.GetById(
-            new ConferenceId(new GuidV7(query.ConferenceId))
-        );
+        var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
+        var conferenceResult = await conferenceReadModelRepository.GetById(conferenceId);
         if (conferenceResult.IsFailure)
         {
             return conferenceResult.Error;
@@ -21,44 +22,39 @@ public class GetConferenceByIdQueryHandler(
 
         var conference = conferenceResult.Value;
 
-        if (conference.Status == ConferenceStatus.Draft && !IsOrganizer(conference))
+        if (conference.Status == nameof(ConferenceStatus.Draft) && !IsOrganizer(conference))
         {
             // Drafts are invisible to everyone but the organizer — indistinguishable from "missing".
-            return Error.NotFound($"Conference with id {conference.Id.Value} not found.");
+            return Error.NotFound($"Conference with id {conference.Id} not found.");
         }
 
-        var talkTypesCount = conference.TalkTypes.Count;
-        var talksCount = conference.Talks.Count;
-        var acceptedTalksCount = conference.Talks.Count(t =>
-            t.Status == Domain.TalkManagement.TalkStatus.Accepted
-        );
-        var unscheduledAcceptedTalksCount = conference.Talks.Count(t =>
-            t.Status == Domain.TalkManagement.TalkStatus.Accepted
-            && (t.Slot == null || t.Room == null)
-        );
+        var talks = await talkReadModelRepository.GetByConferenceId(conferenceId);
+        var acceptedTalks = talks.Where(t => t.Status == nameof(TalkStatus.Accepted)).ToList();
 
         return new GetConferenceByIdDto
         {
-            Id = conference.Id.Value.Value,
-            Name = conference.Name.Value,
-            StartDate = conference.ConferenceTime.Start,
-            EndDate = conference.ConferenceTime.End,
-            LocationName = conference.Location.Name.Value,
-            Street = conference.Location.Address.Street,
-            City = conference.Location.Address.City,
-            State = conference.Location.Address.State,
-            PostalCode = conference.Location.Address.PostalCode,
-            Country = conference.Location.Address.Country,
+            Id = conference.Id,
+            Name = conference.Name,
+            StartDate = conference.Start,
+            EndDate = conference.End,
+            LocationName = conference.LocationName,
+            Street = conference.Street,
+            City = conference.City,
+            State = conference.State,
+            PostalCode = conference.PostalCode,
+            Country = conference.Country,
             OrganizerId = conference.OrganizerId.Value.Value,
-            Status = conference.Status.ToString(),
-            TalkTypesCount = talkTypesCount,
-            TalksCount = talksCount,
-            AcceptedTalksCount = acceptedTalksCount,
-            UnscheduledAcceptedTalksCount = unscheduledAcceptedTalksCount,
+            Status = conference.Status,
+            TalkTypesCount = conference.TalkTypes.Count,
+            TalksCount = talks.Count,
+            AcceptedTalksCount = acceptedTalks.Count,
+            UnscheduledAcceptedTalksCount = acceptedTalks.Count(t =>
+                t.SlotStart is null || t.RoomId is null
+            ),
         };
     }
 
-    private bool IsOrganizer(Domain.ConferenceManagement.Conference conference)
+    private bool IsOrganizer(ConferenceDetailsReadModel conference)
     {
         try
         {

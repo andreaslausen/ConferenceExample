@@ -11,6 +11,7 @@ namespace ConferenceExample.AcceptanceTests.Infrastructure;
 public class ScenarioState(HttpClient httpClient)
 {
     public string OrganizerToken { get; set; } = string.Empty;
+    public string OtherOrganizerToken { get; set; } = string.Empty;
     public string SpeakerToken { get; set; } = string.Empty;
     public string OtherSpeakerToken { get; set; } = string.Empty;
 
@@ -25,10 +26,15 @@ public class ScenarioState(HttpClient httpClient)
     public Guid TalkTypeId { get; set; }
     public Guid TalkId { get; set; }
 
+    /// <summary>Ids of the rooms added to the conference, by room name.</summary>
+    public Dictionary<string, Guid> RoomIds { get; } = [];
+
     /// <summary>The most recent response, for steps that assert on the status code.</summary>
     public HttpResponseMessage LastResponse { get; set; } = null!;
 
     public void SignInAsOrganizer() => SetBearerToken(OrganizerToken);
+
+    public void SignInAsOtherOrganizer() => SetBearerToken(OtherOrganizerToken);
 
     public void SignInAsSpeaker() => SetBearerToken(SpeakerToken);
 
