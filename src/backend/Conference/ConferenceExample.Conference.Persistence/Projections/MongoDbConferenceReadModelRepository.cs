@@ -1,3 +1,4 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.Extensions;
 using ConferenceExample.Conference.Domain.ValueObjects;
@@ -33,6 +34,41 @@ public class MongoDbConferenceReadModelRepository
     public async Task<IReadOnlyList<ConferenceDocument>> GetAll()
     {
         return await _collection.Find(FilterDefinition<ConferenceDocument>.Empty).ToListAsync();
+    }
+
+    async Task<Result<ConferenceDetailsReadModel>> IConferenceReadModelRepository.GetById(
+        ConferenceId conferenceId
+    )
+    {
+        var id = conferenceId.Value.Value;
+        var filter = Builders<ConferenceDocument>.Filter.Eq(c => c.Id, id.ToString());
+        var d = await _collection.Find(filter).FirstOrDefaultAsync();
+        if (d is null)
+        {
+            return Error.NotFound($"Conference with id {id} not found.");
+        }
+
+        return new ConferenceDetailsReadModel(
+            d.Id.ToGuid(),
+            d.Name,
+            d.Start,
+            d.End,
+            d.LocationName,
+            d.Street,
+            d.City,
+            d.State,
+            d.PostalCode,
+            d.Country,
+            new OrganizerId(new GuidV7(d.OrganizerId.ToGuid())),
+            d.Status,
+            d.TalkTypes.Select(tt => new ConferenceTalkTypeReadModel(
+                    tt.Id.ToGuid(),
+                    tt.Name,
+                    tt.DurationInMinutes
+                ))
+                .ToList(),
+            d.Rooms.Select(r => new ConferenceRoomReadModel(r.Id.ToGuid(), r.Name)).ToList()
+        );
     }
 
     async Task<(

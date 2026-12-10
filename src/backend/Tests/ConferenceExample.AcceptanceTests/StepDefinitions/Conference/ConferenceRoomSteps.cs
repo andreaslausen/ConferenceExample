@@ -13,8 +13,8 @@ using Xunit;
 namespace ConferenceExample.AcceptanceTests.StepDefinitions.Conference;
 
 /// <summary>
-/// Adding and removing rooms of a conference. The room list is read back both from the event
-/// store (by loading the aggregate through its repository) and through the API.
+/// Adding and removing rooms of a conference. The room list is projected asynchronously, so it is
+/// read back both from the read model in the database and through the API, polling for both.
 /// </summary>
 [Binding]
 public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
@@ -23,8 +23,6 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
     {
         PropertyNameCaseInsensitive = true,
     };
-
-    private readonly Dictionary<string, Guid> _roomIdsByName = [];
 
     [Given("the organizer has added the room {string} to the conference")]
     public async Task GivenTheOrganizerHasAddedTheRoomToTheConference(string name)
@@ -49,7 +47,7 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
                 ResponseJsonOptions
             );
             Assert.NotNull(room);
-            _roomIdsByName[name] = room.RoomId;
+            state.RoomIds[name] = room.RoomId;
         }
     }
 
@@ -59,7 +57,7 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
         state.SignInAsOrganizer();
 
         state.LastResponse = await httpClient.DeleteAsync(
-            $"/api/conferences/{state.ConferenceId}/rooms/{_roomIdsByName[name]}"
+            $"/api/conferences/{state.ConferenceId}/rooms/{state.RoomIds[name]}"
         );
     }
 
@@ -82,23 +80,43 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
 
     private async Task AssertConferenceRooms(List<string> expectedNames)
     {
-        // Persisted state: the aggregate is rebuilt from the stored events.
-        using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IConferenceRepository>();
-        var result = await repository.GetById(new ConferenceId(new GuidV7(state.ConferenceId)));
-        Assert.True(result.IsSuccess);
-        var conference = result.Value;
-        Assert.Equal(expectedNames, conference.Rooms.Select(r => r.Name.Value).Order().ToList());
+        // Persisted state: the conference read model in MongoDB.
+        await Eventually.Succeeds(
+            async () =>
+            {
+                using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+                var repository =
+                    scope.ServiceProvider.GetRequiredService<IConferenceReadModelRepository>();
+                var result = await repository.GetById(
+                    new ConferenceId(new GuidV7(state.ConferenceId))
+                );
+                if (result.IsFailure)
+                    return null;
+
+                var names = result.Value.Rooms.Select(r => r.Name).Order().ToList();
+                return names.SequenceEqual(expectedNames) ? names : null;
+            },
+            $"Conference {state.ConferenceId} read model having the rooms [{string.Join(", ", expectedNames)}]"
+        );
 
         // Read path: routing, controller and DTO mapping.
         state.SignInAsOrganizer();
-        var response = await httpClient.GetAsync($"/api/conferences/{state.ConferenceId}/rooms");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync(
+                    $"/api/conferences/{state.ConferenceId}/rooms"
+                );
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
 
-        var rooms = await response.Content.ReadFromJsonAsync<List<GetConferenceRoomsDto>>(
-            ResponseJsonOptions
+                var rooms = await response.Content.ReadFromJsonAsync<List<GetConferenceRoomsDto>>(
+                    ResponseJsonOptions
+                );
+                var names = rooms?.Select(r => r.Name).Order().ToList();
+                return names is not null && names.SequenceEqual(expectedNames) ? names : null;
+            },
+            $"GET /api/conferences/{state.ConferenceId}/rooms returning [{string.Join(", ", expectedNames)}]"
         );
-        Assert.NotNull(rooms);
-        Assert.Equal(expectedNames, rooms.Select(r => r.Name).Order().ToList());
     }
 }

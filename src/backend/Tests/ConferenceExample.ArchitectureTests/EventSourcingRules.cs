@@ -117,4 +117,70 @@ public class EventSourcingRules : ArchitectureTest
 
         rule.Check(Architecture);
     }
+
+    /// <summary>
+    /// Enforces that QueryHandlers never depend on aggregate repositories.
+    /// Queries read from ReadModels only; loading an aggregate means replaying its events.
+    /// </summary>
+    [Fact]
+    public void QueryHandlers_ShouldNotUseAggregateRepositories()
+    {
+        var queryHandlers = Types()
+            .That()
+            .ResideInAssembly(ConferenceApplication, SpeakerApplication, TalkApplication)
+            .And()
+            .HaveNameEndingWith("QueryHandler");
+
+        // Aggregate repositories: the Domain's "I*Repository" interfaces that are not read model
+        // repositories (IConferenceRepository, ITalkRepository, ISpeakerRepository, ...).
+        var aggregateRepositories = Interfaces()
+            .That()
+            .ResideInAssembly(ConferenceDomain, SpeakerDomain, TalkDomain)
+            .And()
+            .HaveNameEndingWith("Repository")
+            .And()
+            .DoNotHaveNameEndingWith("ReadModelRepository");
+
+        var rule = queryHandlers
+            .Should()
+            .NotDependOnAny(aggregateRepositories)
+            .Because(
+                "Queries must read from ReadModels. Loading an aggregate from the EventStore "
+                    + "on the read side bypasses CQRS."
+            );
+
+        rule.Check(Architecture);
+    }
+
+    /// <summary>
+    /// Enforces that QueryHandlers never depend on an event store, directly or through the
+    /// bounded context's own event store abstraction.
+    /// </summary>
+    [Fact]
+    public void QueryHandlers_ShouldNotUseEventStores()
+    {
+        var queryHandlers = Types()
+            .That()
+            .ResideInAssembly(ConferenceApplication, SpeakerApplication, TalkApplication)
+            .And()
+            .HaveNameEndingWith("QueryHandler");
+
+        var eventStores = Types()
+            .That()
+            .ResideInAssembly(
+                EventStore,
+                ConferencePersistence,
+                SpeakerPersistence,
+                TalkPersistence
+            )
+            .And()
+            .HaveNameEndingWith("EventStore");
+
+        var rule = queryHandlers
+            .Should()
+            .NotDependOnAny(eventStores)
+            .Because("Queries must read from ReadModels, never from the EventStore.");
+
+        rule.Check(Architecture);
+    }
 }
