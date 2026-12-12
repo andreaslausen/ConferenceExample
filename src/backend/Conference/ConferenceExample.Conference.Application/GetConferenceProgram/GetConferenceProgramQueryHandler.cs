@@ -1,7 +1,7 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
-using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.GetConferenceProgram;
 
@@ -30,6 +30,7 @@ public class GetConferenceProgramQueryHandler(
                 t.Id,
                 t.Title,
                 $"{t.SpeakerFirstName} {t.SpeakerLastName}".Trim(),
+                t.CoSpeakers.Select(c => $"{c.FirstName} {c.LastName}".Trim()).ToList(),
                 t.SlotStart,
                 t.SlotEnd,
                 t.RoomId,

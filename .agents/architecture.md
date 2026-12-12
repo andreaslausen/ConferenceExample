@@ -58,6 +58,13 @@ cannot see other contexts. Co-speakers see the talk in "my talks" and via `GET /
 (read-only); edit, delete, submit and co-speaker management stay owner-only (403 otherwise).
 Submission history (`GET /api/talks/{id}/submissions`) is also still owner-only.
 
+To find a co-speaker without knowing their id, speakers use the **speaker search**
+(`GET /api/speakers?query=&page=&pageSize=`). It belongs to the Speaker BC (it owns the profile
+read model), is open to the `Speaker` role only, needs at least 3 characters (`SearchTerm`),
+matches case-insensitive substrings of first/last name, never lists the searching speaker, is
+paginated (max. page size 20) and returns nothing but id and name. The Talk BC is not involved:
+the frontend picks a hit and then calls the usual add-co-speaker endpoint with its id.
+
 ### Cross-BC projections
 
 A context keeps a minimal replica of another's data where it genuinely needs one, fed by

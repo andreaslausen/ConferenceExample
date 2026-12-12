@@ -245,7 +245,7 @@ export default function ConferenceProgramPage() {
                               {entry.talkTitle}
                             </p>
                             <p className="text-muted-foreground mt-1 text-xs">
-                              {entry.speakerName}
+                              {[entry.speakerName, ...entry.coSpeakerNames].join(", ")}
                             </p>
                           </div>
                         ) : (
