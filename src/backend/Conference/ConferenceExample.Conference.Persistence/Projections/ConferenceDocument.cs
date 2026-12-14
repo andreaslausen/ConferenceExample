@@ -49,6 +49,9 @@ public class ConferenceDocument
     [BsonElement("talkTypes")]
     public List<TalkTypeDocument> TalkTypes { get; set; } = new();
 
+    [BsonElement("rooms")]
+    public List<RoomDocument> Rooms { get; set; } = new();
+
     [BsonElement("createdAt")]
     public DateTimeOffset CreatedAt { get; set; }
 
@@ -72,5 +75,18 @@ public class ConferenceDocument
 
         [BsonElement("durationInMinutes")]
         public int DurationInMinutes { get; set; }
+    }
+
+    /// <summary>
+    /// Nested class representing a Room in the Conference read model.
+    /// </summary>
+    public class RoomDocument
+    {
+        [BsonElement("id")]
+        [BsonRepresentation(BsonType.String)]
+        public string Id { get; set; } = string.Empty;
+
+        [BsonElement("name")]
+        public string Name { get; set; } = string.Empty;
     }
 }

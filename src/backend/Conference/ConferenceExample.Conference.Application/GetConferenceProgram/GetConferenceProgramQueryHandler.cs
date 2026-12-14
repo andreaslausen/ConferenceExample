@@ -7,7 +7,7 @@ namespace ConferenceExample.Conference.Application.GetConferenceProgram;
 
 public class GetConferenceProgramQueryHandler(
     IConferenceTalkReadModelRepository talkReadModelRepository,
-    IConferenceRepository conferenceRepository
+    IConferenceReadModelRepository conferenceReadModelRepository
 ) : IGetConferenceProgramQueryHandler
 {
     public async Task<Result<IReadOnlyList<GetConferenceProgramDto>>> Handle(
@@ -16,7 +16,7 @@ public class GetConferenceProgramQueryHandler(
     {
         // Validate conference exists
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
-        var conferenceResult = await conferenceRepository.GetById(conferenceId);
+        var conferenceResult = await conferenceReadModelRepository.GetById(conferenceId);
         if (conferenceResult.IsFailure)
         {
             return conferenceResult.Error;

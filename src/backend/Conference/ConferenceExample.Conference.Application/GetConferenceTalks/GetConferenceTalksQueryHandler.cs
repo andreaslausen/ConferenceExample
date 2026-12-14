@@ -1,13 +1,13 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
-using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.GetConferenceTalks;
 
 public class GetConferenceTalksQueryHandler(
     IConferenceTalkReadModelRepository talkReadModelRepository,
-    IConferenceRepository conferenceRepository,
+    IConferenceReadModelRepository conferenceReadModelRepository,
     ICurrentUserService currentUserService
 ) : IGetConferenceTalksQueryHandler
 {
@@ -16,7 +16,7 @@ public class GetConferenceTalksQueryHandler(
     )
     {
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
-        var conferenceResult = await conferenceRepository.GetById(conferenceId);
+        var conferenceResult = await conferenceReadModelRepository.GetById(conferenceId);
         if (conferenceResult.IsFailure)
         {
             return conferenceResult.Error;
@@ -30,12 +30,12 @@ public class GetConferenceTalksQueryHandler(
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
             return Error.Forbidden(
-                $"User {currentUserId} is not authorized to view talks for conference {conference.Id.Value}. Only the organizer who created the conference can view submitted talks."
+                $"User {currentUserId} is not authorized to view talks for conference {conference.Id}. Only the organizer who created the conference can view submitted talks."
             );
         }
 
         var (talks, totalCount) = await talkReadModelRepository.GetByConferenceId(
-            conference.Id,
+            conferenceId,
             query.PageRequest
         );
 

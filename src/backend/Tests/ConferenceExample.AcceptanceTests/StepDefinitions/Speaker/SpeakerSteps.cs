@@ -30,6 +30,12 @@ public class SpeakerSteps(HttpClient httpClient, ScenarioState state)
         state.OrganizerToken = await Register(UserRole.Organizer);
     }
 
+    [Given("another organizer is registered")]
+    public async Task GivenAnotherOrganizerIsRegistered()
+    {
+        state.OtherOrganizerToken = await Register(UserRole.Organizer);
+    }
+
     [Given("a speaker is registered")]
     public async Task GivenASpeakerIsRegistered()
     {

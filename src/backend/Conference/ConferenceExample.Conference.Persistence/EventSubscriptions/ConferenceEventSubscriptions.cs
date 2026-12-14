@@ -22,17 +22,11 @@ public static class ConferenceEventSubscriptions
 
     public static void Subscribe(IEventBus eventBus, IServiceScopeFactory scopeFactory)
     {
-        SubscribeConferenceHandler(
-            eventBus,
-            scopeFactory,
-            nameof(ConferenceCreatedEvent),
-            (h, e) => h.HandleConferenceCreated(e)
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(ConferenceCreatedEvent), (h, e) =>
+            h.HandleConferenceCreated(e)
         );
-        SubscribeConferenceHandler(
-            eventBus,
-            scopeFactory,
-            nameof(ConferenceRenamedEvent),
-            (h, e) => h.HandleConferenceRenamed(e)
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(ConferenceRenamedEvent), (h, e) =>
+            h.HandleConferenceRenamed(e)
         );
         SubscribeConferenceHandler(
             eventBus,
@@ -46,65 +40,44 @@ public static class ConferenceEventSubscriptions
             nameof(ConferenceDetailsUpdatedEvent),
             (h, e) => h.HandleConferenceDetailsUpdated(e)
         );
-        SubscribeConferenceHandler(
-            eventBus,
-            scopeFactory,
-            nameof(TalkTypeDefinedEvent),
-            (h, e) => h.HandleTalkTypeDefined(e)
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(TalkTypeDefinedEvent), (h, e) =>
+            h.HandleTalkTypeDefined(e)
         );
-        SubscribeConferenceHandler(
-            eventBus,
-            scopeFactory,
-            nameof(TalkTypeRemovedEvent),
-            (h, e) => h.HandleTalkTypeRemoved(e)
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(TalkTypeRemovedEvent), (h, e) =>
+            h.HandleTalkTypeRemoved(e)
+        );
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(RoomAddedEvent), (h, e) =>
+            h.HandleRoomAdded(e)
+        );
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(RoomRemovedEvent), (h, e) =>
+            h.HandleRoomRemoved(e)
         );
 
         // Talk BC: a speaker submits one of their talks here. Their later edits are deliberately
         // not subscribed to — a registered submission keeps the content it was submitted with.
-        SubscribeTalkHandler(
-            eventBus,
-            scopeFactory,
-            TalkSubmittedToConferenceEventType,
-            (h, e) => h.HandleTalkSubmittedToConference(e)
+        SubscribeTalkHandler(eventBus, scopeFactory, TalkSubmittedToConferenceEventType, (h, e) =>
+            h.HandleTalkSubmittedToConference(e)
         );
 
         // Speaker BC: profile details, snapshotted into a submission when it is registered
-        SubscribeSpeakerHandler(
-            eventBus,
-            scopeFactory,
-            SpeakerProfileCreatedEventType,
-            (h, e) => h.HandleSpeakerProfileChanged(e)
+        SubscribeSpeakerHandler(eventBus, scopeFactory, SpeakerProfileCreatedEventType, (h, e) =>
+            h.HandleSpeakerProfileChanged(e)
         );
-        SubscribeSpeakerHandler(
-            eventBus,
-            scopeFactory,
-            SpeakerProfileUpdatedEventType,
-            (h, e) => h.HandleSpeakerProfileChanged(e)
+        SubscribeSpeakerHandler(eventBus, scopeFactory, SpeakerProfileUpdatedEventType, (h, e) =>
+            h.HandleSpeakerProfileChanged(e)
         );
 
-        SubscribeTalkHandler(
-            eventBus,
-            scopeFactory,
-            nameof(TalkAcceptedEvent),
-            (h, e) => h.HandleTalkAccepted(e)
+        SubscribeTalkHandler(eventBus, scopeFactory, nameof(TalkAcceptedEvent), (h, e) =>
+            h.HandleTalkAccepted(e)
         );
-        SubscribeTalkHandler(
-            eventBus,
-            scopeFactory,
-            nameof(TalkRejectedEvent),
-            (h, e) => h.HandleTalkRejected(e)
+        SubscribeTalkHandler(eventBus, scopeFactory, nameof(TalkRejectedEvent), (h, e) =>
+            h.HandleTalkRejected(e)
         );
-        SubscribeTalkHandler(
-            eventBus,
-            scopeFactory,
-            nameof(TalkScheduledEvent),
-            (h, e) => h.HandleTalkScheduled(e)
+        SubscribeTalkHandler(eventBus, scopeFactory, nameof(TalkScheduledEvent), (h, e) =>
+            h.HandleTalkScheduled(e)
         );
-        SubscribeTalkHandler(
-            eventBus,
-            scopeFactory,
-            nameof(TalkAssignedToRoomEvent),
-            (h, e) => h.HandleTalkAssignedToRoom(e)
+        SubscribeTalkHandler(eventBus, scopeFactory, nameof(TalkAssignedToRoomEvent), (h, e) =>
+            h.HandleTalkAssignedToRoom(e)
         );
     }
 
@@ -115,15 +88,12 @@ public static class ConferenceEventSubscriptions
         Func<ConferenceEventHandler, StoredEvent, Task> dispatch
     )
     {
-        eventBus.Subscribe(
-            eventType,
-            async storedEvent =>
-            {
-                using var scope = scopeFactory.CreateScope();
-                var handler = scope.ServiceProvider.GetRequiredService<ConferenceEventHandler>();
-                await dispatch(handler, storedEvent);
-            }
-        );
+        eventBus.Subscribe(eventType, async storedEvent =>
+        {
+            using var scope = scopeFactory.CreateScope();
+            var handler = scope.ServiceProvider.GetRequiredService<ConferenceEventHandler>();
+            await dispatch(handler, storedEvent);
+        });
     }
 
     private static void SubscribeSpeakerHandler(
@@ -133,16 +103,12 @@ public static class ConferenceEventSubscriptions
         Func<SpeakerReplicaEventHandler, StoredEvent, Task> dispatch
     )
     {
-        eventBus.Subscribe(
-            eventType,
-            async storedEvent =>
-            {
-                using var scope = scopeFactory.CreateScope();
-                var handler =
-                    scope.ServiceProvider.GetRequiredService<SpeakerReplicaEventHandler>();
-                await dispatch(handler, storedEvent);
-            }
-        );
+        eventBus.Subscribe(eventType, async storedEvent =>
+        {
+            using var scope = scopeFactory.CreateScope();
+            var handler = scope.ServiceProvider.GetRequiredService<SpeakerReplicaEventHandler>();
+            await dispatch(handler, storedEvent);
+        });
     }
 
     private static void SubscribeTalkHandler(
@@ -152,14 +118,11 @@ public static class ConferenceEventSubscriptions
         Func<TalkEventHandler, StoredEvent, Task> dispatch
     )
     {
-        eventBus.Subscribe(
-            eventType,
-            async storedEvent =>
-            {
-                using var scope = scopeFactory.CreateScope();
-                var handler = scope.ServiceProvider.GetRequiredService<TalkEventHandler>();
-                await dispatch(handler, storedEvent);
-            }
-        );
+        eventBus.Subscribe(eventType, async storedEvent =>
+        {
+            using var scope = scopeFactory.CreateScope();
+            var handler = scope.ServiceProvider.GetRequiredService<TalkEventHandler>();
+            await dispatch(handler, storedEvent);
+        });
     }
 }

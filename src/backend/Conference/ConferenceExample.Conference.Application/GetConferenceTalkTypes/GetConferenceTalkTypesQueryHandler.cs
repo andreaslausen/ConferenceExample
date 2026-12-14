@@ -1,17 +1,18 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
-using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.GetConferenceTalkTypes;
 
-public class GetConferenceTalkTypesQueryHandler(IConferenceRepository conferenceRepository)
-    : IGetConferenceTalkTypesQueryHandler
+public class GetConferenceTalkTypesQueryHandler(
+    IConferenceReadModelRepository conferenceReadModelRepository
+) : IGetConferenceTalkTypesQueryHandler
 {
     public async Task<Result<IReadOnlyList<GetConferenceTalkTypesDto>>> Handle(
         GetConferenceTalkTypesQuery query
     )
     {
-        var conferenceResult = await conferenceRepository.GetById(
+        var conferenceResult = await conferenceReadModelRepository.GetById(
             new ConferenceId(new GuidV7(query.ConferenceId))
         );
         if (conferenceResult.IsFailure)
@@ -19,12 +20,10 @@ public class GetConferenceTalkTypesQueryHandler(IConferenceRepository conference
             return conferenceResult.Error;
         }
 
-        var conference = conferenceResult.Value;
-
-        return conference
-            .TalkTypes.Select(tt => new GetConferenceTalkTypesDto(
-                tt.Id.Value.Value,
-                tt.Name.Value,
+        return conferenceResult
+            .Value.TalkTypes.Select(tt => new GetConferenceTalkTypesDto(
+                tt.Id,
+                tt.Name,
                 tt.DurationInMinutes
             ))
             .ToList();
