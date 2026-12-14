@@ -16,7 +16,9 @@ public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferen
 
     public async Task Save(ConferenceDocument document)
     {
-        // The creating event can be delivered again after renames: keep the copy that is there.
+        // The creating event can be delivered again after renames. The copy that is there already
+        // reflects a later version, and the renames themselves arrive as their own events
+        // (UpdateName), so keeping it loses nothing.
         await _collection.InsertOneIfAbsentAsync(document);
     }
 
@@ -26,10 +28,7 @@ public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferen
         // is delivered again (or late) does not undo a later one.
         var filter = Builders<ConferenceDocument>.Filter.And(
             Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
-            Builders<ConferenceDocument>.Filter.Or(
-                Builders<ConferenceDocument>.Filter.Exists(d => d.Version, false),
-                Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
-            )
+            Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
         );
         var update = Builders<ConferenceDocument>
             .Update.Set(d => d.Name, name)

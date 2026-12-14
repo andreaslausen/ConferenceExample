@@ -97,6 +97,16 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
         );
     }
 
+    [Then("the outbox holds {int} {string} event(s)")]
+    public async Task ThenTheOutboxHoldsEvents(int expectedCount, string eventType)
+    {
+        // Delivered entries are kept for a while, so this also counts the ones already handled.
+        Assert.Equal(
+            expectedCount,
+            await Outbox.CountDocumentsAsync(e => e.EventType == eventType)
+        );
+    }
+
     [Then("the speaker cannot read their profile yet")]
     public async Task ThenTheSpeakerCannotReadTheirProfileYet()
     {

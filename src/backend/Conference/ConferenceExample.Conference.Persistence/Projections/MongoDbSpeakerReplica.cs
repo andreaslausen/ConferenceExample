@@ -20,25 +20,19 @@ public class MongoDbSpeakerReplica : ISpeakerDocumentRepository
 
     public async Task Save(SpeakerDocument document)
     {
-        // Only replaces a copy that is older than this event; the upsert then has nothing to
-        // match and its insert collides with the newer copy, which is the "ignore" case.
+        // Replaces the copy only if it is older than this event, so an event that is delivered
+        // again (or late) does not undo a newer profile.
         var filter = Builders<SpeakerDocument>.Filter.And(
             Builders<SpeakerDocument>.Filter.Eq(s => s.Id, document.Id),
-            Builders<SpeakerDocument>.Filter.Or(
-                Builders<SpeakerDocument>.Filter.Exists(s => s.Version, false),
-                Builders<SpeakerDocument>.Filter.Lt(s => s.Version, document.Version)
-            )
+            Builders<SpeakerDocument>.Filter.Lt(s => s.Version, document.Version)
         );
+        var replaced = await _collection.ReplaceOneAsync(filter, document);
 
-        try
+        // Nothing was replaced: either there is no copy yet — then this is the first event and it
+        // is inserted — or the copy is already as new or newer, and the event is dropped.
+        if (replaced.MatchedCount == 0)
         {
-            await _collection.ReplaceOneAsync(
-                filter,
-                document,
-                new ReplaceOptions { IsUpsert = true }
-            );
+            await _collection.InsertOneIfAbsentAsync(document);
         }
-        catch (MongoWriteException ex)
-            when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey) { }
     }
 }

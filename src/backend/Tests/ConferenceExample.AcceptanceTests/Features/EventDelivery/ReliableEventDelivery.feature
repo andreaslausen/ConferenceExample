@@ -46,3 +46,14 @@ Feature: Reliable event delivery
     And the submission eventually has status Submitted
     And the conference has the talk with the speaker name "Jane Doe"
     And the talk has 1 submission
+
+  Scenario: A refused submission is reported to the speaker only once, however often it is delivered
+    Given a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to a nonexistent conference
+    Then the submission eventually has status Failed
+    When every event is delivered again
+    Then no events are waiting for delivery in the outbox
+    And the outbox holds 1 "TalkSubmissionRejectedEvent" event
+    And the submission eventually has status Failed
