@@ -514,6 +514,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_testing">8.1.9. Testing</a></li>
 </ul>
 </li>
+<li><a href="#concept-error-handling">8.2. Error Handling</a></li>
 </ul>
 </li>
 <li><a href="#_architecture_decisions">9. Architecture Decisions</a>
@@ -525,6 +526,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_adr_3_frontend_technology_react_with_vite_and_typescript">9.1.3. ADR-3: Frontend Technology — React with Vite and TypeScript</a></li>
 <li><a href="#_adr_4_frontend_boundary_single_shared_application">9.1.4. ADR-4: Frontend Boundary — Single Shared Application</a></li>
 <li><a href="#adr-5">9.1.5. ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a></li>
+<li><a href="#adr-6">9.1.6. ADR-6: Result Pattern for Expected Failures</a></li>
 </ul>
 </li>
 <li><a href="#_open_decisions">9.2. Open Decisions</a>
@@ -1112,7 +1114,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerRepository</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Persists the aggregate as events in <code>speaker_events</code> and republishes them on the event bus after commit.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Persists the aggregate as events in <code>speaker_events</code>; each event gets an outbox entry in the same transaction, from which the outbox dispatcher delivers it on the event bus.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerEventHandler</code></p></td>
@@ -1249,7 +1251,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="images/submit-talk-flow.png" alt="submit talk flow" width="2086" height="902">
+<img src="images/submit-talk-flow.png" alt="submit talk flow" width="2272" height="917">
 </div>
 </div>
 <table class="tableblock frame-all grid-all stretch">
@@ -1278,11 +1280,11 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Outcome as an event</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Acceptance and refusal are both recorded as facts on the conference&#8217;s stream. On registration the Conference context also writes its own read model, freezing the talk&#8217;s snapshot together with the speaker&#8217;s name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so a transient <code>TalkSubmissionRejectedEvent</code> is published on the bus without being persisted.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Acceptance and refusal are both recorded as facts on the conference&#8217;s stream. On registration the Conference context also writes its own read model, freezing the talk&#8217;s snapshot together with the speaker&#8217;s name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so the <code>TalkSubmissionRejectedEvent</code> is queued in the outbox directly, without being appended to an event stream; its id is derived from conference and talk, so handling the same submission twice queues it once.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Outcome back to the speaker</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The Talk context&#8217;s projection turns the outcome into the submission&#8217;s status (<code>Submitted</code> or <code>Failed</code> with the reason). Because the bus is a single FIFO queue and this event is published while the first one is being handled, the <code>Pending</code> document is always in place before the outcome is applied.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The Talk context&#8217;s projection turns the outcome into the submission&#8217;s status (<code>Submitted</code> or <code>Failed</code> with the reason). The dispatcher delivers events in the order they were written and this one is written while the first is being handled, so the <code>Pending</code> document is normally in place before the outcome is applied. If creating it has to be retried, the outcome handler fails too and is retried until the document exists, instead of dropping the outcome.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Query side</p></td>
@@ -1339,7 +1341,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <h4 id="_overview">8.1.2. Overview</h4>
 <div class="imageblock">
 <div class="content">
-<img src="images/es-cqrs-overview.png" alt="es cqrs overview" width="671" height="925">
+<img src="images/es-cqrs-overview.png" alt="es cqrs overview" width="693" height="938">
 </div>
 </div>
 <table class="tableblock frame-all grid-all stretch">
@@ -1538,7 +1540,7 @@ protected override void ApplyEvent(IDomainEvent @event)  // 3. apply: the ONLY p
 <div class="ulist">
 <ul>
 <li>
-<p><code>ConferenceExample.EventStore</code> provides <code>IEventStore</code> (<code>AppendEvents</code>, <code>GetEvents</code>), the abstract <code>MongoDbEventStore</code>, the <code>StoredEvent</code> record, <code>ConcurrencyException</code> and the event bus.</p>
+<p><code>ConferenceExample.EventStore</code> provides <code>IEventStore</code> (<code>AppendEvents</code>, <code>GetEvents</code>), the abstract <code>MongoDbEventStore</code>, the <code>StoredEvent</code> record, <code>ConcurrencyException</code>, the transactional outbox (<code>MongoDbOutbox</code>, <code>OutboxDispatcher</code>) and the event bus.</p>
 </li>
 <li>
 <p>Each <code>*.Persistence</code> project derives its own store that merely names its collection: <code>speaker_events</code>, <code>talk_events</code> and <code>conference_events</code>. No bounded context reads another&#8217;s collection; they only see each other&#8217;s events on the bus (see <a href="#concept-integration">Events Between Bounded Contexts</a>).</p>
@@ -1614,38 +1616,44 @@ talk.ClearUncommittedEvents();</code></pre>
 <p>Two requests may try to change the same aggregate at the same time. Neither takes a lock. <code>AppendEvents</code> runs in a MongoDB transaction (which is why MongoDB runs as a replica set, see the deployment notes in the repository), compares <code>expectedVersion</code> with the highest version stored for that stream, and only inserts the new events if they match. Otherwise it throws a <code>ConcurrencyException</code>, the API maps it to <code>409 Conflict</code>, and the client may reload and retry. A command therefore never overwrites a change it has not seen.</p>
 </div>
 <div class="paragraph">
-<p>Business-rule violations (<code>DomainException</code>) are also reported as <code>409 Conflict</code>; a missing aggregate (<code>NotFoundException</code>) as <code>404 Not Found</code>, and a caller who does not own the aggregate (<code>UnauthorizedAccessException</code>) as <code>403 Forbidden</code>.</p>
+<p>Business-rule violations (<code>DomainException</code>) are also reported as <code>409 Conflict</code>. A missing aggregate or a caller who does not own it is not an exception but a failed <code>Result</code>, reported as <code>404 Not Found</code> or <code>403 Forbidden</code> (see <a href="#concept-error-handling">Error Handling</a>).</p>
 </div>
 </div>
 <div class="sect4">
-<h5 id="_publishing_events">Publishing Events</h5>
+<h5 id="_publishing_events_the_transactional_outbox">Publishing Events: the Transactional Outbox</h5>
 <div class="paragraph">
-<p>Only after the append transaction has committed, <code>MongoDbEventStore</code> hands every stored event to the <code>IEventBus</code>. The implementation, <code>InMemoryEventBus</code>, is deliberately simple:</p>
+<p>Appending an event and telling the subscribers about it are two writes that must not drift apart: if the process stopped in between, the event would be stored but the read models and other bounded contexts would never see it. <code>MongoDbEventStore</code> therefore does not publish anything itself. In the <strong>same</strong> transaction that inserts the events it writes one <code>OutboxEntry</code> per event into the <code>event_outbox</code> collection (shared by all stores). Either both are committed or neither.</p>
+</div>
+<div class="paragraph">
+<p>The <code>OutboxDispatcher</code>, a background service, reads the entries that have no <code>DispatchedAt</code> yet and hands them to the <code>IEventBus</code>:</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p>It is an in-process, unbounded queue with a <strong>single</strong> background consumer. Events are therefore delivered <strong>one at a time, in the order they were published</strong> — across all bounded contexts.</p>
+<p><strong>Survives a crash.</strong> At startup the dispatcher first delivers everything still pending, so events committed right before a crash or restart are delivered afterwards. While running it is woken by the store right after each commit and additionally polls every second.</p>
 </li>
 <li>
-<p>Subscribers register for an <strong>event type name</strong> (a string). Each bounded context wires its subscriptions in its <code>*EventSubscriptions</code> class, which the API calls once at startup.</p>
+<p><strong>At least once.</strong> An entry is marked as delivered only after <strong>all</strong> subscribers handled it. If one fails, the delivery is retried as a whole with exponential backoff (0.5 s up to 30 s) and every failure is logged and recorded on the entry (<code>Attempts</code>, <code>LastError</code>). Handlers therefore can see an event more than once and are written to be idempotent (see <a href="#concept-limitations">Consequences and Known Limitations</a>).</p>
 </li>
 <li>
-<p>Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.</p>
+<p><strong>In order.</strong> Entries are delivered in the order they were written — across bounded contexts as well — and the entries of one aggregate strictly by version. A failing entry holds back the later entries of its own aggregate only.</p>
 </li>
 <li>
-<p>A handler that throws is logged, and the remaining handlers and events continue; there is no retry.</p>
-</li>
-<li>
-<p>Events are de-duplicated by <code>StoredEvent.Id</code>.</p>
+<p><strong>Single process, single dispatcher.</strong> <code>InMemoryEventBus</code> is just the registry of subscribers: subscribers register for an <strong>event type name</strong> (a string) in their bounded context&#8217;s <code>*EventSubscriptions</code> class, which the API calls once at startup. Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
-<p>Handlers may themselves append events (the Conference context does so when it receives a submission). Those events go back onto the same queue and are processed after the event currently being handled — which also guarantees that a follow-up fact is never seen before the fact that caused it.</p>
+<p>Handlers may themselves append events (the Conference context does so when it receives a submission). Those go through the outbox like any other and are delivered after the entries already waiting, so a follow-up fact is not normally seen before the fact that caused it.</p>
 </div>
 <div class="paragraph">
-<p>The limitations of this bus are listed in <a href="#concept-limitations">Consequences and Known Limitations</a>.</p>
+<p>Events that belong to no aggregate stream can be queued with <code>IEventOutbox.Enqueue</code>. The only case is the <code>TalkSubmissionRejectedEvent</code> for a conference that does not exist (see <a href="#runtime-submit-talk">Submitting a Talk to a Conference</a>).</p>
+</div>
+<div class="paragraph">
+<p>Delivered entries are kept for seven days (TTL index) for diagnosis.</p>
+</div>
+<div class="paragraph">
+<p>The remaining limitations are listed in <a href="#concept-limitations">Consequences and Known Limitations</a>.</p>
 </div>
 </div>
 </div>
@@ -1866,13 +1874,13 @@ talk.ClearUncommittedEvents();</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p><strong>The event bus is not durable.</strong> Events live in an in-memory queue of a single process. If the process stops after an event has been committed but before its handlers have run, the event is safe in the event store but its projections never see it. There is no outbox, no redelivery and no second instance that could take over. Replacing the bus by a message broker is the natural next step.</p>
+<p><strong>Delivery is single-process and has no dead-letter state.</strong> The outbox makes delivery durable, but one <code>OutboxDispatcher</code> invokes the handlers in one process; a second instance would deliver the same entries twice and lose the ordering. An event whose handler keeps failing is retried indefinitely and holds back its aggregate (visible in the logs and in <code>event_outbox</code>). A lease on the entries or a message broker fed by the dispatcher, plus a dead-letter state, are the next steps.</p>
 </li>
 <li>
-<p><strong>Projections cannot be rebuilt yet.</strong> Read models are only ever updated live from the bus. Although all events are retained, there is currently no replay mechanism to rebuild a read model or to back-fill a new one from history.</p>
+<p><strong>Projections cannot be rebuilt yet.</strong> Read models are only ever updated live from the bus. Although all events are retained, there is currently no replay mechanism to rebuild a read model or to back-fill a new one from history. Consequently, a projection added later only reflects events stored after its deployment: rooms added to a conference before the Conference BC projected <code>RoomAddedEvent</code> are missing from the room list.</p>
 </li>
 <li>
-<p><strong>Handler failures are swallowed.</strong> A handler exception is logged and the event is not retried. Handlers are not idempotent beyond the bus' duplicate check on the event id.</p>
+<p><strong>Handlers must be idempotent.</strong> Because delivery is at least once, every handler tolerates repeats: creating handlers insert only if the document is absent, updating handlers write through a version check, status changes only move forward. A handler that misses data from another aggregate&#8217;s events fails (and is retried) instead of dropping the event.</p>
 </li>
 <li>
 <p><strong>No event schema versioning.</strong> Stored events are deserialised straight into the current record types. Adding an optional property is safe; renaming or removing one, or renaming an event class, breaks old streams unless an upcasting step is introduced (see <a href="#adr-2">ADR-2: Event Sourcing and CQRS</a>).</p>
@@ -1901,6 +1909,12 @@ talk.ClearUncommittedEvents();</code></pre>
 </li>
 </ul>
 </div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="concept-error-handling">8.2. Error Handling</h3>
+<div class="paragraph">
+<p>Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a <code>Result</code> / <code>Result&lt;T&gt;</code> from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 <code>NotFound</code>, 403 <code>Forbidden</code>, both as <code>ProblemDetails</code>). Violated business invariants raise a <code>DomainException</code> (409); the Conference aggregate raises a <code>NotPartOfConferenceException</code> (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <a href="#adr-6">ADR-6: Result Pattern for Expected Failures</a>.</p>
 </div>
 </div>
 </div>
@@ -2037,6 +2051,9 @@ talk.ClearUncommittedEvents();</code></pre>
 </li>
 <li>
 <p><strong>Negative / trade-offs:</strong> Higher initial complexity compared to a classic CRUD approach; eventual consistency between the write and read sides must be consciously accounted for; event schema evolution requires care (upcasting).</p>
+</li>
+<li>
+<p><strong>Delivery:</strong> events reach the projections and other bounded contexts through a <strong>transactional outbox</strong> — an outbox entry is written in the same transaction as the event and delivered at least once by a dispatcher, also after a crash (see <a href="#concept-es-cqrs">Event Sourcing and CQRS</a>). MongoDB Change Streams with a stored resume token were considered instead; they need no extra collection but tie delivery to the oplog and offer no per-event retry bookkeeping. The price of the outbox is that handlers must be idempotent.</p>
 </li>
 </ul>
 </div></div></td>
@@ -2294,6 +2311,94 @@ talk.ClearUncommittedEvents();</code></pre>
 </tbody>
 </table>
 </div>
+<div class="sect3">
+<h4 id="adr-6">9.1.6. ADR-6: Result Pattern for Expected Failures</h4>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Attribute</th>
+<th class="tableblock halign-left valign-top">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Status</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Accepted</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Context</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Lookups such as "load this aggregate by id" and checks such as "is the caller the organizer of this conference?" have outcomes that are expected and routine, yet they were signalled with exceptions (<code>NotFoundException</code>, <code>UnauthorizedAccessException</code>) that surfaced as 404 and 403 only through global exception handlers. The control flow was invisible in the method signatures: a caller could not tell from <code>GetById</code> that it might not return an aggregate, and a handler could forget the case without the compiler noticing.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Decision</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>Expected failures are values, not exceptions. Each bounded context&#8217;s Domain project has its own copy of a small <code>Result</code> / <code>Result&lt;T&gt;</code> type with an <code>Error</code> (kind <code>NotFound</code> or <code>Forbidden</code>, plus a message).</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Repositories</strong> (<code>IConferenceRepository</code>, <code>ISpeakerRepository</code>, <code>ITalkRepository</code>) return <code>Result&lt;T&gt;</code>; an unknown aggregate id is <code>Error.NotFound</code>.</p>
+</li>
+<li>
+<p><strong>Application handlers and services</strong> — commands and queries alike, including read-model queries — return <code>Result</code> / <code>Result&lt;T&gt;</code> and propagate failures from repositories. A missing read-model row, or one the caller must not see, is <code>Error.NotFound</code>; ownership violations are <code>Error.Forbidden</code>.</p>
+</li>
+<li>
+<p><strong>Controllers</strong> translate the result into an HTTP response with <code>ResultExtensions.Match</code> (<code>NotFound</code> becomes 404, <code>Forbidden</code> becomes 403, both as <code>ProblemDetails</code>).</p>
+</li>
+<li>
+<p><strong>Violated business invariants</strong> inside aggregates remain exceptions (<code>DomainException</code>, mapped to 409), as do technical failures such as concurrency conflicts, an unreadable event stream or a malformed token claim (<code>UnauthorizedAccessException</code> from the authentication infrastructure, mapped to 403). They signal "this must not happen" rather than an outcome the caller is expected to handle. The Conference aggregate additionally throws <code>NotPartOfConferenceException</code> when a room, talk or talk type is addressed that does not belong to it. That is a violated contract of the caller, not an outcome to handle, so it stays an exception (mapped to 404 because the URL addresses a sub-resource that does not exist).</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>Rule of thumb: Result or exception?</strong> "Expected" does not mean "frequent"; it means "part of the contract of the operation". An outcome is a <code>Result</code> if a correct client can trigger it through its input or its identity in normal operation: the id refers to something that no longer exists or is hidden from the caller, or the caller is signed in but is not the owner. The HTTP contract declares these outcomes (404, 403) and the client has to handle them. An outcome is an exception if the caller broke the contract of the code it called, or if the system itself is in a state that should not occur: an aggregate is asked about a room it does not have, an invariant is violated, the event stream cannot be read.</p>
+</div>
+<div class="paragraph">
+<p>Like the other technical building blocks, <code>Result</code> is duplicated per bounded context instead of shared (see "Technical building blocks are duplicated on purpose"). Because the application layer exposes these types, the architecture test allows controllers to depend on the Domain projects; in practice they only use <code>Result</code> and <code>Error</code>.</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rationale</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
+<ul>
+<li>
+<p><strong>Ownership is an outcome, not a fault</strong> — any signed-in organizer can call an endpoint with any conference id; "you are not the owner" follows deterministically from input and identity and is part of the HTTP contract (403). It is therefore a <code>Result</code> even though a well-behaved UI rarely produces it.</p>
+</li>
+<li>
+<p><strong>Visible in the signature</strong> — <code>Task&lt;Result&lt;Conference&gt;&gt;</code> tells every caller that the aggregate may not exist, and the handler has to decide what to do with that.</p>
+</li>
+<li>
+<p><strong>Cheaper and more honest</strong> — a missing aggregate or a rejected caller is an everyday outcome, not an exceptional one; exceptions are reserved for things that indicate a bug or an infrastructure fault.</p>
+</li>
+<li>
+<p><strong>One place for the HTTP mapping</strong> — the translation to status codes lives in a single extension instead of being spread across global exception handlers.</p>
+</li>
+<li>
+<p><strong>Why not <code>null</code>?</strong> A bare <code>null</code> says "absent" but not why, and it forces every handler to invent its own error message. <code>Result</code> carries the error from where it is detected, including the id that was looked up.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consequences</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
+<ul>
+<li>
+<p><strong>Positive:</strong> Failure paths are explicit and checked by the compiler. The HTTP behaviour of the API did not change.</p>
+</li>
+<li>
+<p><strong>Negative / trade-offs:</strong> Handlers carry a small amount of boilerplate (<code>if (result.IsFailure) return result.Error;</code>). <code>Result</code> exists three times, once per bounded context, each with its own unit tests (100% mutation score). A 404 can come from two mechanisms: an <code>Error.NotFound</code> result or, for sub-resources of a conference, a <code>NotPartOfConferenceException</code>.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_open_decisions">9.2. Open Decisions</h3>
@@ -2530,7 +2635,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Event Bus</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The in-process queue (<code>InMemoryEventBus</code>) that delivers committed events to subscribed handlers, one at a time and in publication order.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The in-process registry of subscribers (<code>InMemoryEventBus</code>) that invokes the handlers for an event type. Events reach it through the outbox. See <a href="#concept-es-cqrs">Event Sourcing and CQRS</a>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Event Sourcing</p></td>
@@ -2551,6 +2656,10 @@ talk.ClearUncommittedEvents();</code></pre>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Optimistic Concurrency</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Concurrent writers are not blocked; instead each append states the version it expects, and a mismatch is rejected with <code>409 Conflict</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Outbox (Transactional Outbox)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The <code>event_outbox</code> collection. Each event gets an entry in the same transaction that stores it; a dispatcher delivers the entries to the subscribers at least once and marks them as delivered, so no committed event is lost to a crash. See <a href="#concept-es-cqrs">Event Sourcing and CQRS</a>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Projection / Read Model</p></td>
@@ -2575,7 +2684,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-05-11 19:24:22 UTC
+Last updated 2026-12-12 15:30:43 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>
