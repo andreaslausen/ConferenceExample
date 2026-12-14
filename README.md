@@ -58,6 +58,22 @@ npm run build                      # Type-check and build
 npm run generate-api               # Regenerate API types from openapi.json (build backend first)
 ```
 
+## Deployment constraint: run exactly one backend instance
+
+The backend **must run as a single instance**. Do not scale it horizontally (several pods,
+containers or processes behind a load balancer). Events are published through a transactional
+outbox (`event_outbox` collection), and the `OutboxDispatcher` that delivers them to the
+subscribers (read models, other bounded contexts) assumes it is the only one:
+
+- With two or more instances, every instance would pick up the same outbox entries, so handlers
+  run several times and the delivery order per aggregate is no longer guaranteed.
+- The `InMemoryEventBus` only reaches handlers in the process that runs the dispatcher.
+
+Running more than one instance is only possible after adding a lease on the outbox entries or a
+message broker (RabbitMQ/Kafka) fed by the dispatcher. Details:
+[Consequences and Known Limitations](https://andreaslausen.github.io/ConferenceExample/#concept-limitations)
+in the architecture documentation and [.agents/infrastructure.md](.agents/infrastructure.md).
+
 ## Architecture Documentation
 
 The arc42 documentation (AsciiDoc, in [src/documentation/](src/documentation/)) is published at

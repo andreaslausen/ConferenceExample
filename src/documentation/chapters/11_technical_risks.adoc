@@ -3,5 +3,7 @@
 [cols="1,2,1",options="header"]
 |===
 | Risk / Technical Debt | Description | Mitigation
-| | |
+| Backend cannot be scaled out
+| The `OutboxDispatcher` and the `InMemoryEventBus` assume a single backend instance. Several instances would deliver outbox entries twice and lose the ordering per aggregate.
+| Deploy exactly one instance. For more, add a lease on the outbox entries or a message broker (see <<concept-limitations>>).
 |===

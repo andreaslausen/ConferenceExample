@@ -7,3 +7,7 @@
 @startuml
 @enduml
 ....
+
+== Deployment Constraint: Single Backend Instance
+
+The backend must be deployed as *exactly one instance*; it cannot be scaled horizontally. Events are delivered to the read models and to other bounded contexts by the `OutboxDispatcher` (see <<concept-es-cqrs>>), which is a single in-process background service on top of the `InMemoryEventBus`. A second instance would deliver the same outbox entries again and break the ordering per aggregate. See <<concept-limitations>> for the consequences and the possible ways out (a lease on the outbox entries or a message broker).
