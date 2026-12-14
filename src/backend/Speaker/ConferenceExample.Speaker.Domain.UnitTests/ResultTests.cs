@@ -1,4 +1,3 @@
-
 namespace ConferenceExample.Speaker.Domain.UnitTests;
 
 public class ResultTests

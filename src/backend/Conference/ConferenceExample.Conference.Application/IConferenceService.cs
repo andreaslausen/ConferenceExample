@@ -9,8 +9,8 @@ using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
 using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
-using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
 using ConferenceExample.Conference.Application.GetConferenceTalks;
+using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
 using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RejectTalk;
 using ConferenceExample.Conference.Application.RemoveRoom;
@@ -48,7 +48,9 @@ public interface IConferenceService
     Task<Result> AssignTalkToRoom(Guid conferenceId, Guid talkId, AssignTalkToRoomDto dto);
     Task<Result<TalkTypeDefinedDto>> DefineTalkType(Guid conferenceId, DefineTalkTypeDto dto);
     Task<Result> RemoveTalkType(Guid conferenceId, Guid talkTypeId);
-    Task<Result<IReadOnlyList<GetConferenceTalkTypesDto>>> GetConferenceTalkTypes(Guid conferenceId);
+    Task<Result<IReadOnlyList<GetConferenceTalkTypesDto>>> GetConferenceTalkTypes(
+        Guid conferenceId
+    );
     Task<Result<IReadOnlyList<GetConferenceProgramDto>>> GetConferenceProgram(Guid conferenceId);
     Task<Result<RoomAddedDto>> AddRoom(Guid conferenceId, AddRoomDto dto);
     Task<Result> RemoveRoom(Guid conferenceId, Guid roomId);

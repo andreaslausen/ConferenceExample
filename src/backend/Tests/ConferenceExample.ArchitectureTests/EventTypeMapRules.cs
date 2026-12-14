@@ -35,10 +35,11 @@ public class EventTypeMapRules : ArchitectureTest
             .ToList();
         Assert.NotEmpty(eventTypes);
 
-        var eventTypeMap = (IReadOnlyDictionary<string, Type>)
-            repositoryType
-                .GetField("EventTypeMap", BindingFlags.NonPublic | BindingFlags.Static)!
-                .GetValue(null)!;
+        var eventTypeMap =
+            (IReadOnlyDictionary<string, Type>)
+                repositoryType
+                    .GetField("EventTypeMap", BindingFlags.NonPublic | BindingFlags.Static)!
+                    .GetValue(null)!;
 
         var missing = eventTypes
             .Where(t => !eventTypeMap.TryGetValue(t.Name, out var registered) || registered != t)

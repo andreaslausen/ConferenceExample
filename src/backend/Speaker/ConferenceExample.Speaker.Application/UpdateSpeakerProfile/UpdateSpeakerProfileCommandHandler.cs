@@ -1,7 +1,7 @@
-using ConferenceExample.Speaker.Domain.SpeakerManagement;
-using ConferenceExample.Speaker.Domain.ValueObjects.Ids;
-using ConferenceExample.Speaker.Domain.ValueObjects;
 using ConferenceExample.Speaker.Domain;
+using ConferenceExample.Speaker.Domain.SpeakerManagement;
+using ConferenceExample.Speaker.Domain.ValueObjects;
+using ConferenceExample.Speaker.Domain.ValueObjects.Ids;
 
 namespace ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
 

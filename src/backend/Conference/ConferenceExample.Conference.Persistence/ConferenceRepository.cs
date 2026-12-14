@@ -1,8 +1,8 @@
 using System.Text.Json;
-using ConferenceExample.Conference.Domain.ConferenceManagement.Events;
-using ConferenceExample.Conference.Domain.ConferenceManagement;
-using ConferenceExample.Conference.Domain.TalkManagement.Events;
 using ConferenceExample.Conference.Domain;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
+using ConferenceExample.Conference.Domain.ConferenceManagement.Events;
+using ConferenceExample.Conference.Domain.TalkManagement.Events;
 using ConferenceExample.EventStore;
 using ConferenceAggregate = ConferenceExample.Conference.Domain.ConferenceManagement.Conference;
 using GuidV7 = ConferenceExample.Conference.Domain.ValueObjects.Ids.GuidV7;

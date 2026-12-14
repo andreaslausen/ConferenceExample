@@ -1,5 +1,6 @@
 using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
+using ConferenceExample.Conference.Application;
 using ConferenceExample.Conference.Application.AddRoom;
 using ConferenceExample.Conference.Application.AssignTalkToRoom;
 using ConferenceExample.Conference.Application.ChangeConferenceStatus;
@@ -10,13 +11,12 @@ using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
 using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
-using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
 using ConferenceExample.Conference.Application.GetConferenceTalks;
+using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
 using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
-using ConferenceExample.Conference.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -206,7 +206,9 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         [FromBody] AssignTalkToRoomDto dto
     )
     {
-        return (await conferenceService.AssignTalkToRoom(conferenceId, talkId, dto)).Match(NoContent);
+        return (await conferenceService.AssignTalkToRoom(conferenceId, talkId, dto)).Match(
+            NoContent
+        );
     }
 
     [HttpGet("{id:guid}/talk-types", Name = "GetConferenceTalkTypes")]
@@ -217,7 +219,9 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         ActionResult<IReadOnlyList<GetConferenceTalkTypesDto>>
     > GetConferenceTalkTypes(Guid id)
     {
-        return (await conferenceService.GetConferenceTalkTypes(id)).Match(talkTypes => Ok(talkTypes));
+        return (await conferenceService.GetConferenceTalkTypes(id)).Match(talkTypes =>
+            Ok(talkTypes)
+        );
     }
 
     [HttpPost("{id:guid}/talk-types", Name = "DefineTalkType")]

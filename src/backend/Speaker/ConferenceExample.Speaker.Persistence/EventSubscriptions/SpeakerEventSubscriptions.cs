@@ -34,14 +34,11 @@ public static class SpeakerEventSubscriptions
         Func<SpeakerEventHandler, StoredEvent, Task> dispatch
     )
     {
-        eventBus.Subscribe(
-            eventType,
-            async storedEvent =>
-            {
-                using var scope = scopeFactory.CreateScope();
-                var handler = scope.ServiceProvider.GetRequiredService<SpeakerEventHandler>();
-                await dispatch(handler, storedEvent);
-            }
-        );
+        eventBus.Subscribe(eventType, async storedEvent =>
+        {
+            using var scope = scopeFactory.CreateScope();
+            var handler = scope.ServiceProvider.GetRequiredService<SpeakerEventHandler>();
+            await dispatch(handler, storedEvent);
+        });
     }
 }

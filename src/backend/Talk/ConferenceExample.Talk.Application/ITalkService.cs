@@ -12,7 +12,10 @@ namespace ConferenceExample.Talk.Application;
 public interface ITalkService
 {
     Task<Result<Guid>> CreateTalk(CreateTalkDto createTalkDto);
-    Task<Result<(IReadOnlyList<GetMyTalksDto> Items, int TotalCount)>> GetMyTalks(int page, int pageSize);
+    Task<Result<(IReadOnlyList<GetMyTalksDto> Items, int TotalCount)>> GetMyTalks(
+        int page,
+        int pageSize
+    );
     Task<Result<GetTalkByIdDto>> GetTalkById(Guid talkId);
     Task<Result> EditTalk(Guid talkId, EditTalkDto editTalkDto);
     Task<Result> DeleteTalk(Guid talkId);

@@ -16,8 +16,7 @@ public static class ServiceCollectionExtensions
         IConfiguration configuration
     )
     {
-        var jwtSettings =
-            configuration.GetSection("Jwt").Get<JwtSettings>()
+        var jwtSettings = configuration.GetSection("Jwt").Get<JwtSettings>()
             ?? throw new InvalidOperationException("JWT settings not found in configuration");
 
         services.AddSingleton(jwtSettings);
