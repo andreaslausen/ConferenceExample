@@ -1,6 +1,6 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
-using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Application.DeleteTalk;
 
@@ -27,11 +27,10 @@ public class DeleteTalkCommandHandler(
 
         var currentSpeakerId = currentSpeakerIdResult.Value;
 
-        if (talk.SpeakerId != currentSpeakerId)
+        var ownershipError = TalkOwnership.CheckOwner(talk, currentSpeakerId, "delete");
+        if (ownershipError is not null)
         {
-            return Error.Forbidden(
-                $"Speaker {currentSpeakerId.Value} is not authorized to delete talk {talk.Id.Value}."
-            );
+            return ownershipError;
         }
 
         talk.Delete();

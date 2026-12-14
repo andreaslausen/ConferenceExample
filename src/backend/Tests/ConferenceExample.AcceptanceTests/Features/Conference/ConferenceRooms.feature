@@ -18,10 +18,18 @@ Feature: Conference Rooms
     Then the room is removed with status 204
     And the conference has no rooms
 
-  Scenario: Only the organizer of a conference can view its rooms
+  Scenario: Another organizer cannot tell that a conference's rooms exist
     Given an organizer is registered
     And a conference exists
     And the organizer has added the room "Main Hall" to the conference
     And another organizer is registered
     When the other organizer requests "/rooms" of the conference
-    Then the conference request fails with status 403
+    Then the conference request fails with status 404
+
+  Scenario: Another organizer cannot change a conference's rooms
+    Given an organizer is registered
+    And a conference exists
+    And another organizer is registered
+    When the other organizer tries to add the room "Main Hall" to the conference
+    Then the conference request fails with status 404
+    And the conference has no rooms

@@ -55,7 +55,7 @@ The owner (and only the owner) manages a talk's co-speakers via `Talk.AddCoSpeak
 owner, no duplicates, at most `Talk.MaxCoSpeakers` (3), talk not deleted. That the added speaker
 has a profile is checked by the command handler via `ISpeakerReplica.Exists` — the aggregate
 cannot see other contexts. Co-speakers see the talk in "my talks" and via `GET /api/talks/{id}`
-(read-only); edit, delete, submit and co-speaker management stay owner-only (403 otherwise).
+(read-only); edit, delete, submit and co-speaker management stay owner-only (403 for a co-speaker, 404 for any other speaker).
 Submission history (`GET /api/talks/{id}/submissions`) is also still owner-only.
 
 To find a co-speaker without knowing their id, speakers use the **speaker search**
@@ -136,7 +136,9 @@ Expected failures are values, not exceptions (see ADR-6 in
 - **Application handlers and services** return `Result` (commands without a value) or
   `Result<T>` (commands/queries with a value). Propagate a failed repository result
   (`if (result.IsFailure) return result.Error;`) and report ownership violations as
-  `Error.Forbidden(...)` — don't throw `UnauthorizedAccessException`.
+  `Error.NotFound(...)` — non-disclosure: a caller without access gets 404, not 403 (ADR-7;
+  `Error.Forbidden` only for co-speakers, see `TalkOwnership`). Don't throw
+  `UnauthorizedAccessException`.
 - **Controllers** turn the result into a response with `ResultExtensions.Match`
   (`NotFound` → 404, `Forbidden` → 403, as `ProblemDetails`). Adding a new `ErrorType`
   means extending that mapping.

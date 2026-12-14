@@ -51,14 +51,25 @@ Feature: Talk Management
     And the speaker has a talk titled "Introduction to DDD"
     Then the other speaker cannot view the talk
 
-  Scenario: Another speaker cannot delete someone else's talk
-    Given a speaker is registered
+  Scenario: Another speaker cannot tell that someone else's talk exists
+    Given an organizer is registered
+    And a conference exists
+    And a speaker is registered
     And the speaker has a profile
     And another speaker is registered
     And the other speaker has a profile
+    And 1 further speaker with a profile is registered
     And the speaker has a talk titled "Introduction to DDD"
+    When the other speaker tries to rename the talk to "Something Else Entirely"
+    Then the talk request is rejected with status 404
     When the other speaker tries to delete the talk
-    Then the talk request is rejected with status 403
+    Then the talk request is rejected with status 404
+    When the other speaker tries to submit the talk to the conference
+    Then the talk request is rejected with status 404
+    When the other speaker tries to add further speaker 1 as co-speaker
+    Then the talk request is rejected with status 404
+    When the other speaker tries to remove themselves as co-speaker
+    Then the talk request is rejected with status 404
 
   Scenario: Concurrent edits of the same talk never write the same version twice
     Given a speaker is registered

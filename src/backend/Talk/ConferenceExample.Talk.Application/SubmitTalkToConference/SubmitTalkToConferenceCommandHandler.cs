@@ -1,7 +1,7 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
-using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Application.SubmitTalkToConference;
 
@@ -33,11 +33,10 @@ public class SubmitTalkToConferenceCommandHandler(
 
         var currentSpeakerId = currentSpeakerIdResult.Value;
 
-        if (talk.SpeakerId != currentSpeakerId)
+        var ownershipError = TalkOwnership.CheckOwner(talk, currentSpeakerId, "submit");
+        if (ownershipError is not null)
         {
-            return Error.Forbidden(
-                $"Speaker {currentSpeakerId.Value} is not authorized to submit talk {talk.Id.Value}."
-            );
+            return ownershipError;
         }
 
         talk.SubmitToConference(
