@@ -18,10 +18,15 @@ public class GetTalkByIdQueryHandler(
 {
     public async Task<Result<GetTalkByIdDto>> Handle(GetTalkByIdQuery query)
     {
-        var talk = await talkReadModelRepository.GetById(new TalkId(new GuidV7(query.TalkId)));
+        var talkResult = await talkReadModelRepository.GetById(
+            new TalkId(new GuidV7(query.TalkId))
+        );
+        if (talkResult.IsFailure)
+        {
+            return talkResult.Error;
+        }
 
-        if (talk is null)
-            return Error.NotFound($"Talk with id {query.TalkId} not found.");
+        var talk = talkResult.Value;
 
         var currentSpeakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
         if (currentSpeakerIdResult.IsFailure)

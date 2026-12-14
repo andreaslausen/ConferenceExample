@@ -123,7 +123,7 @@ public class ConferenceTests
             )
         );
         var room = conference.Rooms.First(r => r.Id == roomId);
-        conference.AssignTalkToRoom(talkId, room);
+        conference.AssignTalkToRoom(talkId, room.Id);
 
         // Act - the first ChangeStatus call is a same-status no-op, since the conference is
         // already CallForSpeakers from the Arrange step above.
@@ -241,7 +241,7 @@ public class ConferenceTests
             )
         );
         var room = conference.Rooms.First(r => r.Id == roomId);
-        conference.AssignTalkToRoom(talkId, room);
+        conference.AssignTalkToRoom(talkId, room.Id);
         conference.ChangeStatus(ConferenceStatus.ProgramPublished);
 
         // Act & Assert - Cannot rollback from ProgramPublished
@@ -561,9 +561,10 @@ public class ConferenceTests
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
         var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Room A"));
+        conference.AddRoom(room.Id, room.Name);
 
         // Act
-        conference.AssignTalkToRoom(talkId, room);
+        conference.AssignTalkToRoom(talkId, room.Id);
 
         // Assert
         Assert.NotNull(conference.Talks[0].Room);
@@ -647,16 +648,39 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        conference.ClearUncommittedEvents();
         var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Room A"));
+        conference.AddRoom(room.Id, room.Name);
+        conference.ClearUncommittedEvents();
 
         // Act
-        conference.AssignTalkToRoom(talkId, room);
+        conference.AssignTalkToRoom(talkId, room.Id);
 
         // Assert
         var events = conference.GetUncommittedEvents();
         var single = Assert.Single(events);
         Assert.IsType<TalkAssignedToRoomEvent>(single);
+    }
+
+    [Fact]
+    public void AssignTalkToRoom_UnknownRoom_ThrowsNotPartOfConferenceException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        var talkId = new TalkId(GuidV7.NewGuid());
+        conference.SubmitTalk(talkId, talkTypeId);
+        conference.AcceptTalk(talkId);
+        conference.ClearUncommittedEvents();
+        var unknownRoomId = new RoomId(GuidV7.NewGuid());
+
+        // Act & Assert
+        var exception = Assert.Throws<NotPartOfConferenceException>(() =>
+            conference.AssignTalkToRoom(talkId, unknownRoomId)
+        );
+        Assert.Contains("does not exist", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
     }
 
     [Fact]
@@ -851,7 +875,7 @@ public class ConferenceTests
             )
         );
         var room = conference.Rooms.First(r => r.Id == roomId);
-        conference.AssignTalkToRoom(talkId, room);
+        conference.AssignTalkToRoom(talkId, room.Id);
 
         conference.ChangeStatus(ConferenceStatus.ProgramPublished);
 
@@ -914,7 +938,7 @@ public class ConferenceTests
             )
         );
         var room = conference.Rooms.First(r => r.Id == roomId);
-        conference.AssignTalkToRoom(talkId, room);
+        conference.AssignTalkToRoom(talkId, room.Id);
 
         conference.ChangeStatus(ConferenceStatus.ProgramPublished);
 
@@ -996,7 +1020,7 @@ public class ConferenceTests
             )
         );
         var room = conference.Rooms.First(r => r.Id == roomId);
-        conference.AssignTalkToRoom(talkId, room);
+        conference.AssignTalkToRoom(talkId, room.Id);
 
         conference.ChangeStatus(ConferenceStatus.ProgramPublished);
 
@@ -1101,7 +1125,7 @@ public class ConferenceTests
             )
         );
         var room = conference.Rooms.First(r => r.Id == roomId);
-        conference.AssignTalkToRoom(talkId, room);
+        conference.AssignTalkToRoom(talkId, room.Id);
         conference.ChangeStatus(ConferenceStatus.ProgramPublished);
 
         // Act - changing to the same status is always a no-op, even from ProgramPublished
@@ -1199,7 +1223,9 @@ public class ConferenceTests
         var roomId = new RoomId(GuidV7.NewGuid());
 
         // Act & Assert
-        var exception = Assert.Throws<NotPartOfConferenceException>(() => conference.RemoveRoom(roomId));
+        var exception = Assert.Throws<NotPartOfConferenceException>(() =>
+            conference.RemoveRoom(roomId)
+        );
         Assert.Contains("does not exist", exception.Message);
     }
 

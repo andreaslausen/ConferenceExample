@@ -92,7 +92,7 @@ public class TalkTests
         conference.AddRoom(roomId, new Text("Main Hall"));
 
         // Act
-        conference.AssignTalkToRoom(talkId, new Room(roomId, new Text("Main Hall")));
+        conference.AssignTalkToRoom(talkId, roomId);
 
         // Assert
         var room = Assert.Single(conference.Talks).Room;

@@ -258,8 +258,13 @@ public class Conference : AggregateRoot
         );
     }
 
-    public void AssignTalkToRoom(TalkId talkId, Room room)
+    public void AssignTalkToRoom(TalkId talkId, RoomId roomId)
     {
+        var room = _rooms.FirstOrDefault(r => r.Id == roomId)
+            ?? throw new NotPartOfConferenceException(
+                $"Room with id '{roomId.Value}' does not exist for this conference."
+            );
+
         RaiseEvent(
             new TalkAssignedToRoomEvent(
                 Id.Value,
@@ -420,7 +425,9 @@ public class Conference : AggregateRoot
 
     private Talk FindTalk(Guid talkId) =>
         _talks.FirstOrDefault(s => s.Id.Value == (GuidV7)talkId)
-        ?? throw new NotPartOfConferenceException($"Talk '{talkId}' is not part of this conference.");
+        ?? throw new NotPartOfConferenceException(
+            $"Talk '{talkId}' is not part of this conference."
+        );
 
     private TalkType FindTalkType(Guid talkTypeId) =>
         _talkTypes.First(tt => tt.Id.Value == (GuidV7)talkTypeId);

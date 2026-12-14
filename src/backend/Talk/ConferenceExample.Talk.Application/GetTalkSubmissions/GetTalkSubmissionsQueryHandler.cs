@@ -17,14 +17,19 @@ public class GetTalkSubmissionsQueryHandler(
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IGetTalkSubmissionsQueryHandler
 {
-    public async Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> Handle(GetTalkSubmissionsQuery query)
+    public async Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> Handle(
+        GetTalkSubmissionsQuery query
+    )
     {
         var talkId = new TalkId(new GuidV7(query.TalkId));
 
-        var talk = await talkReadModelRepository.GetById(talkId);
+        var talkResult = await talkReadModelRepository.GetById(talkId);
+        if (talkResult.IsFailure)
+        {
+            return talkResult.Error;
+        }
 
-        if (talk is null)
-            return Error.NotFound($"Talk with id {query.TalkId} not found.");
+        var talk = talkResult.Value;
 
         var currentSpeakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
         if (currentSpeakerIdResult.IsFailure)
