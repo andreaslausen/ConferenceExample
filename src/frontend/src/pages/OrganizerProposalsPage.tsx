@@ -1,17 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import {
-  acceptTalk,
-  getConferenceTalks,
-  type GetConferenceTalksDto,
-  rejectTalk,
-} from "../shared/api";
+import apiClient from "../shared/api/client";
+import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { Sheet } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/Toast";
 
-type Talk = GetConferenceTalksDto;
+type Talk = components["schemas"]["GetConferenceTalksDto"];
 
 const PAGE_SIZE = 15;
 
@@ -58,7 +54,10 @@ export default function OrganizerProposalsPage() {
   const load = useCallback(() => {
     if (!id) return;
     setLoading(true);
-    getConferenceTalks({ path: { id }, query: { page, pageSize: PAGE_SIZE } })
+    apiClient
+      .GET("/api/Conferences/{id}/talks", {
+        params: { query: { page, pageSize: PAGE_SIZE }, path: { id } },
+      })
       .then(({ data }) => {
         setTalks(data?.items ?? []);
         setTotalCount(Number(data?.totalCount ?? 0));
@@ -78,7 +77,10 @@ export default function OrganizerProposalsPage() {
   async function accept(talk: Talk) {
     if (!id) return;
     setActionLoading(talk.id);
-    const { error } = await acceptTalk({ path: { conferenceId: id, talkId: talk.id } });
+    const { error } = await apiClient.PUT(
+      "/api/Conferences/{conferenceId}/talks/{talkId}/accept",
+      { params: { path: { conferenceId: id, talkId: talk.id } } },
+    );
     setActionLoading(null);
     if (error) {
       toast({ title: "Annehmen fehlgeschlagen.", variant: "destructive" });
@@ -96,7 +98,10 @@ export default function OrganizerProposalsPage() {
   async function reject(talk: Talk) {
     if (!id) return;
     setActionLoading(talk.id);
-    const { error } = await rejectTalk({ path: { conferenceId: id, talkId: talk.id } });
+    const { error } = await apiClient.PUT(
+      "/api/Conferences/{conferenceId}/talks/{talkId}/reject",
+      { params: { path: { conferenceId: id, talkId: talk.id } } },
+    );
     setActionLoading(null);
     if (error) {
       toast({ title: "Ablehnen fehlgeschlagen.", variant: "destructive" });

@@ -1,18 +1,13 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  getAllConferences,
-  type GetAllConferencesDto,
-  getConferenceTalkTypes,
-  type GetConferenceTalkTypesDto,
-  submitTalkToConference,
-} from "../shared/api";
+import apiClient from "../shared/api/client";
+import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
-type Conference = GetAllConferencesDto;
-type TalkType = GetConferenceTalkTypesDto;
+type Conference = components["schemas"]["GetAllConferencesDto"];
+type TalkType = components["schemas"]["GetConferenceTalkTypesDto"];
 
 /**
  * Submits an existing talk to a conference. The talk type belongs to the conference, so it can
@@ -33,7 +28,8 @@ export default function SubmitTalkPage() {
   const [talkTypeId, setTalkTypeId] = useState("");
 
   useEffect(() => {
-    getAllConferences({ query: { page: 1, pageSize: 100 } })
+    apiClient
+      .GET("/api/Conferences", { params: { query: { page: 1, pageSize: 100 } } })
       .then(({ data }) => {
         setConferences(data?.items ?? []);
         setLoadingConferences(false);
@@ -48,7 +44,10 @@ export default function SubmitTalkPage() {
     }
     setLoadingTalkTypes(true);
     setTalkTypeId("");
-    getConferenceTalkTypes({ path: { id: conferenceId } })
+    apiClient
+      .GET("/api/Conferences/{id}/talk-types", {
+        params: { path: { id: conferenceId } },
+      })
       .then(({ data }) => {
         setTalkTypes(data ?? []);
         setLoadingTalkTypes(false);
@@ -63,8 +62,8 @@ export default function SubmitTalkPage() {
     }
     setSubmitting(true);
 
-    const { error } = await submitTalkToConference({
-      path: { id },
+    const { error } = await apiClient.POST("/api/Talks/{id}/submissions", {
+      params: { path: { id } },
       body: { conferenceId, talkTypeId },
     });
 

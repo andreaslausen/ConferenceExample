@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { createConference } from "../shared/api";
+import apiClient from "../shared/api/client";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
@@ -25,7 +25,7 @@ export default function OrganizerNewConferencePage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitting(true);
-    const { data, error } = await createConference({
+    const { data, error } = await apiClient.POST("/api/Conferences", {
       body: {
         name,
         start: start ? new Date(start).toISOString() : undefined,

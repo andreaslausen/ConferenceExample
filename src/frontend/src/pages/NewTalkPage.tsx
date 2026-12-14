@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { createTalk } from "../shared/api";
+import apiClient from "../shared/api/client";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
@@ -26,7 +26,7 @@ export default function NewTalkPage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const { error } = await createTalk({
+    const { error } = await apiClient.POST("/api/Talks", {
       body: { title, abstract, tags },
     });
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { editTalk, getTalkById } from "../shared/api";
+import apiClient from "../shared/api/client";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
@@ -20,7 +20,7 @@ export default function EditTalkPage() {
 
   useEffect(() => {
     if (!id) return;
-    getTalkById({ path: { id } }).then(({ data }) => {
+    apiClient.GET("/api/Talks/{id}", { params: { path: { id } } }).then(({ data }) => {
       if (!data) {
         setNotFound(true);
       } else {
@@ -42,8 +42,8 @@ export default function EditTalkPage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const { error } = await editTalk({
-      path: { id },
+    const { error } = await apiClient.PUT("/api/Talks/{id}", {
+      params: { path: { id } },
       body: { title, abstract, tags },
     });
 

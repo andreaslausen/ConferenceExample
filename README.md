@@ -16,7 +16,7 @@ React/TypeScript frontend.
 
 - [.NET SDK](https://dotnet.microsoft.com/download)
 - [Docker](https://www.docker.com/)
-- [Node.js](https://nodejs.org/) v22.18+ (e.g. via [nvm](https://github.com/nvm-sh/nvm))
+- [Node.js](https://nodejs.org/) (e.g. via [nvm](https://github.com/nvm-sh/nvm))
 
 ### Setup (once after cloning)
 
@@ -55,7 +55,7 @@ dotnet csharpier .                 # Format backend code
 cd src/frontend
 npm run lint                       # Lint
 npm run build                      # Type-check and build
-npm run generate-api               # Regenerate the API client from openapi.json (build backend first)
+npm run generate-api               # Regenerate API types from openapi.json (build backend first)
 ```
 
 ## Deployment constraint: run exactly one backend instance
