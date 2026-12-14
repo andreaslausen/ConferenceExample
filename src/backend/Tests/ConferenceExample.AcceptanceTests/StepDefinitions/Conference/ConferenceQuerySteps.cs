@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ConferenceExample.AcceptanceTests.Infrastructure;
+using ConferenceExample.API.Controllers;
 using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
@@ -310,11 +311,11 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         var response = await httpClient.GetAsync($"/api/conferences/{state.ConferenceId}/talks");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var talks = await response.Content.ReadFromJsonAsync<List<GetConferenceTalksDto>>(
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<GetConferenceTalksDto>>(
             ResponseJsonOptions
         );
-        Assert.NotNull(talks);
-        var talk = Assert.Single(talks, t => t.Title == title);
+        Assert.NotNull(page);
+        var talk = Assert.Single(page.Items, t => t.Title == title);
         Assert.Equal(speakerName, talk.SpeakerName);
         Assert.Equal(state.TalkId, talk.Id);
     }
