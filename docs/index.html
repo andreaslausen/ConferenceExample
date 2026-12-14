@@ -497,6 +497,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_deployment_view">7. Deployment View</a>
 <ul class="sectlevel2">
 <li><a href="#_infrastructure_level_1">7.1. Infrastructure Level 1</a></li>
+<li><a href="#_deployment_constraint_single_backend_instance">7.2. Deployment Constraint: Single Backend Instance</a></li>
 </ul>
 </li>
 <li><a href="#_cross_cutting_concepts">8. Cross-cutting Concepts</a>
@@ -1313,6 +1314,12 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="content">
 <img src="images/deployment-level1.png" alt="deployment level1" width="585" height="256">
 </div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_deployment_constraint_single_backend_instance">7.2. Deployment Constraint: Single Backend Instance</h3>
+<div class="paragraph">
+<p>The backend must be deployed as <strong>exactly one instance</strong>; it cannot be scaled horizontally. Events are delivered to the read models and to other bounded contexts by the <code>OutboxDispatcher</code> (see <a href="#concept-es-cqrs">Event Sourcing and CQRS</a>), which is a single in-process background service on top of the <code>InMemoryEventBus</code>. A second instance would deliver the same outbox entries again and break the ordering per aggregate. See <a href="#concept-limitations">Consequences and Known Limitations</a> for the consequences and the possible ways out (a lease on the outbox entries or a message broker).</p>
 </div>
 </div>
 </div>
@@ -2586,9 +2593,9 @@ talk.ClearUncommittedEvents();</code></pre>
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Backend cannot be scaled out</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The <code>OutboxDispatcher</code> and the <code>InMemoryEventBus</code> assume a single backend instance. Several instances would deliver outbox entries twice and lose the ordering per aggregate.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Deploy exactly one instance. For more, add a lease on the outbox entries or a message broker (see <a href="#concept-limitations">Consequences and Known Limitations</a>).</p></td>
 </tr>
 </tbody>
 </table>
@@ -2684,7 +2691,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-05-11 19:24:22 UTC
+Last updated 2026-12-14 11:49:39 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>
