@@ -10,14 +10,20 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import {
+  assignTalkToRoom,
+  getConferenceRooms,
+  type GetConferenceRoomsDto,
+  getConferenceSchedule,
+  type GetConferenceScheduleDto,
+  scheduleTalk,
+} from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
-type ScheduledTalk = components["schemas"]["GetConferenceScheduleDto"];
-type Room = components["schemas"]["GetConferenceRoomsDto"];
+type ScheduledTalk = GetConferenceScheduleDto;
+type Room = GetConferenceRoomsDto;
 
 interface TimeSlot {
   key: string;
@@ -145,8 +151,8 @@ export default function OrganizerSchedulePage() {
   const load = useCallback(async () => {
     if (!id) return;
     const [roomsRes, talksRes] = await Promise.all([
-      apiClient.GET("/api/Conferences/{id}/rooms", { params: { path: { id } } }),
-      apiClient.GET("/api/Conferences/{id}/schedule", { params: { path: { id } } }),
+      getConferenceRooms({ path: { id } }),
+      getConferenceSchedule({ path: { id } }),
     ]);
     setRooms(roomsRes.data ?? []);
     setTalks(talksRes.data ?? []);
@@ -196,23 +202,17 @@ export default function OrganizerSchedulePage() {
 
     try {
       if (slotChanged) {
-        const { error } = await apiClient.PUT(
-          "/api/Conferences/{conferenceId}/talks/{talkId}/schedule",
-          {
-            params: { path: { conferenceId: id, talkId: talk.id } },
-            body: { start: slot.start, end: slot.end },
-          },
-        );
+        const { error } = await scheduleTalk({
+          path: { conferenceId: id, talkId: talk.id },
+          body: { start: slot.start, end: slot.end },
+        });
         if (error) throw new Error("schedule");
       }
       if (roomChanged) {
-        const { error } = await apiClient.PUT(
-          "/api/Conferences/{conferenceId}/talks/{talkId}/room",
-          {
-            params: { path: { conferenceId: id, talkId: talk.id } },
-            body: { roomId: room.id },
-          },
-        );
+        const { error } = await assignTalkToRoom({
+          path: { conferenceId: id, talkId: talk.id },
+          body: { roomId: room.id },
+        });
         if (error) throw new Error("room");
       }
       toast({ title: "Talk eingeplant." });

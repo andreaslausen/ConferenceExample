@@ -1,12 +1,15 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import {
+  getConferenceById,
+  type GetConferenceByIdDto,
+  updateConferenceDetails,
+} from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
-type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
+type ConferenceDetail = GetConferenceByIdDto;
 
 function toLocalDateTimeValue(isoString: string | null | undefined): string {
   if (!isoString) return "";
@@ -55,8 +58,7 @@ export default function EditConferencePage() {
 
   useEffect(() => {
     if (!id) return;
-    apiClient
-      .GET("/api/Conferences/{id}", { params: { path: { id } } })
+    getConferenceById({ path: { id } })
       .then(({ data }) => {
         if (!data) return;
         setConference(data);
@@ -78,8 +80,8 @@ export default function EditConferencePage() {
     if (!id) return;
 
     setSaving(true);
-    const { error } = await apiClient.PUT("/api/Conferences/{id}/details", {
-      params: { path: { id } },
+    const { error } = await updateConferenceDetails({
+      path: { id },
       body: {
         name: name.trim(),
         start: start || null,

@@ -1,14 +1,20 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import {
+  defineTalkType,
+  getConferenceById,
+  type GetConferenceByIdDto,
+  getConferenceTalkTypes,
+  type GetConferenceTalkTypesDto,
+  removeTalkType,
+} from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { ConfirmDialog } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/Toast";
 
-type TalkType = components["schemas"]["GetConferenceTalkTypesDto"];
-type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
+type TalkType = GetConferenceTalkTypesDto;
+type ConferenceDetail = GetConferenceByIdDto;
 
 export default function OrganizerTalkTypesPage() {
   const { id } = useParams<{ id: string }>();
@@ -30,8 +36,8 @@ export default function OrganizerTalkTypesPage() {
 
     // Fetch conference details to get status
     Promise.all([
-      apiClient.GET("/api/Conferences/{id}", { params: { path: { id } } }),
-      apiClient.GET("/api/Conferences/{id}/talk-types", { params: { path: { id } } }),
+      getConferenceById({ path: { id } }),
+      getConferenceTalkTypes({ path: { id } }),
     ]).then(([conferenceRes, talkTypesRes]) => {
       setConference(conferenceRes.data ?? null);
       setTalkTypes(talkTypesRes.data ?? []);
@@ -43,13 +49,10 @@ export default function OrganizerTalkTypesPage() {
     e.preventDefault();
     if (!id || !newName.trim()) return;
     setAdding(true);
-    const { data, error } = await apiClient.POST(
-      "/api/Conferences/{id}/talk-types",
-      {
-        params: { path: { id } },
-        body: { name: newName.trim(), durationInMinutes: Number(newDuration) },
-      },
-    );
+    const { data, error } = await defineTalkType({
+      path: { id },
+      body: { name: newName.trim(), durationInMinutes: Number(newDuration) },
+    });
     setAdding(false);
     if (error || !data) {
       toast({ title: "Talk-Typ konnte nicht angelegt werden.", variant: "destructive" });
@@ -66,10 +69,7 @@ export default function OrganizerTalkTypesPage() {
 
   async function handleDelete(tt: TalkType) {
     if (!id) return;
-    const { error } = await apiClient.DELETE(
-      "/api/Conferences/{conferenceId}/talk-types/{talkTypeId}",
-      { params: { path: { conferenceId: id, talkTypeId: tt.id } } },
-    );
+    const { error } = await removeTalkType({ path: { conferenceId: id, talkTypeId: tt.id } });
     if (error) {
       toast({ title: "Talk-Typ konnte nicht gelöscht werden.", variant: "destructive" });
       return;

@@ -1,14 +1,24 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import {
+  addCoSpeaker,
+  getMyProfile,
+  getSpeakerById,
+  getTalkById,
+  type GetTalkByIdDto,
+  getTalkSubmissions,
+  type GetTalkSubmissionsDto,
+  removeCoSpeaker,
+  searchSpeakers,
+  type SearchSpeakersDto,
+} from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
-type Talk = components["schemas"]["GetTalkByIdDto"];
-type Submission = components["schemas"]["GetTalkSubmissionsDto"];
-type SpeakerHit = components["schemas"]["SearchSpeakersDto"];
+type Talk = GetTalkByIdDto;
+type Submission = GetTalkSubmissionsDto;
+type SpeakerHit = SearchSpeakersDto;
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -82,8 +92,7 @@ function CoSpeakersSection({
   useEffect(() => {
     let cancelled = false;
     for (const speakerId of idsKey.split(",")) {
-      apiClient
-        .GET("/api/Speakers/{id}", { params: { path: { id: speakerId } } })
+      getSpeakerById({ path: { id: speakerId } })
         .then(({ data }) => {
           if (cancelled || !data) return;
           setNames((current) => ({
@@ -104,8 +113,7 @@ function CoSpeakersSection({
     if (!searchable) return;
     let cancelled = false;
     const timeout = setTimeout(() => {
-      apiClient
-        .GET("/api/Speakers", { params: { query: { query: searchTerm } } })
+      searchSpeakers({ query: { query: searchTerm } })
         .then(({ data, error }) => {
           if (cancelled) return;
           if (error || !data) {
@@ -136,19 +144,19 @@ function CoSpeakersSection({
     setFormError(null);
 
     setBusy(true);
-    const { error, response } = await apiClient.POST("/api/Talks/{id}/co-speakers", {
-      params: { path: { id: talk.id } },
+    const { error, response } = await addCoSpeaker({
+      path: { id: talk.id },
       body: { speakerId: speaker.id },
     });
     setBusy(false);
 
     if (error) {
       setFormError(
-        response.status === 404
+        response?.status === 404
           ? "Zu diesem Speaker gibt es kein Speaker-Profil."
-          : response.status === 403
+          : response?.status === 403
             ? "Nur der Owner kann Co-Speaker verwalten."
-            : response.status === 409
+            : response?.status === 409
               ? `Der Speaker kann nicht hinzugefügt werden (maximal ${MAX_CO_SPEAKERS} Co-Speaker, nicht beim eingereichten oder gelöschten Talk).`
               : "Co-Speaker konnte nicht hinzugefügt werden.",
       );
@@ -170,8 +178,8 @@ function CoSpeakersSection({
     if (!window.confirm(`${nameOf(speakerId)} als Co-Speaker entfernen?`)) return;
 
     setBusy(true);
-    const { error } = await apiClient.DELETE("/api/Talks/{id}/co-speakers/{speakerId}", {
-      params: { path: { id: talk.id, speakerId } },
+    const { error } = await removeCoSpeaker({
+      path: { id: talk.id, speakerId },
     });
     setBusy(false);
 
@@ -310,7 +318,7 @@ export default function TalkDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiClient.GET("/api/Speakers/profile").then(({ data }) => setMySpeakerId(data?.id ?? null));
+    getMyProfile().then(({ data }) => setMySpeakerId(data?.id ?? null));
   }, []);
 
   useEffect(() => {
@@ -324,8 +332,8 @@ export default function TalkDetailPage() {
       if (showSkeleton) setLoading(true);
 
       const [talkResult, submissionsResult] = await Promise.all([
-        apiClient.GET("/api/Talks/{id}", { params: { path: { id: id! } } }),
-        apiClient.GET("/api/Talks/{id}/submissions", { params: { path: { id: id! } } }),
+        getTalkById({ path: { id: id! } }),
+        getTalkSubmissions({ path: { id: id! } }),
       ]);
       if (cancelled) return;
 

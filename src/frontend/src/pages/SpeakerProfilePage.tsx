@@ -1,11 +1,15 @@
 import { useState, useEffect, type FormEvent } from "react";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import {
+  createSpeakerProfile,
+  getMyProfile,
+  type GetMyProfileDto,
+  updateSpeakerProfile,
+} from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
-type Profile = components["schemas"]["GetMyProfileDto"];
+type Profile = GetMyProfileDto;
 
 function SkeletonForm() {
   return (
@@ -44,7 +48,7 @@ export default function SpeakerProfilePage() {
   });
 
   useEffect(() => {
-    apiClient.GET("/api/Speakers/profile").then(({ data }) => {
+    getMyProfile().then(({ data }) => {
       if (data) {
         setProfile(data);
         setForm({
@@ -62,14 +66,14 @@ export default function SpeakerProfilePage() {
     setSaving(true);
     try {
       if (profile) {
-        const { error } = await apiClient.PUT("/api/Speakers/profile", {
+        const { error } = await updateSpeakerProfile({
           body: form,
         });
         if (error) throw new Error();
         setProfile({ ...profile, ...form });
         toast({ title: "Profil gespeichert." });
       } else {
-        const { data, error } = await apiClient.POST("/api/Speakers/profile", {
+        const { data, error } = await createSpeakerProfile({
           body: form,
         });
         if (error || !data) throw new Error();

@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import { deleteTalk, getMyTalks, type GetMyTalksDto } from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
-type MyTalk = components["schemas"]["GetMyTalksDto"];
+type MyTalk = GetMyTalksDto;
 
 const PAGE_SIZE = 10;
 
@@ -22,8 +21,7 @@ export default function MyTalksPage() {
     let cancelled = false;
     setLoading(true);
 
-    apiClient
-      .GET("/api/Talks/my-talks", { params: { query: { page, pageSize: PAGE_SIZE } } })
+    getMyTalks({ query: { page, pageSize: PAGE_SIZE } })
       .then(({ data }) => {
         if (cancelled) return;
         setTalks(data?.items ?? []);
@@ -45,8 +43,8 @@ export default function MyTalksPage() {
       return;
     }
 
-    const { error } = await apiClient.DELETE("/api/Talks/{id}", {
-      params: { path: { id: talk.id } },
+    const { error } = await deleteTalk({
+      path: { id: talk.id },
     });
 
     if (error) {

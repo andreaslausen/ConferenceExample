@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import { getMyConferences, type GetMyConferencesDto } from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout } from "../shared/components/Layout";
 
-type Conference = components["schemas"]["GetMyConferencesDto"];
+type Conference = GetMyConferencesDto;
 
 const PAGE_SIZE = 15;
 
@@ -33,8 +32,7 @@ export default function OrganizerConferenceListPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    apiClient
-      .GET("/api/Conferences/my", { params: { query: { page, pageSize: PAGE_SIZE } } })
+    getMyConferences({ query: { page, pageSize: PAGE_SIZE } })
       .then(({ data }) => {
         if (cancelled) return;
         setConferences(data?.items ?? []);

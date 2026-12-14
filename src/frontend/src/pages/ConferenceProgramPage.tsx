@@ -1,11 +1,15 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import {
+  getConferenceById,
+  type GetConferenceByIdDto,
+  getConferenceProgram,
+  type GetConferenceProgramDto,
+} from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 
-type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
-type ProgramEntry = components["schemas"]["GetConferenceProgramDto"];
+type ConferenceDetail = GetConferenceByIdDto;
+type ProgramEntry = GetConferenceProgramDto;
 
 interface TimeSlot {
   key: string;
@@ -142,10 +146,8 @@ export default function ConferenceProgramPage() {
     setError(null);
 
     Promise.all([
-      apiClient.GET("/api/Conferences/{id}", { params: { path: { id } } }),
-      apiClient.GET("/api/Conferences/{id}/program", {
-        params: { path: { id } },
-      }),
+      getConferenceById({ path: { id } }),
+      getConferenceProgram({ path: { id } }),
     ]).then(([confResult, programResult]) => {
       if (cancelled) return;
       if (confResult.error || !confResult.data) {

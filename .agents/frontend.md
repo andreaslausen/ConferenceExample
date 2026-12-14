@@ -5,7 +5,7 @@ and shadcn/ui components.
 
 ## Prerequisites
 
-- Node.js v20+ (e.g. via [nvm](https://github.com/nvm-sh/nvm))
+- Node.js v22.18+ (required by `@hey-api/openapi-ts`; e.g. via [nvm](https://github.com/nvm-sh/nvm))
 
 ## Setup
 
@@ -32,7 +32,7 @@ http://localhost:5185.
 ```bash
 npm run build          # type-check and build for production
 npm run lint            # ESLint
-npm run generate-api   # regenerate TypeScript types from openapi.json
+npm run generate-api   # regenerate the typed API client from openapi.json
 ```
 
 ## Testing
@@ -43,8 +43,12 @@ framework or write frontend tests unless explicitly asked.
 
 ## API type generation
 
-The frontend consumes generated TypeScript types from the backend's OpenAPI spec.
-`openapi.json` is (re)generated automatically at the repo root whenever the backend is
+The frontend uses a typed API client (SDK functions + DTO types) generated from the backend's
+OpenAPI spec with [`@hey-api/openapi-ts`](https://heyapi.dev) (config: `openapi-ts.config.ts`,
+output: `src/shared/api/generated/`, committed, excluded from ESLint — never edit it by hand).
+Import everything API-related from `src/shared/api` (the barrel configures base URL, bearer token
+and 401 handling), e.g. `getConferenceById({ path: { id } })` and `type GetConferenceByIdDto`;
+function names are the backend's `operationId`s. `openapi.json` is (re)generated automatically at the repo root whenever the backend is
 built (see `.agents/backend.md`). After backend API changes:
 
 ```bash

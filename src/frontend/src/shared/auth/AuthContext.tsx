@@ -5,7 +5,13 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import apiClient, { getToken, setToken, clearToken } from "../api/client";
+import {
+  getToken,
+  setToken,
+  clearToken,
+  login as apiLogin,
+  register as apiRegister,
+} from "../api";
 
 export type UserRole = "Speaker" | "Organizer" | "Attendee";
 
@@ -62,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(restored?.user ?? null);
 
   const login = useCallback(async (email: string, password: string) => {
-    const { data, error } = await apiClient.POST("/api/Auth/login", {
+    const { data, error } = await apiLogin({
       body: { email, password },
     });
     if (error || !data) {
@@ -82,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (email: string, password: string, role: number) => {
-      const { data, error } = await apiClient.POST("/api/Auth/register", {
+      const { data, error } = await apiRegister({
         body: { email, password, role },
       });
       if (error || !data) {

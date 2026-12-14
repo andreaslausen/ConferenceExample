@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, MapPin } from "lucide-react";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import { getAllConferences, type GetAllConferencesDto } from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 
-type Conference = components["schemas"]["GetAllConferencesDto"];
+type Conference = GetAllConferencesDto;
 
 const PAGE_SIZE = 9;
 
@@ -95,10 +94,7 @@ export default function ConferenceListPage() {
     setLoading(true);
     setError(null);
 
-    apiClient
-      .GET("/api/Conferences", {
-        params: { query: { page, pageSize: PAGE_SIZE } },
-      })
+    getAllConferences({ query: { page, pageSize: PAGE_SIZE } })
       .then(({ data, error: apiError }) => {
         if (cancelled) return;
         if (apiError || !data) {

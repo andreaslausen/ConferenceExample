@@ -1,13 +1,12 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import { addRoom, getConferenceRooms, type GetConferenceRoomsDto, removeRoom } from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { ConfirmDialog } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/Toast";
 
-type Room = components["schemas"]["GetConferenceRoomsDto"];
+type Room = GetConferenceRoomsDto;
 
 export default function OrganizerRoomsPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,8 +20,7 @@ export default function OrganizerRoomsPage() {
 
   useEffect(() => {
     if (!id) return;
-    apiClient
-      .GET("/api/Conferences/{id}/rooms", { params: { path: { id } } })
+    getConferenceRooms({ path: { id } })
       .then(({ data }) => {
         setRooms(data ?? []);
         setLoading(false);
@@ -33,8 +31,8 @@ export default function OrganizerRoomsPage() {
     e.preventDefault();
     if (!id || !newName.trim()) return;
     setAdding(true);
-    const { data, error } = await apiClient.POST("/api/Conferences/{id}/rooms", {
-      params: { path: { id } },
+    const { data, error } = await addRoom({
+      path: { id },
       body: { name: newName.trim() },
     });
     setAdding(false);
@@ -49,10 +47,7 @@ export default function OrganizerRoomsPage() {
 
   async function handleDelete(room: Room) {
     if (!id) return;
-    const { error } = await apiClient.DELETE(
-      "/api/Conferences/{conferenceId}/rooms/{roomId}",
-      { params: { path: { conferenceId: id, roomId: room.id } } },
-    );
+    const { error } = await removeRoom({ path: { conferenceId: id, roomId: room.id } });
     if (error) {
       toast({ title: "Raum konnte nicht gelöscht werden.", variant: "destructive" });
       return;

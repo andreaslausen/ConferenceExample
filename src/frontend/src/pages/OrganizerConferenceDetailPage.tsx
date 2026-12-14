@@ -1,12 +1,16 @@
 import { useState, useEffect, type FormEvent, type KeyboardEvent } from "react";
 import { useParams, Link } from "react-router-dom";
-import apiClient from "../shared/api/client";
-import type { components } from "../shared/api/openapi.d";
+import {
+  changeConferenceStatus,
+  getConferenceById,
+  type GetConferenceByIdDto,
+  renameConference,
+} from "../shared/api";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
 
-type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
+type ConferenceDetail = GetConferenceByIdDto;
 
 const STATUSES = [
   { value: 0, label: "Entwurf", backendName: "Draft" },
@@ -52,8 +56,7 @@ export default function OrganizerConferenceDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    apiClient
-      .GET("/api/Conferences/{id}", { params: { path: { id } } })
+    getConferenceById({ path: { id } })
       .then(({ data }) => {
         setConference(data ?? null);
         setLoading(false);
@@ -64,8 +67,8 @@ export default function OrganizerConferenceDetailPage() {
     e?.preventDefault();
     if (!id || !nameInput.trim()) return;
     setSavingName(true);
-    const { error } = await apiClient.PUT("/api/Conferences/{id}/name", {
-      params: { path: { id } },
+    const { error } = await renameConference({
+      path: { id },
       body: { name: nameInput.trim() },
     });
     setSavingName(false);
@@ -92,8 +95,8 @@ export default function OrganizerConferenceDetailPage() {
   async function handleStatusChange(statusValue: number) {
     if (!id) return;
     setChangingStatus(true);
-    const { error, response } = await apiClient.PUT("/api/Conferences/{id}/status", {
-      params: { path: { id } },
+    const { error, response } = await changeConferenceStatus({
+      path: { id },
       body: { status: statusValue },
     });
     setChangingStatus(false);
