@@ -219,7 +219,7 @@ talk.ClearUncommittedEvents();
 
 Two requests may try to change the same aggregate at the same time. Neither takes a lock. `AppendEvents` runs in a MongoDB transaction (which is why MongoDB runs as a replica set, see the deployment notes in the repository), compares `expectedVersion` with the highest version stored for that stream, and only inserts the new events if they match. Otherwise it throws a `ConcurrencyException`, the API maps it to `409 Conflict`, and the client may reload and retry. A command therefore never overwrites a change it has not seen.
 
-Business-rule violations (`DomainException`) are also reported as `409 Conflict`. A missing aggregate or a caller who does not own it is not an exception but a failed `Result`, reported as `404 Not Found` or `403 Forbidden` (see <<concept-error-handling>>).
+Business-rule violations (`DomainException`) are also reported as `409 Conflict`. A missing aggregate or a caller who does not own it is not an exception but a failed `Result`, reported as `404 Not Found` — or, for a co-speaker who may read but not change a talk, `403 Forbidden` (see <<concept-error-handling>> and <<adr-7>>).
 
 ==== Publishing Events: the Transactional Outbox
 
@@ -402,4 +402,4 @@ The following follow from the current, deliberately simple infrastructure. They 
 [[concept-error-handling]]
 == Error Handling
 
-Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a `Result` / `Result<T>` from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 `NotFound`, 403 `Forbidden`, both as `ProblemDetails`). Violated business invariants raise a `DomainException` (409); the Conference aggregate raises a `NotPartOfConferenceException` (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <<adr-6>>.
+Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a `Result` / `Result<T>` from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 `NotFound`, 403 `Forbidden`, both as `ProblemDetails`). A caller without access to a resource gets 404, as if it did not exist (non-disclosure, <<adr-7>>); 403 is left for a wrong role and for co-speakers. Violated business invariants raise a `DomainException` (409); the Conference aggregate raises a `NotPartOfConferenceException` (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <<adr-6>>.

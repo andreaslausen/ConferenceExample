@@ -528,6 +528,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_adr_4_frontend_boundary_single_shared_application">9.1.4. ADR-4: Frontend Boundary — Single Shared Application</a></li>
 <li><a href="#adr-5">9.1.5. ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a></li>
 <li><a href="#adr-6">9.1.6. ADR-6: Result Pattern for Expected Failures</a></li>
+<li><a href="#adr-7">9.1.7. ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a></li>
 </ul>
 </li>
 <li><a href="#_open_decisions">9.2. Open Decisions</a>
@@ -1623,7 +1624,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <p>Two requests may try to change the same aggregate at the same time. Neither takes a lock. <code>AppendEvents</code> runs in a MongoDB transaction (which is why MongoDB runs as a replica set, see the deployment notes in the repository), compares <code>expectedVersion</code> with the highest version stored for that stream, and only inserts the new events if they match. Otherwise it throws a <code>ConcurrencyException</code>, the API maps it to <code>409 Conflict</code>, and the client may reload and retry. A command therefore never overwrites a change it has not seen.</p>
 </div>
 <div class="paragraph">
-<p>Business-rule violations (<code>DomainException</code>) are also reported as <code>409 Conflict</code>. A missing aggregate or a caller who does not own it is not an exception but a failed <code>Result</code>, reported as <code>404 Not Found</code> or <code>403 Forbidden</code> (see <a href="#concept-error-handling">Error Handling</a>).</p>
+<p>Business-rule violations (<code>DomainException</code>) are also reported as <code>409 Conflict</code>. A missing aggregate or a caller who does not own it is not an exception but a failed <code>Result</code>, reported as <code>404 Not Found</code> — or, for a co-speaker who may read but not change a talk, <code>403 Forbidden</code> (see <a href="#concept-error-handling">Error Handling</a> and <a href="#adr-7">ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a>).</p>
 </div>
 </div>
 <div class="sect4">
@@ -1921,7 +1922,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <div class="sect2">
 <h3 id="concept-error-handling">8.2. Error Handling</h3>
 <div class="paragraph">
-<p>Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a <code>Result</code> / <code>Result&lt;T&gt;</code> from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 <code>NotFound</code>, 403 <code>Forbidden</code>, both as <code>ProblemDetails</code>). Violated business invariants raise a <code>DomainException</code> (409); the Conference aggregate raises a <code>NotPartOfConferenceException</code> (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <a href="#adr-6">ADR-6: Result Pattern for Expected Failures</a>.</p>
+<p>Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a <code>Result</code> / <code>Result&lt;T&gt;</code> from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 <code>NotFound</code>, 403 <code>Forbidden</code>, both as <code>ProblemDetails</code>). A caller without access to a resource gets 404, as if it did not exist (non-disclosure, <a href="#adr-7">ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a>); 403 is left for a wrong role and for co-speakers. Violated business invariants raise a <code>DomainException</code> (409); the Conference aggregate raises a <code>NotPartOfConferenceException</code> (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <a href="#adr-6">ADR-6: Result Pattern for Expected Failures</a>.</p>
 </div>
 </div>
 </div>
@@ -2351,7 +2352,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <p><strong>Repositories</strong> (<code>IConferenceRepository</code>, <code>ISpeakerRepository</code>, <code>ITalkRepository</code>) return <code>Result&lt;T&gt;</code>; an unknown aggregate id is <code>Error.NotFound</code>.</p>
 </li>
 <li>
-<p><strong>Application handlers and services</strong> — commands and queries alike, including read-model queries — return <code>Result</code> / <code>Result&lt;T&gt;</code> and propagate failures from repositories. A missing read-model row, or one the caller must not see, is <code>Error.NotFound</code>; ownership violations are <code>Error.Forbidden</code>.</p>
+<p><strong>Application handlers and services</strong> — commands and queries alike, including read-model queries — return <code>Result</code> / <code>Result&lt;T&gt;</code> and propagate failures from repositories. A missing read-model row, or one the caller must not see, is <code>Error.NotFound</code>; ownership violations are <code>Error.NotFound</code> as well (see <a href="#adr-7">ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a>); <code>Error.Forbidden</code> is reserved for callers who may know the resource exists but may not change it (a co-speaker).</p>
 </li>
 <li>
 <p><strong>Controllers</strong> translate the result into an HTTP response with <code>ResultExtensions.Match</code> (<code>NotFound</code> becomes 404, <code>Forbidden</code> becomes 403, both as <code>ProblemDetails</code>).</p>
@@ -2362,7 +2363,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </ul>
 </div>
 <div class="paragraph">
-<p><strong>Rule of thumb: Result or exception?</strong> "Expected" does not mean "frequent"; it means "part of the contract of the operation". An outcome is a <code>Result</code> if a correct client can trigger it through its input or its identity in normal operation: the id refers to something that no longer exists or is hidden from the caller, or the caller is signed in but is not the owner. The HTTP contract declares these outcomes (404, 403) and the client has to handle them. An outcome is an exception if the caller broke the contract of the code it called, or if the system itself is in a state that should not occur: an aggregate is asked about a room it does not have, an invariant is violated, the event stream cannot be read.</p>
+<p><strong>Rule of thumb: Result or exception?</strong> "Expected" does not mean "frequent"; it means "part of the contract of the operation". An outcome is a <code>Result</code> if a correct client can trigger it through its input or its identity in normal operation: the id refers to something that no longer exists or is hidden from the caller, or the caller is signed in but is not the owner (reported as 404, see <a href="#adr-7">ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a>). The HTTP contract declares these outcomes (404, 403) and the client has to handle them. An outcome is an exception if the caller broke the contract of the code it called, or if the system itself is in a state that should not occur: an aggregate is asked about a room it does not have, an invariant is violated, the event stream cannot be read.</p>
 </div>
 <div class="paragraph">
 <p>Like the other technical building blocks, <code>Result</code> is duplicated per bounded context instead of shared (see "Technical building blocks are duplicated on purpose"). Because the application layer exposes these types, the architecture test allows controllers to depend on the Domain projects; in practice they only use <code>Result</code> and <code>Error</code>.</p>
@@ -2373,7 +2374,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
 <ul>
 <li>
-<p><strong>Ownership is an outcome, not a fault</strong> — any signed-in organizer can call an endpoint with any conference id; "you are not the owner" follows deterministically from input and identity and is part of the HTTP contract (403). It is therefore a <code>Result</code> even though a well-behaved UI rarely produces it.</p>
+<p><strong>Ownership is an outcome, not a fault</strong> — any signed-in organizer can call an endpoint with any conference id; "you are not the owner" follows deterministically from input and identity and is part of the HTTP contract (404, see <a href="#adr-7">ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a>). It is therefore a <code>Result</code> even though a well-behaved UI rarely produces it.</p>
 </li>
 <li>
 <p><strong>Visible in the signature</strong> — <code>Task&lt;Result&lt;Conference&gt;&gt;</code> tells every caller that the aggregate may not exist, and the handler has to decide what to do with that.</p>
@@ -2399,6 +2400,79 @@ talk.ClearUncommittedEvents();</code></pre>
 </li>
 <li>
 <p><strong>Negative / trade-offs:</strong> Handlers carry a small amount of boilerplate (<code>if (result.IsFailure) return result.Error;</code>). <code>Result</code> exists three times, once per bounded context, each with its own unit tests (100% mutation score). A 404 can come from two mechanisms: an <code>Error.NotFound</code> result or, for sub-resources of a conference, a <code>NotPartOfConferenceException</code>.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect3">
+<h4 id="adr-7">9.1.7. ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</h4>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Attribute</th>
+<th class="tableblock halign-left valign-top">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Status</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Accepted</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Context</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GET /api/talks/{id}</code> already answered a speaker who neither owns nor co-speaks a talk with 404, so that nobody learns that someone else&#8217;s (unlisted) talk exists. Edit, delete, submit, the co-speaker endpoints and the organizer-only conference endpoints still answered 403 for the same caller and the same id, which gave the existence signal away again.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Decision</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>Whoever has no access to a resource at all gets <strong>404 Not Found</strong>, exactly as if the resource did not exist — on reads and writes alike:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Talk</strong> — a speaker who is neither owner nor co-speaker gets 404 from every talk endpoint. A <strong>co-speaker</strong> already knows the talk and may read it, so for them the owner-only operations (edit, delete, submit, manage co-speakers) answer 403. The check lives in <code>TalkOwnership.CheckOwner</code>.</p>
+</li>
+<li>
+<p><strong>Conference</strong> — all organizer-only endpoints (update, rename, status, rooms, talk types, talks, schedule, accept/reject/schedule/assign) answer 404 to anyone but the organizer who created the conference.</p>
+</li>
+<li>
+<p><strong>403 stays</strong> where the caller&#8217;s role is the problem, not the identity of the resource: <code>[Authorize(Roles = &#8230;&#8203;)]</code> (e.g. an organizer calling a speaker endpoint) and malformed token claims. This reveals nothing about any resource. 401 for unauthenticated requests is unaffected.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rationale</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
+<ul>
+<li>
+<p><strong>No existence oracle</strong> — a speaker or organizer cannot probe ids to find out which talks or conferences exist or who owns them.</p>
+</li>
+<li>
+<p><strong>Consistency</strong> — reads and writes behave the same; the decision is no longer a single inline comment on one query handler.</p>
+</li>
+<li>
+<p><strong>No client impact</strong> — the frontend shows a generic error for every failure and never branched on 403 vs. 404.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consequences</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
+<ul>
+<li>
+<p><strong>Positive:</strong> A uniform rule: "no access means not found".</p>
+</li>
+<li>
+<p><strong>Negative / trade-offs:</strong> A legitimate client gets a less specific error ("not found" instead of "not yours"); the message text of the problem details no longer explains the cause. For published conferences, which are visible to everyone anyway, the 404 on organizer-only endpoints is stricter than strictly necessary; it was chosen to keep a single rule that does not depend on the conference status.</p>
 </li>
 </ul>
 </div></div></td>

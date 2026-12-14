@@ -28,11 +28,14 @@ public class RemoveCoSpeakerCommandHandler(
 
         var currentSpeakerId = currentSpeakerResult.Value;
 
-        if (talk.SpeakerId != currentSpeakerId)
+        var ownershipError = TalkOwnership.CheckOwner(
+            talk,
+            currentSpeakerId,
+            "manage co-speakers of"
+        );
+        if (ownershipError is not null)
         {
-            return Error.Forbidden(
-                $"Speaker {currentSpeakerId.Value} is not authorized to manage co-speakers of talk {talk.Id.Value}."
-            );
+            return ownershipError;
         }
 
         talk.RemoveCoSpeaker(new SpeakerId(new GuidV7(command.CoSpeakerId)));

@@ -51,6 +51,17 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
         }
     }
 
+    [When("the other organizer tries to add the room {string} to the conference")]
+    public async Task WhenTheOtherOrganizerTriesToAddTheRoomToTheConference(string name)
+    {
+        state.SignInAsOtherOrganizer();
+
+        state.LastResponse = await httpClient.PostAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/rooms",
+            new AddRoomDto { Name = name }
+        );
+    }
+
     [When("the organizer removes the room {string} from the conference")]
     public async Task WhenTheOrganizerRemovesTheRoomFromTheConference(string name)
     {

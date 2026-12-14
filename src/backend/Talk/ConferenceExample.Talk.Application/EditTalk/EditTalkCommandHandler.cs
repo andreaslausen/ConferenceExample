@@ -1,6 +1,6 @@
+using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
-using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Application.EditTalk;
 
@@ -29,11 +29,10 @@ public class EditTalkCommandHandler(
 
         var currentSpeakerId = currentSpeakerIdResult.Value;
 
-        if (talk.SpeakerId != currentSpeakerId)
+        var ownershipError = TalkOwnership.CheckOwner(talk, currentSpeakerId, "edit");
+        if (ownershipError is not null)
         {
-            return Error.Forbidden(
-                $"Speaker {currentSpeakerId.Value} is not authorized to edit talk {talk.Id.Value}."
-            );
+            return ownershipError;
         }
 
         talk.EditTitle(new TalkTitle(command.Title));

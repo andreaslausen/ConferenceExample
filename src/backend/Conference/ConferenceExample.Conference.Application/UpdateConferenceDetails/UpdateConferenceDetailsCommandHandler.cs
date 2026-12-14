@@ -1,7 +1,7 @@
-using ConferenceExample.Conference.Domain.ConferenceManagement;
-using ConferenceExample.Conference.Domain.ValueObjects.Ids;
-using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
+using ConferenceExample.Conference.Domain.ValueObjects;
+using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 
 namespace ConferenceExample.Conference.Application.UpdateConferenceDetails;
 
@@ -26,11 +26,11 @@ public class UpdateConferenceDetailsCommandHandler(
         var currentUserId = currentUserService.GetCurrentUserId();
         var currentOrganizerId = new OrganizerId(new GuidV7(currentUserId));
 
+        // 404, not 403: non-disclosure, see ADR-7 — a non-organizer must not learn that this
+        // conference exists or who owns it.
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
-            return Error.Forbidden(
-                $"User {currentUserId} is not authorized to update conference {conference.Id.Value}. Only the organizer who created the conference can update it."
-            );
+            return Error.NotFound($"Conference with id {conference.Id.Value} not found.");
         }
 
         var start = command.Start ?? conference.ConferenceTime.Start;

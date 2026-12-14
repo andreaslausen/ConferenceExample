@@ -38,12 +38,12 @@ Feature: Conference Queries
     And a conference exists
     Then the conference offers the talk type "Session" of 30 minutes
 
-  Scenario Outline: Only the organizer of a conference can view its private resources
+  Scenario Outline: Another organizer cannot tell that a conference's private resources exist
     Given an organizer is registered
     And a conference exists
     And another organizer is registered
     When the other organizer requests "<resource>" of the conference
-    Then the conference request fails with status 403
+    Then the conference request fails with status 404
 
     Examples:
       | resource  |

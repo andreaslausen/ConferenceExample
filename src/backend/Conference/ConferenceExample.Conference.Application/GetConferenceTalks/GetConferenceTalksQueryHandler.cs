@@ -27,11 +27,11 @@ public class GetConferenceTalksQueryHandler(
         var currentUserId = currentUserService.GetCurrentUserId();
         var currentOrganizerId = new OrganizerId(new GuidV7(currentUserId));
 
+        // 404, not 403: non-disclosure, see ADR-7 — a non-organizer must not learn that this
+        // conference exists or who owns it.
         if (conference.OrganizerId.Value != currentOrganizerId.Value)
         {
-            return Error.Forbidden(
-                $"User {currentUserId} is not authorized to view talks for conference {conference.Id}. Only the organizer who created the conference can view submitted talks."
-            );
+            return Error.NotFound($"Conference with id {conference.Id} not found.");
         }
 
         var (talks, totalCount) = await talkReadModelRepository.GetByConferenceId(
