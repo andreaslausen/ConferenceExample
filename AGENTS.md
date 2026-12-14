@@ -25,6 +25,12 @@ cd src/frontend && npm run dev        # frontend dev server (http://localhost:51
 cd src/frontend && npm run lint
 ```
 
+## Cloud sessions
+
+In Claude Code cloud sessions `.claude/hooks/session-start.sh` installs the .NET SDK, restores the
+dotnet tools and frontend dependencies and starts the Docker daemon, so `dotnet test` (Testcontainers)
+and `./build-docs.sh` work out of the box. It is idempotent and does nothing outside cloud sessions.
+
 ## Rules that always apply
 
 - `TreatWarningsAsErrors` is enabled for the backend — resolve all compiler warnings.
