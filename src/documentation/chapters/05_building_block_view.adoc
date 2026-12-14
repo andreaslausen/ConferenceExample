@@ -175,7 +175,7 @@ bus ..> conf : profile events
 | Identity index inside the context (`UserId` → `SpeakerId`). Used by command handlers; deliberately not a `*ReadModelRepository`, so the CQRS architecture rule does not flag it.
 
 | `SpeakerRepository`
-| Persists the aggregate as events in `speaker_events` and republishes them on the event bus after commit.
+| Persists the aggregate as events in `speaker_events`; each event gets an outbox entry in the same transaction, from which the outbox dispatcher delivers it on the event bus.
 
 | `SpeakerEventHandler`
 | Projects the two profile events into `speaker_readmodels`, the single collection behind `MongoDbSpeakerReadModelRepository`.

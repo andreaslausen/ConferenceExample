@@ -61,6 +61,7 @@ a|
 a|
 * *Positive:* High traceability, flexible read models, good testability of aggregates via event sequences.
 * *Negative / trade-offs:* Higher initial complexity compared to a classic CRUD approach; eventual consistency between the write and read sides must be consciously accounted for; event schema evolution requires care (upcasting).
+* *Delivery:* events reach the projections and other bounded contexts through a *transactional outbox* — an outbox entry is written in the same transaction as the event and delivered at least once by a dispatcher, also after a crash (see <<concept-es-cqrs>>). MongoDB Change Streams with a stored resume token were considered instead; they need no extra collection but tie delivery to the oplog and offer no per-event retry bookkeeping. The price of the outbox is that handlers must be idempotent.
 |===
 
 === ADR-3: Frontend Technology — React with Vite and TypeScript

@@ -17,7 +17,12 @@ public class ConferenceReplicaEventHandler(IConferenceDocumentRepository reposit
             return;
 
         await repository.Save(
-            new ConferenceDocument { Id = storedEvent.AggregateId.ToString(), Name = payload.Name }
+            new ConferenceDocument
+            {
+                Id = storedEvent.AggregateId.ToString(),
+                Name = payload.Name,
+                Version = storedEvent.Version,
+            }
         );
     }
 
@@ -27,7 +32,7 @@ public class ConferenceReplicaEventHandler(IConferenceDocumentRepository reposit
         if (payload is null)
             return;
 
-        await repository.UpdateName(storedEvent.AggregateId, payload.Name);
+        await repository.UpdateName(storedEvent.AggregateId, payload.Name, storedEvent.Version);
     }
 
     private record ConferenceNamePayload(string Name);

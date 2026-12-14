@@ -1,26 +1,17 @@
-using System.Threading.Channels;
-using Microsoft.Extensions.Hosting;
-
 namespace ConferenceExample.EventStore;
 
 /// <summary>
-/// In-memory event bus that guarantees FIFO order and is safe for concurrent publishers.
-/// Events are deduplicated by <see cref="StoredEvent.Id"/> so cross-context replication
-/// (Conference→Talk event store) does not cause double dispatch when both stores publish.
-/// Limitation: events are not durable across process restarts and not visible to other instances.
-/// Suitable for the demo; replace with RabbitMQ/Kafka in production.
+/// Registry of the in-process handlers per event type. It holds no queue and no state about what
+/// has been delivered: that is the job of the outbox (see <see cref="OutboxDispatcher"/>), which
+/// makes delivery survive a crash and restart. Because the outbox delivers at least once, a
+/// handler can see the same event more than once and must cope with that.
+/// Handlers run in the process that hosts the dispatcher; several instances would need a shared
+/// broker (RabbitMQ/Kafka) in place of this class.
 /// </summary>
-public class InMemoryEventBus : IEventBus, IHostedService, IAsyncDisposable
+public class InMemoryEventBus : IEventBus
 {
-    private readonly Channel<StoredEvent> _channel = Channel.CreateUnbounded<StoredEvent>(
-        new UnboundedChannelOptions { SingleReader = true, SingleWriter = false }
-    );
     private readonly Dictionary<string, List<Func<StoredEvent, Task>>> _subscriptions = [];
     private readonly Lock _subscriptionLock = new();
-    private readonly HashSet<Guid> _publishedIds = [];
-    private readonly Lock _publishedLock = new();
-    private CancellationTokenSource? _cts;
-    private Task? _processingTask;
 
     public void Subscribe(string eventType, Func<StoredEvent, Task> handler)
     {
@@ -36,104 +27,43 @@ public class InMemoryEventBus : IEventBus, IHostedService, IAsyncDisposable
         }
     }
 
-    public void Publish(StoredEvent storedEvent)
+    public async Task Dispatch(
+        StoredEvent storedEvent,
+        CancellationToken cancellationToken = default
+    )
     {
-        lock (_publishedLock)
+        List<Func<StoredEvent, Task>> handlers;
+        lock (_subscriptionLock)
         {
-            if (!_publishedIds.Add(storedEvent.Id))
+            if (!_subscriptions.TryGetValue(storedEvent.EventType, out var registered))
             {
                 return;
             }
+
+            handlers = [.. registered];
         }
 
-        if (!_channel.Writer.TryWrite(storedEvent))
+        var failures = new List<Exception>();
+        foreach (var handler in handlers)
         {
-            throw new InvalidOperationException(
-                "Event bus is closed and can no longer accept events."
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                await handler(storedEvent);
+            }
+            catch (Exception ex)
+            {
+                failures.Add(ex);
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new AggregateException(
+                $"{failures.Count} handler(s) failed for {storedEvent.EventType} {storedEvent.Id}.",
+                failures
             );
         }
-    }
-
-    public Task StartAsync(CancellationToken cancellationToken)
-    {
-        _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        _processingTask = Task.Run(() => ProcessAsync(_cts.Token), CancellationToken.None);
-        return Task.CompletedTask;
-    }
-
-    public async Task StopAsync(CancellationToken cancellationToken)
-    {
-        _channel.Writer.TryComplete();
-
-        if (_cts is not null)
-        {
-            await _cts.CancelAsync();
-        }
-
-        if (_processingTask is not null)
-        {
-            try
-            {
-                await _processingTask.WaitAsync(cancellationToken);
-            }
-            catch (OperationCanceledException) { }
-        }
-    }
-
-    private async Task ProcessAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await foreach (var storedEvent in _channel.Reader.ReadAllAsync(cancellationToken))
-            {
-                List<Func<StoredEvent, Task>> handlers;
-                lock (_subscriptionLock)
-                {
-                    if (!_subscriptions.TryGetValue(storedEvent.EventType, out var registered))
-                    {
-                        continue;
-                    }
-
-                    handlers = [.. registered];
-                }
-
-                foreach (var handler in handlers)
-                {
-                    try
-                    {
-                        await handler(storedEvent);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine(
-                            $"Error in event handler for {storedEvent.EventType}: {ex.Message}"
-                        );
-                    }
-                }
-            }
-        }
-        catch (OperationCanceledException) { }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        _channel.Writer.TryComplete();
-
-        if (_cts is { IsCancellationRequested: false })
-        {
-            await _cts.CancelAsync();
-        }
-
-        if (_processingTask is not null)
-        {
-            try
-            {
-                await _processingTask;
-            }
-            catch (OperationCanceledException) { }
-        }
-
-        _cts?.Dispose();
-        GC.SuppressFinalize(this);
     }
 }

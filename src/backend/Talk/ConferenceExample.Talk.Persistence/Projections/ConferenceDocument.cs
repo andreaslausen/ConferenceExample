@@ -16,4 +16,11 @@ public class ConferenceDocument
 
     [BsonElement("name")]
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Version of the conference's event stream this copy reflects, so an event delivered again —
+    /// or out of date — does not overwrite a newer name.
+    /// </summary>
+    [BsonElement("version")]
+    public long Version { get; set; } = -1;
 }

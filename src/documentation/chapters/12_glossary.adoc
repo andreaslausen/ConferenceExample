@@ -23,7 +23,7 @@
 | Read models and other bounded contexts catch up with the write side shortly *after* events are committed, not within the same request. See <<concept-eventual-consistency>>.
 
 | Event Bus
-| The in-process queue (`InMemoryEventBus`) that delivers committed events to subscribed handlers, one at a time and in publication order.
+| The in-process registry of subscribers (`InMemoryEventBus`) that invokes the handlers for an event type. Events reach it through the outbox. See <<concept-es-cqrs>>.
 
 | Event Sourcing
 | Persisting the sequence of domain events instead of the current state. See <<concept-event-sourcing>>.
@@ -39,6 +39,9 @@
 
 | Optimistic Concurrency
 | Concurrent writers are not blocked; instead each append states the version it expects, and a mismatch is rejected with `409 Conflict`.
+
+| Outbox (Transactional Outbox)
+| The `event_outbox` collection. Each event gets an entry in the same transaction that stores it; a dispatcher delivers the entries to the subscribers at least once and marks them as delivered, so no committed event is lost to a crash. See <<concept-es-cqrs>>.
 
 | Projection / Read Model
 | A document, kept up to date by event handlers, shaped for one query. Written only by event handlers and read only by query handlers.

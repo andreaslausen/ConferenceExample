@@ -1,9 +1,12 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
-using ConferenceExample.Conference.Domain.ConferenceManagement;
-using ConferenceExample.Conference.Domain.TalkManagement.Events;
-using ConferenceExample.Conference.Domain.TalkManagement;
-using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 using ConferenceExample.Conference.Domain;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
+using ConferenceExample.Conference.Domain.Extensions;
+using ConferenceExample.Conference.Domain.TalkManagement;
+using ConferenceExample.Conference.Domain.TalkManagement.Events;
+using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 using ConferenceExample.Conference.Persistence.Projections;
 using ConferenceExample.EventStore;
 
@@ -24,7 +27,7 @@ public class TalkEventHandler(
     IConferenceTalkDocumentRepository readModelRepository,
     ISpeakerDocumentRepository speakerReplica,
     IConferenceRepository conferenceRepository,
-    IEventBus eventBus
+    IEventOutbox outbox
 )
 {
     public async Task HandleTalkSubmittedToConference(StoredEvent storedEvent)
@@ -44,8 +47,8 @@ public class TalkEventHandler(
         {
             // No Conference aggregate exists to raise a domain event from, so this isn't a fact
             // about Conference's own history — it's purely an integration notification back to
-            // Talk, published directly rather than persisted to Conference's event store.
-            PublishSubmissionRejected(
+            // Talk, queued in the outbox rather than appended to Conference's event store.
+            await EnqueueSubmissionRejected(
                 payload.ConferenceId,
                 talkId,
                 $"Conference {payload.ConferenceId} does not exist."
@@ -54,17 +57,24 @@ public class TalkEventHandler(
         }
 
         var conference = conferenceResult.Value;
-        conference.SubmitTalk(
-            new TalkId(new GuidV7(talkId)),
-            new TalkTypeId(new GuidV7(payload.TalkTypeId))
-        );
+        var talk = new TalkId(new GuidV7(talkId));
 
-        var registered = conference
-            .GetUncommittedEvents()
-            .OfType<TalkSubmissionRegisteredEvent>()
-            .Any();
+        // Events are delivered at least once, so this may be a redelivery of a submission that is
+        // already registered. Registering it again would only make the conference reject it as a
+        // duplicate and tell the speaker their (successful) submission failed.
+        var registered = conference.Talks.Any(t => t.Id == talk);
+        if (!registered)
+        {
+            conference.SubmitTalk(talk, new TalkTypeId(new GuidV7(payload.TalkTypeId)));
 
-        await conferenceRepository.Save(conference);
+            // Read before saving: Save clears the uncommitted events.
+            registered = conference
+                .GetUncommittedEvents()
+                .OfType<TalkSubmissionRegisteredEvent>()
+                .Any();
+
+            await conferenceRepository.Save(conference);
+        }
 
         // Conference turns a submission away with a TalkSubmissionRejectedEvent instead — the talk
         // never entered review, so it gets no read model here either.
@@ -159,7 +169,14 @@ public class TalkEventHandler(
 
         var readModel = await readModelRepository.Get(storedEvent.AggregateId, payload.TalkId);
         if (readModel is null)
-            return;
+        {
+            // The talk's document is written when its submission is registered, from an event on
+            // the talk's own stream. If that has to be retried, this conference-side event can
+            // overtake it; failing here retries this delivery too, instead of dropping the update.
+            throw new InvalidOperationException(
+                $"Talk {payload.TalkId} of conference {storedEvent.AggregateId} has not been projected yet."
+            );
+        }
 
         apply(readModel, storedEvent);
         readModel.LastModifiedAt = storedEvent.OccurredAt;
@@ -168,16 +185,16 @@ public class TalkEventHandler(
         await readModelRepository.Update(readModel);
     }
 
-    // Constructs and publishes a TalkSubmissionRejectedEvent directly on the bus, bypassing the
-    // event store entirely — there is no Conference aggregate instance to raise it from, so
-    // nothing is (or should be) persisted. Talk's TalkSubmissionEventHandler reads only
+    // Constructs a TalkSubmissionRejectedEvent and queues it in the outbox, bypassing the event
+    // store entirely — there is no Conference aggregate instance to raise it from, so nothing is
+    // (or should be) appended to a stream. Talk's TalkSubmissionEventHandler reads only
     // payload.TalkId and payload.Reason plus the aggregate id, so the version here is never
-    // observed downstream.
-    private void PublishSubmissionRejected(Guid conferenceId, Guid talkId, string reason)
-    {
-        eventBus.Publish(
+    // observed downstream. The id is derived from conference and talk: if this handler runs again
+    // for the same submission, the notification is queued only once.
+    private Task EnqueueSubmissionRejected(Guid conferenceId, Guid talkId, string reason) =>
+        outbox.Enqueue(
             new StoredEvent(
-                GuidV7.NewGuid(),
+                DeterministicId(conferenceId, talkId),
                 conferenceId,
                 nameof(TalkSubmissionRejectedEvent),
                 JsonSerializer.Serialize(new { TalkId = talkId, Reason = reason }),
@@ -185,6 +202,13 @@ public class TalkEventHandler(
                 -1
             )
         );
+
+    private static Guid DeterministicId(Guid conferenceId, Guid talkId)
+    {
+        var hash = SHA256.HashData(
+            Encoding.UTF8.GetBytes($"{nameof(TalkSubmissionRejectedEvent)}:{conferenceId}:{talkId}")
+        );
+        return Convert.ToHexString(hash.AsSpan(0, 16)).ToGuid();
     }
 
     private record TalkSubmittedToConferencePayload(

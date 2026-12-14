@@ -23,4 +23,11 @@ public class SpeakerDocument
 
     [BsonElement("biography")]
     public string Biography { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Version of the speaker's event stream this copy reflects, so an event delivered again — or
+    /// out of date — does not overwrite a newer profile.
+    /// </summary>
+    [BsonElement("version")]
+    public long Version { get; set; } = -1;
 }

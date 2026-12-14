@@ -1,3 +1,4 @@
+using ConferenceExample.EventStore;
 using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.Extensions;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
@@ -92,7 +93,7 @@ public class MongoDbTalkReadModelRepository : ITalkDocumentRepository, ITalkRead
 
     public async Task Save(TalkDocument talkDocument)
     {
-        await _collection.InsertOneAsync(talkDocument);
+        await _collection.InsertOneIfAbsentAsync(talkDocument);
     }
 
     public async Task Update(TalkDocument talkDocument)

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ConferenceExample.EventStore;
 using ConferenceExample.Speaker.Domain;
 using ConferenceExample.Speaker.Domain.Extensions;
 using ConferenceExample.Speaker.Domain.SpeakerManagement;
@@ -142,7 +143,7 @@ public class MongoDbSpeakerReadModelRepository
 
     public async Task Save(SpeakerDocument document)
     {
-        await _collection.InsertOneAsync(document);
+        await _collection.InsertOneIfAbsentAsync(document);
     }
 
     public async Task Update(SpeakerDocument document)

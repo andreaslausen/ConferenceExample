@@ -23,6 +23,7 @@ public class SpeakerReplicaEventHandler(ISpeakerDocumentRepository repository)
                 FirstName = payload.FirstName,
                 LastName = payload.LastName,
                 Biography = payload.Biography,
+                Version = storedEvent.Version,
             }
         );
     }
