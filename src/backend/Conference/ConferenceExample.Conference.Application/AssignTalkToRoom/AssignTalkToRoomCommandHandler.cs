@@ -1,9 +1,9 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.RoomManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
-using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 using ConferenceExample.Conference.Domain.ValueObjects;
-using ConferenceExample.Conference.Domain;
+using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 
 namespace ConferenceExample.Conference.Application.AssignTalkToRoom;
 
@@ -35,16 +35,10 @@ public class AssignTalkToRoomCommandHandler(
             );
         }
 
-        var roomId = new RoomId(new GuidV7(command.RoomId));
-        var room = conference.Rooms.FirstOrDefault(r => r.Id == roomId);
-        if (room is null)
-        {
-            return Error.NotFound(
-                $"Room '{command.RoomId}' does not exist in conference '{command.ConferenceId}'."
-            );
-        }
-
-        conference.AssignTalkToRoom(new TalkId(new GuidV7(command.TalkId)), room);
+        conference.AssignTalkToRoom(
+            new TalkId(new GuidV7(command.TalkId)),
+            new RoomId(new GuidV7(command.RoomId))
+        );
         await conferenceRepository.Save(conference);
 
         return Result.Success();

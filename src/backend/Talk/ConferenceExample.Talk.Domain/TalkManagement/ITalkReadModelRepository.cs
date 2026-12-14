@@ -5,7 +5,10 @@ namespace ConferenceExample.Talk.Domain.TalkManagement;
 
 public interface ITalkReadModelRepository
 {
-    Task<TalkReadModel?> GetById(TalkId talkId);
+    /// <summary>
+    /// Returns the talk, or <c>Error.NotFound</c> when no such talk has been projected.
+    /// </summary>
+    Task<Result<TalkReadModel>> GetById(TalkId talkId);
 
     Task<(IReadOnlyList<TalkReadModel> Items, int TotalCount)> GetBySpeakerId(
         SpeakerId speakerId,

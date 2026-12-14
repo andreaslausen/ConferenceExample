@@ -9,12 +9,15 @@ public class GetSpeakerByIdQueryHandler(ISpeakerReadModelRepository speakerReadM
 {
     public async Task<Result<GetSpeakerByIdDto>> Handle(GetSpeakerByIdQuery query)
     {
-        var speaker = await speakerReadModelRepository.GetById(
+        var speakerResult = await speakerReadModelRepository.GetById(
             new SpeakerId(new GuidV7(query.SpeakerId))
         );
+        if (speakerResult.IsFailure)
+        {
+            return speakerResult.Error;
+        }
 
-        if (speaker is null)
-            return Error.NotFound($"Speaker with id {query.SpeakerId} not found.");
+        var speaker = speakerResult.Value;
 
         return new GetSpeakerByIdDto(
             speaker.Id,

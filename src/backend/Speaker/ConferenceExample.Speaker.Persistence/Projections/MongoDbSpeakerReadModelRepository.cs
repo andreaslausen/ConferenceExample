@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using ConferenceExample.EventStore;
+using ConferenceExample.Speaker.Domain;
 using ConferenceExample.Speaker.Domain.Extensions;
 using ConferenceExample.Speaker.Domain.SpeakerManagement;
 using ConferenceExample.Speaker.Domain.ValueObjects;
@@ -45,18 +46,30 @@ public class MongoDbSpeakerReadModelRepository
         return await _collection.Find(filter).FirstOrDefaultAsync();
     }
 
-    async Task<SpeakerReadModel?> ISpeakerReadModelRepository.GetById(SpeakerId speakerId)
+    async Task<Result<SpeakerReadModel>> ISpeakerReadModelRepository.GetById(SpeakerId speakerId)
     {
-        var filter = Builders<SpeakerDocument>.Filter.Eq(
-            s => s.Id,
-            speakerId.Value.Value.ToString()
-        );
-        return ToReadModel(await _collection.Find(filter).FirstOrDefaultAsync());
+        var id = speakerId.Value.Value;
+        var filter = Builders<SpeakerDocument>.Filter.Eq(s => s.Id, id.ToString());
+        var document = await _collection.Find(filter).FirstOrDefaultAsync();
+
+        if (document is null)
+        {
+            return Error.NotFound($"Speaker with id {id} not found.");
+        }
+
+        return ToReadModel(document);
     }
 
-    async Task<SpeakerReadModel?> ISpeakerReadModelRepository.GetByUserId(UserId userId)
+    async Task<Result<SpeakerReadModel>> ISpeakerReadModelRepository.GetByUserId(UserId userId)
     {
-        return ToReadModel(await FindByUserId(userId));
+        var document = await FindByUserId(userId);
+
+        if (document is null)
+        {
+            return Error.NotFound("No speaker profile exists for this account.");
+        }
+
+        return ToReadModel(document);
     }
 
     async Task<(
@@ -119,16 +132,14 @@ public class MongoDbSpeakerReadModelRepository
         return await _collection.Find(filter).FirstOrDefaultAsync();
     }
 
-    private static SpeakerReadModel? ToReadModel(SpeakerDocument? document) =>
-        document is null
-            ? null
-            : new SpeakerReadModel(
-                document.Id.ToGuid(),
-                document.UserId.ToGuid(),
-                document.FirstName,
-                document.LastName,
-                document.Biography
-            );
+    private static SpeakerReadModel ToReadModel(SpeakerDocument document) =>
+        new(
+            document.Id.ToGuid(),
+            document.UserId.ToGuid(),
+            document.FirstName,
+            document.LastName,
+            document.Biography
+        );
 
     public async Task Save(SpeakerDocument document)
     {
