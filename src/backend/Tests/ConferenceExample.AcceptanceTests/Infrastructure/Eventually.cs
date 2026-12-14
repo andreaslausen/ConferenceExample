@@ -1,7 +1,7 @@
 namespace ConferenceExample.AcceptanceTests.Infrastructure;
 
 /// <summary>
-/// Read models are projected asynchronously from stored events (see InMemoryEventBus), and a
+/// Read models are projected asynchronously from stored events (see OutboxDispatcher), and a
 /// submission additionally makes a round trip to the Conference BC and back. Steps that assert on
 /// projected state therefore poll instead of asserting once.
 /// </summary>

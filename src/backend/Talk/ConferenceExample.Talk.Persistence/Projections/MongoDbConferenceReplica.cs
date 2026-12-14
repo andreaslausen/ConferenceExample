@@ -1,3 +1,4 @@
+using ConferenceExample.EventStore;
 using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.Extensions;
 using MongoDB.Driver;
@@ -15,14 +16,24 @@ public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferen
 
     public async Task Save(ConferenceDocument document)
     {
-        var filter = Builders<ConferenceDocument>.Filter.Eq(d => d.Id, document.Id);
-        await _collection.ReplaceOneAsync(filter, document, new ReplaceOptions { IsUpsert = true });
+        // The creating event can be delivered again after renames: keep the copy that is there.
+        await _collection.InsertOneIfAbsentAsync(document);
     }
 
-    public async Task UpdateName(Guid conferenceId, string name)
+    public async Task UpdateName(Guid conferenceId, string name, long version)
     {
-        var filter = Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString());
-        var update = Builders<ConferenceDocument>.Update.Set(d => d.Name, name);
+        // Only applies an event that is newer than what the copy reflects, so a renaming that
+        // is delivered again (or late) does not undo a later one.
+        var filter = Builders<ConferenceDocument>.Filter.And(
+            Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
+            Builders<ConferenceDocument>.Filter.Or(
+                Builders<ConferenceDocument>.Filter.Exists(d => d.Version, false),
+                Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
+            )
+        );
+        var update = Builders<ConferenceDocument>
+            .Update.Set(d => d.Name, name)
+            .Set(d => d.Version, version);
         await _collection.UpdateOneAsync(filter, update);
     }
 

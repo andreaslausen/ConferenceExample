@@ -32,7 +32,7 @@ rectangle "Write side — commands" as write {
 }
 
 database "Event store\nMongoDB: <bc>_events\n**single source of truth**" as es
-queue "InMemoryEventBus" as bus
+queue "Outbox + InMemoryEventBus" as bus
 
 rectangle "Read side — queries" as read {
   component "Event handler\n(Persistence)" as eh
@@ -46,8 +46,8 @@ repo --> es : read events
 repo ..> agg : replay events
 ch --> agg : 3. call behaviour\n(raises new events)
 ch --> repo : 4. save
-repo --> es : 5. append events\n(expected version)
-es --> bus : 6. publish after commit
+repo --> es : 5. append events + outbox entries\n(one transaction, expected version)
+es --> bus : 6. dispatcher delivers\nafter commit (at least once)
 bus --> eh : 7. deliver by event type
 eh --> rm : 8. update projection
 
@@ -170,7 +170,7 @@ Each Domain project carries its own small copy of `AggregateRoot` and `IDomainEv
 
 Persistence is split between a generic infrastructure project and the bounded contexts:
 
-* `ConferenceExample.EventStore` provides `IEventStore` (`AppendEvents`, `GetEvents`), the abstract `MongoDbEventStore`, the `StoredEvent` record, `ConcurrencyException` and the event bus.
+* `ConferenceExample.EventStore` provides `IEventStore` (`AppendEvents`, `GetEvents`), the abstract `MongoDbEventStore`, the `StoredEvent` record, `ConcurrencyException`, the transactional outbox (`MongoDbOutbox`, `OutboxDispatcher`) and the event bus.
 * Each `*.Persistence` project derives its own store that merely names its collection: `speaker_events`, `talk_events` and `conference_events`. No bounded context reads another's collection; they only see each other's events on the bus (see <<concept-integration>>).
 * Each `*.Persistence` project has a repository (`TalkRepository`, ...) that implements the Domain's `I<Aggregate>Repository`. It translates between aggregates and stored events.
 
@@ -221,19 +221,24 @@ Two requests may try to change the same aggregate at the same time. Neither take
 
 Business-rule violations (`DomainException`) are also reported as `409 Conflict`. A missing aggregate or a caller who does not own it is not an exception but a failed `Result`, reported as `404 Not Found` or `403 Forbidden` (see <<concept-error-handling>>).
 
-==== Publishing Events
+==== Publishing Events: the Transactional Outbox
 
-Only after the append transaction has committed, `MongoDbEventStore` hands every stored event to the `IEventBus`. The implementation, `InMemoryEventBus`, is deliberately simple:
+Appending an event and telling the subscribers about it are two writes that must not drift apart: if the process stopped in between, the event would be stored but the read models and other bounded contexts would never see it. `MongoDbEventStore` therefore does not publish anything itself. In the *same* transaction that inserts the events it writes one `OutboxEntry` per event into the `event_outbox` collection (shared by all stores). Either both are committed or neither.
 
-* It is an in-process, unbounded queue with a *single* background consumer. Events are therefore delivered *one at a time, in the order they were published* — across all bounded contexts.
-* Subscribers register for an *event type name* (a string). Each bounded context wires its subscriptions in its `*EventSubscriptions` class, which the API calls once at startup.
-* Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.
-* A handler that throws is logged, and the remaining handlers and events continue; there is no retry.
-* Events are de-duplicated by `StoredEvent.Id`.
+The `OutboxDispatcher`, a background service, reads the entries that have no `DispatchedAt` yet and hands them to the `IEventBus`:
 
-Handlers may themselves append events (the Conference context does so when it receives a submission). Those events go back onto the same queue and are processed after the event currently being handled — which also guarantees that a follow-up fact is never seen before the fact that caused it.
+* *Survives a crash.* At startup the dispatcher first delivers everything still pending, so events committed right before a crash or restart are delivered afterwards. While running it is woken by the store right after each commit and additionally polls every second.
+* *At least once.* An entry is marked as delivered only after *all* subscribers handled it. If one fails, the delivery is retried as a whole with exponential backoff (0.5 s up to 30 s) and every failure is logged and recorded on the entry (`Attempts`, `LastError`). Handlers therefore can see an event more than once and are written to be idempotent (see <<concept-limitations>>).
+* *In order.* Entries are delivered in the order they were written — across bounded contexts as well — and the entries of one aggregate strictly by version. A failing entry holds back the later entries of its own aggregate only.
+* *Single process, single dispatcher.* `InMemoryEventBus` is just the registry of subscribers: subscribers register for an *event type name* (a string) in their bounded context's `*EventSubscriptions` class, which the API calls once at startup. Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.
 
-The limitations of this bus are listed in <<concept-limitations>>.
+Handlers may themselves append events (the Conference context does so when it receives a submission). Those go through the outbox like any other and are delivered after the entries already waiting, so a follow-up fact is not normally seen before the fact that caused it.
+
+Events that belong to no aggregate stream can be queued with `IEventOutbox.Enqueue`. The only case is the `TalkSubmissionRejectedEvent` for a conference that does not exist (see <<runtime-submit-talk>>).
+
+Delivered entries are kept for seven days (TTL index) for diagnosis.
+
+The remaining limitations are listed in <<concept-limitations>>.
 
 [[concept-cqrs]]
 === CQRS
@@ -381,9 +386,9 @@ Adding a new behaviour to an aggregate touches the same places every time:
 
 The following follow from the current, deliberately simple infrastructure. They are acceptable for the demonstration purpose of the system, but would need attention before a production deployment.
 
-* *The event bus is not durable.* Events live in an in-memory queue of a single process. If the process stops after an event has been committed but before its handlers have run, the event is safe in the event store but its projections never see it. There is no outbox, no redelivery and no second instance that could take over. Replacing the bus by a message broker is the natural next step.
+* *Delivery is single-process and has no dead-letter state.* The outbox makes delivery durable, but one `OutboxDispatcher` invokes the handlers in one process; a second instance would deliver the same entries twice and lose the ordering. An event whose handler keeps failing is retried indefinitely and holds back its aggregate (visible in the logs and in `event_outbox`). A lease on the entries or a message broker fed by the dispatcher, plus a dead-letter state, are the next steps.
 * *Projections cannot be rebuilt yet.* Read models are only ever updated live from the bus. Although all events are retained, there is currently no replay mechanism to rebuild a read model or to back-fill a new one from history. Consequently, a projection added later only reflects events stored after its deployment: rooms added to a conference before the Conference BC projected `RoomAddedEvent` are missing from the room list.
-* *Handler failures are swallowed.* A handler exception is logged and the event is not retried. Handlers are not idempotent beyond the bus' duplicate check on the event id.
+* *Handlers must be idempotent.* Because delivery is at least once, every handler tolerates repeats: creating handlers insert only if the document is absent, updating handlers write through a version check, status changes only move forward. A handler that misses data from another aggregate's events fails (and is retried) instead of dropping the event.
 * *No event schema versioning.* Stored events are deserialised straight into the current record types. Adding an optional property is safe; renaming or removing one, or renaming an event class, breaks old streams unless an upcasting step is introduced (see <<adr-2>>).
 * *Whole-stream loading.* An aggregate is rebuilt from all its events on each command; there are no aggregate snapshots. This is fine for aggregates with short streams such as these. (Not to be confused with the *submission snapshots* of <<adr-5>>, which are copies of content inside an event.)
 * *Events are append-only.* Data in events cannot simply be edited or erased afterwards, which has to be considered for personal data such as speaker names and biographies.

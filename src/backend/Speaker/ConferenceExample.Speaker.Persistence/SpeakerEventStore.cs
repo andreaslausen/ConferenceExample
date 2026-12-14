@@ -3,6 +3,6 @@ using MongoDB.Driver;
 
 namespace ConferenceExample.Speaker.Persistence;
 
-public class SpeakerEventStore(IMongoDatabase database, IEventBus eventBus)
-    : MongoDbEventStore(database, "speaker_events", eventBus),
+public class SpeakerEventStore(IMongoDatabase database, MongoDbOutbox outbox)
+    : MongoDbEventStore(database, "speaker_events", outbox),
         ISpeakerEventStore { }

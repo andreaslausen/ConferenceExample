@@ -3,6 +3,7 @@ using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.Extensions;
 using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using ConferenceExample.EventStore;
 using MongoDB.Driver;
 
 namespace ConferenceExample.Conference.Persistence.Projections;
@@ -146,7 +147,7 @@ public class MongoDbConferenceReadModelRepository
 
     public async Task Save(ConferenceDocument conferenceDocument)
     {
-        await _collection.InsertOneAsync(conferenceDocument);
+        await _collection.InsertOneIfAbsentAsync(conferenceDocument);
     }
 
     public async Task Update(ConferenceDocument conferenceDocument)

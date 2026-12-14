@@ -198,6 +198,20 @@ public class SpeakerSteps(HttpClient httpClient, ScenarioState state)
             ResponseJsonOptions
         );
         Assert.NotNull(created);
+
+        // "Has a profile" is a precondition, so wait until it is projected: whether the account
+        // already has a profile (a second one, an update) is decided from that projection.
+        await Eventually.Succeeds(
+            async () =>
+            {
+                using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+                var repository =
+                    scope.ServiceProvider.GetRequiredService<ISpeakerDocumentRepository>();
+                return await repository.GetById(created.SpeakerId);
+            },
+            $"Speaker profile {created.SpeakerId}"
+        );
+
         return created.SpeakerId;
     }
 

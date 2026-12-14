@@ -39,6 +39,21 @@ public class TalkSubmissionEventHandler(ITalkSubmissionDocumentRepository submis
 
         var document = await submissionRepository.Get(payload.TalkId, storedEvent.AggregateId);
         if (document is null)
+        {
+            // The outcome belongs to another aggregate's stream than the Pending document it
+            // updates, so it can overtake that document if creating it has to be retried. Failing
+            // here retries this delivery too, instead of dropping the outcome for good.
+            throw new InvalidOperationException(
+                $"No submission of talk {payload.TalkId} to conference {storedEvent.AggregateId} has been projected yet."
+            );
+        }
+
+        // Events are delivered at least once, and a late repeat of an earlier outcome must not
+        // set the submission back (Accepted -> Submitted).
+        if (
+            Enum.TryParse<SubmissionStatus>(document.Status, out var current)
+            && Stage(current) >= Stage(status)
+        )
             return;
 
         document.Status = status.ToString();
@@ -46,6 +61,15 @@ public class TalkSubmissionEventHandler(ITalkSubmissionDocumentRepository submis
 
         await submissionRepository.Update(document);
     }
+
+    // Pending, then either the conference's receipt or a refusal, then its decision.
+    private static int Stage(SubmissionStatus status) =>
+        status switch
+        {
+            SubmissionStatus.Pending => 0,
+            SubmissionStatus.Submitted or SubmissionStatus.Failed => 1,
+            _ => 2,
+        };
 
     private record TalkReferencePayload(Guid TalkId);
 

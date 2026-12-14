@@ -1,9 +1,9 @@
 # Event Store / Local Infrastructure
 
 The backend persists via **Event Sourcing** with **MongoDB** (Replica Set, required for
-multi-document transactions used by optimistic concurrency control on append). Events are
-published in-process via an `InMemoryEventBus` after a successful append — not via MongoDB
-Change Streams.
+multi-document transactions: optimistic concurrency control on append, and writing events and
+outbox entries atomically). Events reach their subscribers through a **transactional outbox**
+(see below) — not via MongoDB Change Streams.
 
 Each bounded context has its own event store, all backed by the abstract `MongoDbEventStore`
 (`src/backend/Infrastructure/ConferenceExample.EventStore`) and the same database. They differ
@@ -11,7 +11,42 @@ only in the collection: `conference_events`, `talk_events`, `speaker_events`. Co
 indexes (unique `(AggregateId, Version)`) are created by the application on startup, so no
 init script is needed. Read models and replicas live in further
 collections of the same database (`*_readmodels`, `*_replica`), and user accounts in `users`.
-The event bus is a single-process, non-durable FIFO queue that de-duplicates by event id.
+
+## Event delivery (transactional outbox)
+
+`MongoDbEventStore.AppendEvents` inserts the events **and one outbox entry per event** (collection
+`event_outbox`, shared by all stores) in the same transaction. So a committed event always has an
+outbox entry until it has been delivered, whatever happens to the process afterwards.
+
+The `OutboxDispatcher` (a `BackgroundService` in `ConferenceExample.EventStore`) delivers the
+entries to the subscribers registered on `InMemoryEventBus`:
+
+- **At startup** it first works through everything still pending (events committed before a
+  crash/restart). After that it is woken by the store right after each commit and polls every
+  second as a safety net (retries, entries written by another process).
+- **At least once.** An entry gets `DispatchedAt` only after *all* subscribers handled the event.
+  A failing subscriber makes the whole delivery fail and be retried, so handlers see events more
+  than once and must be idempotent (see `.agents/architecture.md`).
+- **Ordering.** Entries are delivered in the order they were written; the entries of one aggregate
+  strictly by version. A failed entry is retried with exponential backoff (0.5 s … 30 s) and holds
+  back the later entries of *its own aggregate* only; other aggregates carry on.
+- **No silent loss.** Every failed attempt is logged at error level and recorded in the entry
+  (`Attempts`, `LastError`). There is no dead-letter state: a permanently failing event keeps being
+  retried and keeps its aggregate waiting. Find stuck events with
+  `db.event_outbox.find({ DispatchedAt: null, Attempts: { $gt: 0 } })`.
+- **Retention.** Delivered entries are removed by a TTL index 7 days after delivery.
+- **One dispatcher.** Run a single instance: two would deliver the same entries twice and lose the
+  ordering. (Several instances would need a lease on the entries, or a real broker.)
+
+Events that have no aggregate stream (the integration notification
+`TalkSubmissionRejectedEvent` for a conference that does not exist) are queued with
+`IEventOutbox.Enqueue`; a deterministic event id makes enqueuing them idempotent.
+
+Why an outbox and not MongoDB Change Streams with a stored resume token: Change Streams need no
+extra collection, but tie delivery to MongoDB's oplog (resume tokens expire with it), give no
+per-entry retry/failure bookkeeping and are harder to test. The outbox keeps all of that visible in
+one collection and stays broker-agnostic: the dispatcher is the only place that would change if
+events were forwarded to RabbitMQ/Kafka.
 
 ## Quick start
 
@@ -49,8 +84,9 @@ backup/restore, etc.) is in `scripts/README.md`.
 
 The local setup is a demo setup. For production:
 
-- **Event bus**: `InMemoryEventBus` only dispatches within the process that appended the
-  event, and events are not redelivered after a crash. Multiple instances need a shared bus
-  (RabbitMQ/Kafka) or MongoDB Change Streams.
+- **Event bus**: the outbox makes delivery survive crashes, but `InMemoryEventBus` still only
+  invokes the handlers inside the one process that runs the dispatcher. Multiple instances need
+  either a lease on the outbox entries or a shared broker (RabbitMQ/Kafka) fed by the dispatcher.
+  Also consider a dead-letter state for events that fail permanently.
 - **MongoDB**: run a real replica set with several nodes (transactions need one), and use
   credentials other than the local `admin`/`admin123`.

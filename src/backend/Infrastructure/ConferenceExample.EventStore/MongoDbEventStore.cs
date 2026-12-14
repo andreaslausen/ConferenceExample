@@ -5,12 +5,16 @@ namespace ConferenceExample.EventStore;
 public abstract class MongoDbEventStore : IEventStore
 {
     private readonly IMongoCollection<StoredEvent> _eventsCollection;
-    private readonly IEventBus _eventBus;
+    private readonly MongoDbOutbox _outbox;
 
-    protected MongoDbEventStore(IMongoDatabase database, string collectionName, IEventBus eventBus)
+    protected MongoDbEventStore(
+        IMongoDatabase database,
+        string collectionName,
+        MongoDbOutbox outbox
+    )
     {
         _eventsCollection = database.GetCollection<StoredEvent>(collectionName);
-        _eventBus = eventBus;
+        _outbox = outbox;
         CreateIndexes();
     }
 
@@ -48,6 +52,9 @@ public abstract class MongoDbEventStore : IEventStore
             return;
         }
 
+        // Indexes cannot be created inside the transaction below.
+        await _outbox.EnsureReady();
+
         using var session = await _eventsCollection.Database.Client.StartSessionAsync();
 
         try
@@ -70,6 +77,10 @@ public abstract class MongoDbEventStore : IEventStore
                         cancellationToken: cancellationToken
                     );
 
+                    // Same transaction as the events: an event that is committed is also queued
+                    // for delivery, and neither can exist without the other.
+                    await _outbox.Add(sessionHandle, eventsList, cancellationToken);
+
                     return Task.CompletedTask;
                 }
             );
@@ -86,10 +97,9 @@ public abstract class MongoDbEventStore : IEventStore
             throw DuplicateEvent(aggregateId, ex);
         }
 
-        foreach (var storedEvent in eventsList)
-        {
-            _eventBus.Publish(storedEvent);
-        }
+        // Delivery is the dispatcher's job and does not depend on this call: if the process dies
+        // right here, the outbox entries are still there. The signal just saves it a poll.
+        _outbox.Signal();
     }
 
     private static ConcurrencyException DuplicateEvent(Guid aggregateId, Exception inner) =>

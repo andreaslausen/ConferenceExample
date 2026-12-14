@@ -11,17 +11,18 @@ public static class ServiceCollectionExtensions
         IConfiguration configuration
     )
     {
-        var mongoSettings =
-            configuration.GetSection("Database:MongoDB").Get<MongoDbSettings>()
+        var mongoSettings = configuration.GetSection("Database:MongoDB").Get<MongoDbSettings>()
             ?? new MongoDbSettings();
 
         var mongoClient = new MongoClient(mongoSettings.ConnectionString);
         var database = mongoClient.GetDatabase(mongoSettings.DatabaseName);
 
         services.AddSingleton(database);
-        services.AddSingleton<InMemoryEventBus>();
-        services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<InMemoryEventBus>());
-        services.AddHostedService(sp => sp.GetRequiredService<InMemoryEventBus>());
+        services.AddSingleton<IEventBus, InMemoryEventBus>();
+        services.AddSingleton<MongoDbOutbox>();
+        services.AddSingleton<IEventOutbox>(sp => sp.GetRequiredService<MongoDbOutbox>());
+        services.AddSingleton<OutboxDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());
 
         return services;
     }

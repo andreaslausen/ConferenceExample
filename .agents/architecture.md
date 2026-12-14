@@ -164,9 +164,28 @@ exactly this reason.
 ## Event sourcing
 
 The system persists via **Event Sourcing** with MongoDB as the event store (optimistic
-concurrency via MongoDB transactions; events are then published in-process via an
-`InMemoryEventBus`). See `.agents/infrastructure.md` for running it locally, and ADR-2 in
+concurrency via MongoDB transactions; every appended event gets an outbox entry in the same
+transaction, and an `OutboxDispatcher` delivers it to the in-process subscribers of the
+`InMemoryEventBus` at least once, in order per aggregate, also after a crash or restart). See
+`.agents/infrastructure.md` for how delivery works and for running it locally, and ADR-2 in
 `src/documentation/chapters/09_architecture_decisions.adoc` for the design rationale.
+
+### Event handlers must be idempotent
+
+Delivery is **at least once**, so a handler can see the same event again — also after later
+events of the same aggregate have been applied. When you write or change a projection handler:
+
+- Creating handlers insert **if absent** (`InsertOneIfAbsentAsync`), never overwrite what is there.
+- Updating handlers stamp `Version = storedEvent.Version` and write through a version-guarded
+  `Update` (only applies when the stored version is lower), so a repeat or a late event changes
+  nothing. Replicas without a document version of their own guard the same way (`SpeakerDocument`,
+  Talk's `ConferenceDocument`).
+- Handlers that move a status forward (`TalkSubmissionEventHandler`) only move it forward.
+- Handlers that act on the write side (Conference's `TalkEventHandler` registering a submission)
+  first check whether the work was already done.
+- If a handler needs data that comes from *another* aggregate's events and it is missing, **throw**
+  instead of returning: the delivery is retried, and the later event is not dropped.
+- Never swallow exceptions in a handler; a failure is what makes the dispatcher retry.
 
 ## CQRS: commands and queries
 
@@ -185,7 +204,8 @@ each following a fixed shape:
   `*ReadModelRepository` projections, never from the event store.
 - Read models are kept up to date by event handlers wired up in `*EventSubscriptions`
   (Persistence layer), which subscribe to the `InMemoryEventBus` and update the
-  projection through its `*DocumentRepository` (see below) when an event is published.
+  projection through its `*DocumentRepository` (see below) when the outbox dispatcher
+  delivers an event. Handlers must be idempotent (see "Event handlers must be idempotent").
 
 Follow this shape for new use cases rather than improvising a different one. For the
 rationale (why CQRS, why event sourcing) see ADR-2 in
