@@ -1,5 +1,8 @@
+using System.Text.RegularExpressions;
 using ConferenceExample.Speaker.Domain.Extensions;
 using ConferenceExample.Speaker.Domain.SpeakerManagement;
+using ConferenceExample.Speaker.Domain.ValueObjects;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace ConferenceExample.Speaker.Persistence.Projections;
@@ -53,6 +56,51 @@ public class MongoDbSpeakerReadModelRepository
     async Task<SpeakerReadModel?> ISpeakerReadModelRepository.GetByUserId(UserId userId)
     {
         return ToReadModel(await FindByUserId(userId));
+    }
+
+    async Task<(
+        IReadOnlyList<SpeakerSearchResult> Items,
+        int TotalCount
+    )> ISpeakerReadModelRepository.Search(
+        SearchTerm term,
+        UserId excludedUserId,
+        PageRequest pageRequest
+    )
+    {
+        var builder = Builders<SpeakerDocument>.Filter;
+
+        // Every token must appear in the first or the last name (case-insensitive substring).
+        // Tokens are escaped: the user's input is a literal, never a pattern.
+        var tokenFilters = term.Tokens.Select(token =>
+        {
+            var regex = new BsonRegularExpression(Regex.Escape(token), "i");
+            return builder.Or(
+                builder.Regex(s => s.FirstName, regex),
+                builder.Regex(s => s.LastName, regex)
+            );
+        });
+
+        var filter = builder.And(
+            builder.Ne(s => s.UserId, excludedUserId.Value.Value.ToString()),
+            builder.And(tokenFilters)
+        );
+
+        var countTask = _collection.CountDocumentsAsync(filter);
+        var documentsTask = _collection
+            .Find(filter)
+            .SortBy(s => s.LastName)
+            .ThenBy(s => s.FirstName)
+            .ThenBy(s => s.Id)
+            .Skip(pageRequest.Skip)
+            .Limit(pageRequest.PageSize)
+            .ToListAsync();
+
+        await Task.WhenAll(countTask, documentsTask);
+
+        IReadOnlyList<SpeakerSearchResult> items = documentsTask
+            .Result.Select(d => new SpeakerSearchResult(d.Id.ToGuid(), d.FirstName, d.LastName))
+            .ToList();
+        return (items, (int)countTask.Result);
     }
 
     async Task<SpeakerId?> ISpeakerLookup.FindSpeakerIdByUserId(UserId userId)

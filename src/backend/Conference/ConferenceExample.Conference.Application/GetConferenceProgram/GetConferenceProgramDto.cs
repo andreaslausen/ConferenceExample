@@ -4,6 +4,7 @@ public record GetConferenceProgramDto(
     Guid TalkId,
     string TalkTitle,
     string SpeakerName,
+    IReadOnlyList<string> CoSpeakerNames,
     DateTimeOffset? SlotStart,
     DateTimeOffset? SlotEnd,
     Guid? RoomId,

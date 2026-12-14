@@ -308,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Speakers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SearchSpeakers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Speakers/profile": {
         parameters: {
             query?: never;
@@ -546,6 +562,7 @@ export interface components {
             talkId: string;
             talkTitle: string;
             speakerName: string;
+            coSpeakerNames: string[];
             /** Format: date-time */
             slotStart: null | string;
             /** Format: date-time */
@@ -708,6 +725,15 @@ export interface components {
             /** Format: int32 */
             pageSize: number | string;
         };
+        PagedResultOfSearchSpeakersDto: {
+            items: components["schemas"]["SearchSpeakersDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -737,6 +763,12 @@ export interface components {
             start: string;
             /** Format: date-time */
             end: string;
+        };
+        SearchSpeakersDto: {
+            /** Format: uuid */
+            id: string;
+            firstName: string;
+            lastName: string;
         };
         SpeakerProfileCreatedDto: {
             /** Format: uuid */
@@ -1978,6 +2010,65 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SearchSpeakers: {
+        parameters: {
+            query?: {
+                query?: string;
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["PagedResultOfSearchSpeakersDto"];
+                    "application/json": components["schemas"]["PagedResultOfSearchSpeakersDto"];
+                    "text/json": components["schemas"]["PagedResultOfSearchSpeakersDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,8 +1,10 @@
 using ConferenceExample.Speaker.Application.CreateSpeakerProfile;
 using ConferenceExample.Speaker.Application.GetMyProfile;
 using ConferenceExample.Speaker.Application.GetSpeakerById;
+using ConferenceExample.Speaker.Application.SearchSpeakers;
 using ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
 using ConferenceExample.Speaker.Domain;
+using ConferenceExample.Speaker.Domain.ValueObjects;
 
 namespace ConferenceExample.Speaker.Application;
 
@@ -10,7 +12,8 @@ public class SpeakerService(
     ICreateSpeakerProfileCommandHandler createSpeakerProfileCommandHandler,
     IUpdateSpeakerProfileCommandHandler updateSpeakerProfileCommandHandler,
     IGetMyProfileQueryHandler getMyProfileQueryHandler,
-    IGetSpeakerByIdQueryHandler getSpeakerByIdQueryHandler
+    IGetSpeakerByIdQueryHandler getSpeakerByIdQueryHandler,
+    ISearchSpeakersQueryHandler searchSpeakersQueryHandler
 ) : ISpeakerService
 {
     public async Task<SpeakerProfileCreatedDto> CreateProfile(CreateSpeakerProfileDto dto)
@@ -33,5 +36,14 @@ public class SpeakerService(
     public async Task<Result<GetSpeakerByIdDto>> GetSpeakerById(Guid speakerId)
     {
         return await getSpeakerByIdQueryHandler.Handle(new GetSpeakerByIdQuery(speakerId));
+    }
+
+    public async Task<
+        Result<(IReadOnlyList<SearchSpeakersDto> Items, int TotalCount)>
+    > SearchSpeakers(string query, int page, int pageSize)
+    {
+        return await searchSpeakersQueryHandler.Handle(
+            new SearchSpeakersQuery(new SearchTerm(query), new PageRequest(page, pageSize))
+        );
     }
 }

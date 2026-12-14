@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
@@ -8,13 +8,16 @@ import { useToast } from "../shared/components/Toast";
 
 type Talk = components["schemas"]["GetTalkByIdDto"];
 type Submission = components["schemas"]["GetTalkSubmissionsDto"];
+type SpeakerHit = components["schemas"]["SearchSpeakersDto"];
 
 const POLL_INTERVAL_MS = 3000;
 
 // Mirrors Talk.MaxCoSpeakers in the backend domain.
 const MAX_CO_SPEAKERS = 3;
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Mirrors SearchTerm.MinLength in the speaker domain; shorter terms are rejected by the API.
+const MIN_SEARCH_LENGTH = 3;
+const SEARCH_DEBOUNCE_MS = 300;
 
 const STATUS_LABELS: Record<string, string> = {
   Pending: "Wird geprüft",
@@ -52,8 +55,8 @@ function formatDate(value: string) {
 
 /**
  * The talk's owner and co-speakers. Only the owner manages co-speakers; for a co-speaker the
- * section is read-only. The API adds speakers by id (there is no speaker search), so the owner
- * pastes the id the other speaker finds on their profile page.
+ * section is read-only. The owner finds other speakers by name (speaker search) and picks one;
+ * nobody has to know or type a speaker id.
  */
 function CoSpeakersSection({
   talk,
@@ -66,7 +69,10 @@ function CoSpeakersSection({
 }) {
   const { toast } = useToast();
   const [names, setNames] = useState<Record<string, string>>({});
-  const [speakerIdInput, setSpeakerIdInput] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [hits, setHits] = useState<SpeakerHit[]>([]);
+  const [totalHits, setTotalHits] = useState(0);
+  const [searched, setSearched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -91,38 +97,55 @@ function CoSpeakersSection({
     };
   }, [idsKey]);
 
+  const searchTerm = searchInput.trim();
+  const searchable = searchTerm.length >= MIN_SEARCH_LENGTH;
+
+  useEffect(() => {
+    if (!searchable) return;
+    let cancelled = false;
+    const timeout = setTimeout(() => {
+      apiClient
+        .GET("/api/Speakers", { params: { query: { query: searchTerm } } })
+        .then(({ data, error }) => {
+          if (cancelled) return;
+          if (error || !data) {
+            setHits([]);
+            setTotalHits(0);
+            setFormError("Die Speaker-Suche ist fehlgeschlagen.");
+            setSearched(true);
+            return;
+          }
+          setFormError(null);
+          setHits(data.items);
+          setTotalHits(Number(data.totalCount));
+          setSearched(true);
+        });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [searchable, searchTerm]);
+
   const nameOf = (speakerId: string) => names[speakerId] ?? "Speaker wird geladen…";
   const isFull = talk.coSpeakerIds.length >= MAX_CO_SPEAKERS;
+  // Hide the owner and everyone who is already on the talk from the search results.
+  const candidates = hits.filter((hit) => !speakerIds.includes(hit.id));
 
-  async function handleAdd(e: FormEvent) {
-    e.preventDefault();
-    const speakerId = speakerIdInput.trim().toLowerCase();
+  async function handleAdd(speaker: SpeakerHit) {
     setFormError(null);
-
-    if (!UUID_PATTERN.test(speakerId)) {
-      setFormError("Bitte eine gültige Speaker-ID eingeben.");
-      return;
-    }
-    if (speakerId === talk.speakerId) {
-      setFormError("Du bist bereits der Owner dieses Talks.");
-      return;
-    }
-    if (talk.coSpeakerIds.includes(speakerId)) {
-      setFormError("Dieser Speaker ist bereits Co-Speaker.");
-      return;
-    }
 
     setBusy(true);
     const { error, response } = await apiClient.POST("/api/Talks/{id}/co-speakers", {
       params: { path: { id: talk.id } },
-      body: { speakerId },
+      body: { speakerId: speaker.id },
     });
     setBusy(false);
 
     if (error) {
       setFormError(
         response.status === 404
-          ? "Zu dieser Speaker-ID gibt es kein Speaker-Profil."
+          ? "Zu diesem Speaker gibt es kein Speaker-Profil."
           : response.status === 403
             ? "Nur der Owner kann Co-Speaker verwalten."
             : response.status === 409
@@ -132,9 +155,15 @@ function CoSpeakersSection({
       return;
     }
 
-    setSpeakerIdInput("");
+    setNames((current) => ({
+      ...current,
+      [speaker.id]: `${speaker.firstName} ${speaker.lastName}`,
+    }));
+    setSearchInput("");
+    setHits([]);
+    setSearched(false);
     toast({ title: "Co-Speaker hinzugefügt." });
-    onChange([...talk.coSpeakerIds, speakerId]);
+    onChange([...talk.coSpeakerIds, speaker.id]);
   }
 
   async function handleRemove(speakerId: string) {
@@ -201,34 +230,68 @@ function CoSpeakersSection({
             hinzuzufügen.
           </p>
         ) : (
-          <form onSubmit={handleAdd} className="mt-4 max-w-lg space-y-1.5">
-            <label htmlFor="co-speaker-id" className="text-sm font-medium">
+          <div className="mt-4 max-w-lg space-y-1.5">
+            <label htmlFor="co-speaker-search" className="text-sm font-medium">
               Co-Speaker hinzufügen
             </label>
-            <div className="flex gap-2">
-              <input
-                id="co-speaker-id"
-                value={speakerIdInput}
-                onChange={(e) => setSpeakerIdInput(e.target.value)}
-                placeholder="Speaker-ID (steht im Profil des anderen Speakers)"
-                aria-invalid={formError !== null}
-                aria-describedby={formError ? "co-speaker-error" : undefined}
-                className="border-input bg-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 font-mono text-sm focus-visible:ring-2 focus-visible:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={busy || speakerIdInput.trim() === ""}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 shrink-0 items-center rounded-md px-4 text-sm font-medium disabled:pointer-events-none disabled:opacity-50"
-              >
-                Hinzufügen
-              </button>
-            </div>
+            <input
+              id="co-speaker-search"
+              type="search"
+              value={searchInput}
+              onChange={(e) => {
+                setSearchInput(e.target.value);
+                setFormError(null);
+                if (e.target.value.trim().length < MIN_SEARCH_LENGTH) {
+                  setHits([]);
+                  setSearched(false);
+                }
+              }}
+              placeholder={`Speaker nach Namen suchen (mindestens ${MIN_SEARCH_LENGTH} Zeichen)`}
+              autoComplete="off"
+              aria-invalid={formError !== null}
+              aria-describedby={formError ? "co-speaker-error" : undefined}
+              className="border-input bg-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            />
             {formError && (
               <p id="co-speaker-error" role="alert" className="text-destructive text-sm">
                 {formError}
               </p>
             )}
-          </form>
+            {searchable && searched && (
+              <div aria-live="polite">
+                {candidates.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    Kein passender Speaker gefunden. Der Speaker braucht ein Profil, um gefunden
+                    zu werden.
+                  </p>
+                ) : (
+                  <ul className="border-border divide-border divide-y rounded-md border">
+                    {candidates.map((hit) => (
+                      <li key={hit.id} className="flex items-center justify-between gap-2 p-2.5">
+                        <span className="text-sm">
+                          {hit.firstName} {hit.lastName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleAdd(hit)}
+                          disabled={busy}
+                          aria-label={`${hit.firstName} ${hit.lastName} als Co-Speaker hinzufügen`}
+                          className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center rounded-md px-3 text-xs font-medium disabled:pointer-events-none disabled:opacity-50"
+                        >
+                          Hinzufügen
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {totalHits > hits.length && (
+                  <p className="text-muted-foreground mt-1.5 text-xs">
+                    Es gibt weitere Treffer. Grenze die Suche mit mehr Zeichen ein.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         ))}
     </section>
   );
