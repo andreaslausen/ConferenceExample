@@ -13,9 +13,15 @@ namespace ConferenceExample.Speaker.Domain.SpeakerManagement;
 /// </summary>
 public interface ISpeakerReadModelRepository
 {
-    Task<SpeakerReadModel?> GetById(SpeakerId speakerId);
+    /// <summary>
+    /// Returns the speaker profile, or <c>Error.NotFound</c> when no such profile has been projected.
+    /// </summary>
+    Task<Result<SpeakerReadModel>> GetById(SpeakerId speakerId);
 
-    Task<SpeakerReadModel?> GetByUserId(UserId userId);
+    /// <summary>
+    /// Returns the profile owned by the account, or <c>Error.NotFound</c> when the account has none.
+    /// </summary>
+    Task<Result<SpeakerReadModel>> GetByUserId(UserId userId);
 
     /// <summary>
     /// Speakers whose first or last name matches the term, ordered by last then first name —

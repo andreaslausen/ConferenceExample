@@ -13,10 +13,13 @@ public class GetMyProfileQueryHandler(
     {
         var userId = new UserId(new GuidV7(currentUserService.GetCurrentUserId()));
 
-        var speaker = await speakerReadModelRepository.GetByUserId(userId);
+        var speakerResult = await speakerReadModelRepository.GetByUserId(userId);
+        if (speakerResult.IsFailure)
+        {
+            return speakerResult.Error;
+        }
 
-        if (speaker is null)
-            return Error.NotFound("No speaker profile exists for this account.");
+        var speaker = speakerResult.Value;
 
         return new GetMyProfileDto(
             speaker.Id,
