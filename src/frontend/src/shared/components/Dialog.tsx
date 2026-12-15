@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 interface Props {
   open: boolean;
@@ -107,14 +107,4 @@ export function Sheet({
       </div>
     </div>
   );
-}
-
-export function useDisclosure(initial = false) {
-  const [isOpen, setIsOpen] = useState(initial);
-  return {
-    isOpen,
-    open: () => setIsOpen(true),
-    close: () => setIsOpen(false),
-    toggle: () => setIsOpen((v) => !v),
-  };
 }

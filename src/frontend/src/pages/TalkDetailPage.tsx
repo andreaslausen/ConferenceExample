@@ -4,7 +4,7 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
-import { useToast } from "../shared/components/Toast";
+import { useToast } from "../shared/components/useToast";
 
 type Talk = components["schemas"]["GetTalkByIdDto"];
 type Submission = components["schemas"]["GetTalkSubmissionsDto"];
@@ -309,6 +309,14 @@ export default function TalkDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Reset to the loading state during render when the talk changes (not inside the effect).
+  const [loadedId, setLoadedId] = useState(id);
+  if (loadedId !== id) {
+    setLoadedId(id);
+    setLoading(true);
+    setError(null);
+  }
+
   useEffect(() => {
     apiClient.GET("/api/Speakers/profile").then(({ data }) => setMySpeakerId(data?.id ?? null));
   }, []);
@@ -317,12 +325,8 @@ export default function TalkDetailPage() {
     if (!id) return;
     let cancelled = false;
     let pollTimeout: ReturnType<typeof setTimeout> | undefined;
-    setLoading(true);
-    setError(null);
 
     async function load(showSkeleton: boolean) {
-      if (showSkeleton) setLoading(true);
-
       const [talkResult, submissionsResult] = await Promise.all([
         apiClient.GET("/api/Talks/{id}", { params: { path: { id: id! } } }),
         apiClient.GET("/api/Talks/{id}/submissions", { params: { path: { id: id! } } }),

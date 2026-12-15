@@ -1,17 +1,6 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
-
-export type Theme = "aurora" | "sunrise" | "ocean";
-
-interface ThemeContextValue {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-}
-
-const ThemeContext = createContext<ThemeContextValue>({
-  theme: "ocean",
-  setTheme: () => {},
-});
+import { ThemeContext, type Theme } from "./useTheme";
 
 function resolveInitialTheme(): Theme {
   const saved = localStorage.getItem("ui-theme");
@@ -37,8 +26,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       {children}
     </ThemeContext.Provider>
   );
-}
-
-export function useTheme() {
-  return useContext(ThemeContext);
 }

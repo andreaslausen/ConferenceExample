@@ -1,31 +1,10 @@
 import {
-  createContext,
-  useContext,
   useState,
   useCallback,
   type ReactNode,
 } from "react";
 import apiClient, { getToken, setToken, clearToken } from "../api/client";
-
-export type UserRole = "Speaker" | "Organizer" | "Attendee";
-
-export interface AuthUser {
-  id: string;
-  email: string;
-  role: UserRole;
-}
-
-interface AuthContextValue {
-  user: AuthUser | null;
-  token: string | null;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-  register: (
-    email: string,
-    password: string,
-    role: number,
-  ) => Promise<void>;
-}
+import { AuthContext, type AuthUser, type UserRole } from "./useAuth";
 
 function decodeJwt(token: string): AuthUser {
   const payload = JSON.parse(atob(token.split(".")[1])) as Record<
@@ -51,8 +30,6 @@ function restoreUser(): { token: string; user: AuthUser } | null {
     return null;
   }
 }
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const restored = restoreUser();
@@ -101,10 +78,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
-  return ctx;
 }

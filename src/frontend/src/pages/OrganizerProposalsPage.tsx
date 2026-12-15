@@ -1,11 +1,12 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
+import { useConferenceName } from "../shared/lib/useConferenceName";
 import { Sheet } from "../shared/components/Dialog";
-import { useToast } from "../shared/components/Toast";
+import { useToast } from "../shared/components/useToast";
 
 type Talk = components["schemas"]["GetConferenceTalksDto"];
 
@@ -41,6 +42,7 @@ function speakerNames(talk: Talk): string {
 
 export default function OrganizerProposalsPage() {
   const { id } = useParams<{ id: string }>();
+  const conferenceName = useConferenceName(id);
   const { toast } = useToast();
 
   const [talks, setTalks] = useState<Talk[]>([]);
@@ -51,23 +53,31 @@ export default function OrganizerProposalsPage() {
   const [selectedTalk, setSelectedTalk] = useState<Talk | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    if (!id) return;
+  // Reset to the loading state during render when the query changes (not inside the effect).
+  const requestKey = `${id}:${page}`;
+  const [loadedKey, setLoadedKey] = useState(requestKey);
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey);
     setLoading(true);
+  }
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
     apiClient
       .GET("/api/Conferences/{id}/talks", {
         params: { query: { page, pageSize: PAGE_SIZE }, path: { id } },
       })
       .then(({ data }) => {
+        if (cancelled) return;
         setTalks(data?.items ?? []);
         setTotalCount(Number(data?.totalCount ?? 0));
         setLoading(false);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [id, page]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -128,7 +138,7 @@ export default function OrganizerProposalsPage() {
       <Breadcrumbs
         items={[
           { label: "Konferenzen", to: "/organizer/conferences" },
-          { label: "Konferenz", to: `/organizer/conferences/${id}` },
+          { label: conferenceName, to: `/organizer/conferences/${id}` },
           { label: "Einreichungen" },
         ]}
       />

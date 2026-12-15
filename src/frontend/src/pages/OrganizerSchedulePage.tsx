@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import {
   DndContext,
@@ -14,7 +14,8 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
-import { useToast } from "../shared/components/Toast";
+import { useConferenceName } from "../shared/lib/useConferenceName";
+import { useToast } from "../shared/components/useToast";
 
 type ScheduledTalk = components["schemas"]["GetConferenceScheduleDto"];
 type Room = components["schemas"]["GetConferenceRoomsDto"];
@@ -131,6 +132,7 @@ function DropCell({
 
 export default function OrganizerSchedulePage() {
   const { id } = useParams<{ id: string }>();
+  const conferenceName = useConferenceName(id);
   const { toast } = useToast();
 
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -142,20 +144,22 @@ export default function OrganizerSchedulePage() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
-  const load = useCallback(async () => {
+  useEffect(() => {
     if (!id) return;
-    const [roomsRes, talksRes] = await Promise.all([
+    let cancelled = false;
+    Promise.all([
       apiClient.GET("/api/Conferences/{id}/rooms", { params: { path: { id } } }),
       apiClient.GET("/api/Conferences/{id}/schedule", { params: { path: { id } } }),
-    ]);
-    setRooms(roomsRes.data ?? []);
-    setTalks(talksRes.data ?? []);
-    setLoading(false);
+    ]).then(([roomsRes, talksRes]) => {
+      if (cancelled) return;
+      setRooms(roomsRes.data ?? []);
+      setTalks(talksRes.data ?? []);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   function handleDragStart(event: DragStartEvent) {
     const talk = talks.find((t) => t.id === event.active.id);
@@ -251,7 +255,7 @@ export default function OrganizerSchedulePage() {
       <Breadcrumbs
         items={[
           { label: "Konferenzen", to: "/organizer/conferences" },
-          { label: "Konferenz", to: `/organizer/conferences/${id}` },
+          { label: conferenceName, to: `/organizer/conferences/${id}` },
           { label: "Zeitplan" },
         ]}
       />

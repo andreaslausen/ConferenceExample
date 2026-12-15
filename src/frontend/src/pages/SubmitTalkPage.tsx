@@ -4,7 +4,7 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
-import { useToast } from "../shared/components/Toast";
+import { useToast } from "../shared/components/useToast";
 
 type Conference = components["schemas"]["GetAllConferencesDto"];
 type TalkType = components["schemas"]["GetConferenceTalkTypesDto"];
@@ -36,22 +36,28 @@ export default function SubmitTalkPage() {
       });
   }, []);
 
-  useEffect(() => {
-    if (!conferenceId) {
-      setTalkTypes([]);
-      setTalkTypeId("");
-      return;
-    }
-    setLoadingTalkTypes(true);
+  function handleConferenceChange(value: string) {
+    setConferenceId(value);
     setTalkTypeId("");
+    setTalkTypes([]);
+    setLoadingTalkTypes(value !== "");
+  }
+
+  useEffect(() => {
+    if (!conferenceId) return;
+    let cancelled = false;
     apiClient
       .GET("/api/Conferences/{id}/talk-types", {
         params: { path: { id: conferenceId } },
       })
       .then(({ data }) => {
+        if (cancelled) return;
         setTalkTypes(data ?? []);
         setLoadingTalkTypes(false);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [conferenceId]);
 
   async function handleSubmit(e: FormEvent) {
@@ -101,7 +107,7 @@ export default function SubmitTalkPage() {
             <select
               id="conference"
               value={conferenceId}
-              onChange={(e) => setConferenceId(e.target.value)}
+              onChange={(e) => handleConferenceChange(e.target.value)}
               required
               className="border-input bg-background focus-visible:ring-ring h-9 w-full rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
             >

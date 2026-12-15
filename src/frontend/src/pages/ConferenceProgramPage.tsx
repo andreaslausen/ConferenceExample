@@ -128,11 +128,17 @@ export default function ConferenceProgramPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Reset to the loading state during render when the conference changes (not inside the effect).
+  const [loadedId, setLoadedId] = useState(id);
+  if (loadedId !== id) {
+    setLoadedId(id);
+    setLoading(true);
+    setError(null);
+  }
+
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     Promise.all([
       apiClient.GET("/api/Conferences/{id}", { params: { path: { id } } }),

@@ -5,7 +5,7 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { ConfirmDialog } from "../shared/components/Dialog";
-import { useToast } from "../shared/components/Toast";
+import { useToast } from "../shared/components/useToast";
 
 type TalkType = components["schemas"]["GetConferenceTalkTypesDto"];
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
@@ -83,7 +83,7 @@ export default function OrganizerTalkTypesPage() {
       <Breadcrumbs
         items={[
           { label: "Konferenzen", to: "/organizer/conferences" },
-          { label: "Konferenz", to: `/organizer/conferences/${id}` },
+          { label: conference?.name ?? "Konferenz", to: `/organizer/conferences/${id}` },
           { label: "Talk-Typen" },
         ]}
       />

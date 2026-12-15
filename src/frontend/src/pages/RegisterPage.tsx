@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
-import { useAuth } from "../shared/auth/AuthContext";
+import { useAuth } from "../shared/auth/useAuth";
 
 const ROLES = [
   { label: "Speaker", value: 0 },

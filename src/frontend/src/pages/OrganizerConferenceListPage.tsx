@@ -23,9 +23,15 @@ export default function OrganizerConferenceListPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
+  // Reset to the loading state during render when the page changes (not inside the effect).
+  const [loadedPage, setLoadedPage] = useState(page);
+  if (loadedPage !== page) {
+    setLoadedPage(page);
+    setLoading(true);
+  }
+
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     apiClient
       .GET("/api/Conferences/my", { params: { query: { page, pageSize: PAGE_SIZE } } })
       .then(({ data }) => {

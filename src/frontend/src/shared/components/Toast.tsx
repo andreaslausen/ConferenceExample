@@ -1,27 +1,9 @@
 import {
-  createContext,
-  useContext,
   useState,
   useCallback,
   type ReactNode,
 } from "react";
-
-export type ToastVariant = "default" | "destructive";
-
-export interface Toast {
-  id: number;
-  title: string;
-  description?: string;
-  variant?: ToastVariant;
-}
-
-interface ToastContextValue {
-  toasts: Toast[];
-  toast: (t: Omit<Toast, "id">) => void;
-  dismiss: (id: number) => void;
-}
-
-const ToastContext = createContext<ToastContextValue | null>(null);
+import { ToastContext, type Toast } from "./useToast";
 
 let nextId = 0;
 
@@ -92,10 +74,4 @@ function ToastViewport({
       ))}
     </div>
   );
-}
-
-export function useToast(): Pick<ToastContextValue, "toast"> {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error("useToast must be used within ToastProvider");
-  return { toast: ctx.toast };
 }
