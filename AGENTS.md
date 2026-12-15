@@ -40,6 +40,8 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   use xUnit + NSubstitute. Do **not** use FluentAssertions. See `.agents/backend.md`.
 - The pre-commit hook auto-formats staged `.cs` files with CSharpier and regenerates
   architecture docs when `.adoc` files are staged — don't bypass it.
+- No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
+  see "UI texts" in `.agents/frontend.md`.
 
 ## CI
 

@@ -394,14 +394,9 @@ export default function OrganizerConferenceDetailPage() {
         ))}
       </div>
 
-      {/* Danger zone: only a draft without submissions can be deleted */}
+      {/* Only a draft without submissions can be deleted */}
       {isDeletable && (
-        <div className="border-destructive/30 mt-10 rounded-lg border p-4">
-          <h2 className="mb-1 text-base font-medium">Konferenz löschen</h2>
-          <p className="text-muted-foreground mb-3 text-xs">
-            Solange die Konferenz ein Entwurf ist und noch nichts eingereicht wurde, kann sie
-            gelöscht werden.
-          </p>
+        <div className="mt-10">
           <button
             onClick={handleDelete}
             disabled={deleting}

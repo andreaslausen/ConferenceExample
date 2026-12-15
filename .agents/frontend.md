@@ -35,6 +35,15 @@ npm run lint            # ESLint
 npm run generate-api   # regenerate TypeScript types from openapi.json
 ```
 
+## UI texts
+
+Don't add explanatory or help texts to the UI on your own initiative — no descriptions under
+headings, no hints that restate a rule the UI already shows through its behavior (e.g. a section
+that only appears when an action is possible needs no sentence saying when it is possible).
+Labels, confirmation dialogs and error messages are fine. A text that explains why an action is
+currently blocked (e.g. a disabled status change) is a response to a concrete state, not
+prophylactic. Add anything beyond that only when asked.
+
 ## Testing
 
 There are currently no frontend tests (no unit or component test setup). UI tests with
