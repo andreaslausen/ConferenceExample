@@ -4,6 +4,7 @@ using ConferenceExample.Conference.Application.AssignTalkToRoom;
 using ConferenceExample.Conference.Application.ChangeConferenceStatus;
 using ConferenceExample.Conference.Application.CreateConference;
 using ConferenceExample.Conference.Application.DefineTalkType;
+using ConferenceExample.Conference.Application.DeleteConference;
 using ConferenceExample.Conference.Application.GetAllConferences;
 using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
@@ -26,6 +27,7 @@ namespace ConferenceExample.Conference.Application;
 public class ConferenceService(
     ICreateConferenceCommandHandler createConferenceCommandHandler,
     IRenameConferenceCommandHandler renameConferenceCommandHandler,
+    IDeleteConferenceCommandHandler deleteConferenceCommandHandler,
     IUpdateConferenceDetailsCommandHandler updateConferenceDetailsCommandHandler,
     IChangeConferenceStatusCommandHandler changeConferenceStatusCommandHandler,
     IGetAllConferencesQueryHandler getAllConferencesQueryHandler,
@@ -67,6 +69,12 @@ public class ConferenceService(
     {
         var command = new RenameConferenceCommand(id, dto.Name);
         return await renameConferenceCommandHandler.Handle(command);
+    }
+
+    public async Task<Result> DeleteConference(Guid id)
+    {
+        var command = new DeleteConferenceCommand(id);
+        return await deleteConferenceCommandHandler.Handle(command);
     }
 
     public async Task<Result> UpdateConferenceDetails(Guid id, UpdateConferenceDetailsDto dto)

@@ -20,6 +20,7 @@ public class Conference : AggregateRoot
     public Location Location { get; private set; } = null!;
     public OrganizerId OrganizerId { get; private set; } = null!;
     public ConferenceStatus Status { get; private set; }
+    public bool IsDeleted { get; private set; }
     public IReadOnlyList<Talk> Talks => _talks;
     public IReadOnlyList<TalkType> TalkTypes => _talkTypes;
     public IReadOnlyList<Room> Rooms => _rooms;
@@ -67,6 +68,35 @@ public class Conference : AggregateRoot
         EnsureIsEditable();
 
         RaiseEvent(new ConferenceRenamedEvent(Id.Value, DateTimeOffset.UtcNow, name.Value));
+    }
+
+    /// <summary>
+    /// Deletes a conference that never got off the ground: it must still be a draft and must not
+    /// have received a single talk submission. Once speakers have been invited, the conference
+    /// is part of their history and can no longer disappear.
+    /// </summary>
+    public void Delete()
+    {
+        if (IsDeleted)
+        {
+            throw new DomainException("Conference has already been deleted.");
+        }
+
+        if (Status != ConferenceStatus.Draft)
+        {
+            throw new DomainException(
+                $"Conference cannot be deleted when status is '{Status}'. Only conferences in 'Draft' status can be deleted."
+            );
+        }
+
+        if (_talks.Any())
+        {
+            throw new DomainException(
+                "Conference cannot be deleted because talks have already been submitted."
+            );
+        }
+
+        RaiseEvent(new ConferenceDeletedEvent(Id.Value, DateTimeOffset.UtcNow));
     }
 
     public void ChangeStatus(ConferenceStatus newStatus)
@@ -371,6 +401,9 @@ public class Conference : AggregateRoot
                 break;
             case ConferenceStatusChangedEvent e:
                 Status = Enum.Parse<ConferenceStatus>(e.Status);
+                break;
+            case ConferenceDeletedEvent:
+                IsDeleted = true;
                 break;
             case ConferenceDetailsUpdatedEvent e:
                 Name = new Text(e.Name);

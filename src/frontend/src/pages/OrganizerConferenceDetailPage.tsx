@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent, type KeyboardEvent } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
@@ -33,6 +33,7 @@ const STATUS_ORDER = {
 export default function OrganizerConferenceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const [conference, setConference] = useState<ConferenceDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,6 +43,7 @@ export default function OrganizerConferenceDetailPage() {
   const [savingName, setSavingName] = useState(false);
 
   const [changingStatus, setChangingStatus] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -80,6 +82,27 @@ export default function OrganizerConferenceDetailPage() {
     if (e.key === "Escape") {
       setRenaming(false);
     }
+  }
+
+  async function handleDelete() {
+    if (!id || !conference) return;
+    if (
+      !window.confirm(
+        `Konferenz "${conference.name}" endgültig löschen? Das kann nicht rückgängig gemacht werden.`,
+      )
+    )
+      return;
+    setDeleting(true);
+    const { error } = await apiClient.DELETE("/api/Conferences/{id}", {
+      params: { path: { id } },
+    });
+    setDeleting(false);
+    if (error) {
+      toast({ title: "Löschen fehlgeschlagen.", variant: "destructive" });
+      return;
+    }
+    toast({ title: "Konferenz gelöscht." });
+    navigate("/organizer/conferences");
   }
 
   async function handleStatusChange(statusValue: number) {
@@ -148,6 +171,10 @@ export default function OrganizerConferenceDetailPage() {
     conference?.status &&
     STATUS_ORDER[conference.status as keyof typeof STATUS_ORDER] <
     STATUS_ORDER.CallForSpeakers;
+
+  // Only a draft that has not received any talk can be deleted (the backend enforces this too).
+  // Counts can be string | number from the API.
+  const isDeletable = conference.status === "Draft" && Number(conference.talksCount) === 0;
 
   // Validate if a status transition is allowed
   function canTransitionTo(targetStatusValue: number): { allowed: boolean; reason?: string } {
@@ -366,6 +393,19 @@ export default function OrganizerConferenceDetailPage() {
           </Link>
         ))}
       </div>
+
+      {/* Only a draft without submissions can be deleted */}
+      {isDeletable && (
+        <div className="mt-10">
+          <button
+            onClick={handleDelete}
+            disabled={deleting}
+            className="border-destructive text-destructive hover:bg-destructive/10 inline-flex h-9 items-center rounded-md border px-4 text-sm font-medium transition-colors disabled:opacity-50"
+          >
+            {deleting ? "Wird gelöscht…" : "Konferenz löschen"}
+          </button>
+        </div>
+      )}
     </PageLayout>
   );
 }

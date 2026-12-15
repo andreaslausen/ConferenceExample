@@ -2440,7 +2440,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <p><strong>Talk</strong> — a speaker who is neither owner nor co-speaker gets 404 from every talk endpoint. A <strong>co-speaker</strong> already knows the talk and may read it, so for them the owner-only operations (edit, delete, submit, manage co-speakers) answer 403. The check lives in <code>TalkOwnership.CheckOwner</code>.</p>
 </li>
 <li>
-<p><strong>Conference</strong> — all organizer-only endpoints (update, rename, status, rooms, talk types, talks, schedule, accept/reject/schedule/assign) answer 404 to anyone but the organizer who created the conference.</p>
+<p><strong>Conference</strong> — all organizer-only endpoints (update, rename, delete, status, rooms, talk types, talks, schedule, accept/reject/schedule/assign) answer 404 to anyone but the organizer who created the conference.</p>
 </li>
 <li>
 <p><strong>403 stays</strong> where the caller&#8217;s role is the problem, not the identity of the resource: <code>[Authorize(Roles = &#8230;&#8203;)]</code> (e.g. an organizer calling a speaker endpoint) and malformed token claims. This reveals nothing about any resource. 401 for unauthenticated requests is unaffected.</p>

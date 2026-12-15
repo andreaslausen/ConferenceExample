@@ -233,7 +233,7 @@ a|
 Whoever has no access to a resource at all gets *404 Not Found*, exactly as if the resource did not exist — on reads and writes alike:
 
 * *Talk* — a speaker who is neither owner nor co-speaker gets 404 from every talk endpoint. A *co-speaker* already knows the talk and may read it, so for them the owner-only operations (edit, delete, submit, manage co-speakers) answer 403. The check lives in `TalkOwnership.CheckOwner`.
-* *Conference* — all organizer-only endpoints (update, rename, status, rooms, talk types, talks, schedule, accept/reject/schedule/assign) answer 404 to anyone but the organizer who created the conference.
+* *Conference* — all organizer-only endpoints (update, rename, delete, status, rooms, talk types, talks, schedule, accept/reject/schedule/assign) answer 404 to anyone but the organizer who created the conference.
 * *403 stays* where the caller's role is the problem, not the identity of the resource: `[Authorize(Roles = ...)]` (e.g. an organizer calling a speaker endpoint) and malformed token claims. This reveals nothing about any resource. 401 for unauthenticated requests is unaffected.
 
 | Rationale
