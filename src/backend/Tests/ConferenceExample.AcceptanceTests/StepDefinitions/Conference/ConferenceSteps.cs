@@ -91,9 +91,8 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
             }
         );
 
-    [When("the organizer moves the start of the conference behind its existing end")]
-    public async Task WhenTheOrganizerMovesTheStartOfTheConferenceBehindItsExistingEnd() =>
-        // Only the start is sent; the handler merges it with the end already stored.
+    [When("the organizer updates the conference so that it starts but has no end")]
+    public async Task WhenTheOrganizerUpdatesTheConferenceSoThatItHasAStartButNoEnd() =>
         await UpdateConferenceDetails(
             new UpdateConferenceDetailsDto
             {
@@ -101,6 +100,29 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
                 Start = DateTimeOffset.UtcNow.AddMonths(3),
             }
         );
+
+    [When("the organizer updates the conference so that it ends but has no start")]
+    public async Task WhenTheOrganizerUpdatesTheConferenceSoThatItHasAnEndButNoStart() =>
+        await UpdateConferenceDetails(
+            new UpdateConferenceDetailsDto
+            {
+                Name = "Test Conference",
+                End = DateTimeOffset.UtcNow.AddMonths(3),
+            }
+        );
+
+    [When("the organizer removes both dates of the conference")]
+    public async Task WhenTheOrganizerRemovesBothDatesOfTheConference()
+    {
+        await UpdateConferenceDetails(
+            new UpdateConferenceDetailsDto
+            {
+                Name = "Test Conference",
+                LocationName = "Test Location",
+            }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
+    }
 
     [When("the organizer defines the talk type {string} for the conference")]
     public async Task WhenTheOrganizerDefinesATalkType(string name)
