@@ -24,10 +24,17 @@ export default function OrganizerNewConferencePage() {
 
   // Both values share the same fixed-width format, so they compare correctly as strings.
   const endBeforeStart = start !== "" && end !== "" && end < start;
+  // Start and end belong together: either both are set or both are empty.
+  const onlyOneDateSet = (start === "") !== (end === "");
+  const dateError = endBeforeStart
+    ? "Das Enddatum darf nicht vor dem Startdatum liegen."
+    : onlyOneDateSet
+      ? "Start- und Enddatum müssen zusammen angegeben werden."
+      : null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (endBeforeStart) return;
+    if (dateError) return;
     setSubmitting(true);
     const { data, error } = await apiClient.POST("/api/Conferences", {
       body: {
@@ -86,8 +93,8 @@ export default function OrganizerNewConferencePage() {
               max={end || undefined}
               value={start}
               onChange={(e) => setStart(e.target.value)}
-              aria-invalid={endBeforeStart}
-              aria-describedby={endBeforeStart ? "date-range-error" : undefined}
+              aria-invalid={dateError !== null}
+              aria-describedby={dateError ? "date-range-error" : undefined}
               className={INPUT_CLASS}
             />
           </div>
@@ -101,18 +108,18 @@ export default function OrganizerNewConferencePage() {
               min={start || undefined}
               value={end}
               onChange={(e) => setEnd(e.target.value)}
-              aria-invalid={endBeforeStart}
-              aria-describedby={endBeforeStart ? "date-range-error" : undefined}
+              aria-invalid={dateError !== null}
+              aria-describedby={dateError ? "date-range-error" : undefined}
               className={INPUT_CLASS}
             />
           </div>
-          {endBeforeStart && (
+          {dateError && (
             <p
               id="date-range-error"
               role="alert"
               className="text-destructive col-span-2 text-sm"
             >
-              Das Enddatum darf nicht vor dem Startdatum liegen.
+              {dateError}
             </p>
           )}
         </div>
@@ -194,7 +201,7 @@ export default function OrganizerNewConferencePage() {
         <div className="flex gap-2 pt-2">
           <button
             type="submit"
-            disabled={submitting || endBeforeStart}
+            disabled={submitting || dateError !== null}
             className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-4 text-sm font-medium disabled:pointer-events-none disabled:opacity-50"
           >
             {submitting ? "Erstellen…" : "Erstellen"}

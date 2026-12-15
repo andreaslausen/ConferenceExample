@@ -33,12 +33,10 @@ public class UpdateConferenceDetailsCommandHandler(
             return Error.NotFound($"Conference with id {conference.Id.Value} not found.");
         }
 
-        var start = command.Start ?? conference.ConferenceTime?.Start;
-        var end = command.End ?? conference.ConferenceTime?.End;
-
+        // The command replaces the details as a whole: omitted dates are removed, not kept.
         conference.UpdateDetails(
             new Text(command.Name),
-            ConferenceDetailsMapper.ToTime(start, end),
+            ConferenceDetailsMapper.ToTime(command.Start, command.End),
             ConferenceDetailsMapper.ToLocation(
                 command.LocationName,
                 command.Street,

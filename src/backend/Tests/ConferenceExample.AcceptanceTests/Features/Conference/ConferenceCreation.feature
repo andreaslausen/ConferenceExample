@@ -36,11 +36,23 @@ Feature: Conference Creation
     When the organizer updates the conference so that it ends before it starts
     Then the conference request fails with status 400
 
-  Scenario: A conference cannot be updated with a new start date after its existing end date
+  Scenario: A conference cannot be updated with a start date but no end date
     Given an organizer is registered
     And a conference exists that is not yet accepting submissions
-    When the organizer moves the start of the conference behind its existing end
+    When the organizer updates the conference so that it starts but has no end
     Then the conference request fails with status 400
+
+  Scenario: A conference cannot be updated with an end date but no start date
+    Given an organizer is registered
+    And a conference exists that is not yet accepting submissions
+    When the organizer updates the conference so that it ends but has no start
+    Then the conference request fails with status 400
+
+  Scenario: The dates of a conference can be removed again
+    Given an organizer is registered
+    And a conference exists that is not yet accepting submissions
+    When the organizer removes both dates of the conference
+    Then the conference details eventually show "Test Conference" at the venue "Test Location" without dates
 
   Scenario: A conference without details cannot open the call for speakers
     Given an organizer is registered

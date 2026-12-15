@@ -168,7 +168,13 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
             async () =>
             {
                 var model = await GetConferenceReadModel();
-                return model is not null && model.Name == name ? model : null;
+                return
+                    model is not null
+                    && model.Name == name
+                    && model.Start is null
+                    && model.End is null
+                    ? model
+                    : null;
             },
             $"Conference {state.ConferenceId} read model named {name}"
         );
@@ -193,7 +199,13 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
                 var dto = await response.Content.ReadFromJsonAsync<GetConferenceByIdDto>(
                     ResponseJsonOptions
                 );
-                return dto is not null && dto.Name == name ? dto : null;
+                return
+                    dto is not null
+                    && dto.Name == name
+                    && dto.StartDate is null
+                    && dto.EndDate is null
+                    ? dto
+                    : null;
             },
             $"GET /api/conferences/{state.ConferenceId} showing {name}"
         );

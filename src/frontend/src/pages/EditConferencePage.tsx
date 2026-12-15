@@ -55,6 +55,13 @@ export default function EditConferencePage() {
 
   // Both values share the same fixed-width format, so they compare correctly as strings.
   const endBeforeStart = start !== "" && end !== "" && end < start;
+  // Start and end belong together: either both are set or both are empty.
+  const onlyOneDateSet = (start === "") !== (end === "");
+  const dateError = endBeforeStart
+    ? "Das Enddatum darf nicht vor dem Startdatum liegen."
+    : onlyOneDateSet
+      ? "Start- und Enddatum müssen zusammen angegeben werden."
+      : null;
 
   useEffect(() => {
     if (!id) return;
@@ -78,7 +85,7 @@ export default function EditConferencePage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!id || endBeforeStart) return;
+    if (!id || dateError) return;
 
     setSaving(true);
     const { error } = await apiClient.PUT("/api/Conferences/{id}/details", {
@@ -175,8 +182,8 @@ export default function EditConferencePage() {
               max={end || undefined}
               value={start}
               onChange={(e) => setStart(e.target.value)}
-              aria-invalid={endBeforeStart}
-              aria-describedby={endBeforeStart ? "date-range-error" : undefined}
+              aria-invalid={dateError !== null}
+              aria-describedby={dateError ? "date-range-error" : undefined}
               className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
@@ -191,18 +198,18 @@ export default function EditConferencePage() {
               min={start || undefined}
               value={end}
               onChange={(e) => setEnd(e.target.value)}
-              aria-invalid={endBeforeStart}
-              aria-describedby={endBeforeStart ? "date-range-error" : undefined}
+              aria-invalid={dateError !== null}
+              aria-describedby={dateError ? "date-range-error" : undefined}
               className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
-          {endBeforeStart && (
+          {dateError && (
             <p
               id="date-range-error"
               role="alert"
               className="text-destructive text-sm sm:col-span-2"
             >
-              Das Enddatum darf nicht vor dem Startdatum liegen.
+              {dateError}
             </p>
           )}
         </div>
@@ -298,7 +305,7 @@ export default function EditConferencePage() {
         <div className="flex gap-3">
           <button
             type="submit"
-            disabled={saving || !isEditable || endBeforeStart}
+            disabled={saving || !isEditable || dateError !== null}
             className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Speichern..." : "Speichern"}
