@@ -25,6 +25,7 @@ public interface IConferenceService
 {
     Task<ConferenceCreatedDto> CreateConference(CreateConferenceDto createConferenceDto);
     Task<Result> RenameConference(Guid id, RenameConferenceDto dto);
+    Task<Result> DeleteConference(Guid id);
     Task<Result> UpdateConferenceDetails(Guid id, UpdateConferenceDetailsDto dto);
     Task<Result> ChangeConferenceStatus(Guid id, ChangeConferenceStatusDto dto);
     Task<(IReadOnlyList<GetAllConferencesDto> Items, int TotalCount)> GetAllConferences(

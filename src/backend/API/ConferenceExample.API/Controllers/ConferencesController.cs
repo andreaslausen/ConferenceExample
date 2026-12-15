@@ -76,6 +76,18 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         return Created($"/api/conferences/{result.Id}", result);
     }
 
+    [HttpDelete("{id:guid}", Name = "DeleteConference")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> DeleteConference(Guid id)
+    {
+        return (await conferenceService.DeleteConference(id)).Match(NoContent);
+    }
+
     [HttpPut("{id:guid}/details", Name = "UpdateConferenceDetails")]
     [Authorize(Roles = nameof(UserRole.Organizer))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -26,6 +26,10 @@ Content-Type: application/json
   "name": "DotNet Conf 2026 – Renamed"
 }
 
+### Delete Conference
+# Only possible while the conference is a Draft and no talk has been submitted
+DELETE {{host}}/api/conferences/019d72f9-5921-7747-8b80-ca80ebea76f3
+
 ### Change Conference Status to CallForSpeakers
 # Replace <conference-id> with the id returned by "Create Conference"
 PUT {{host}}/api/conferences/019d72f9-5921-7747-8b80-ca80ebea76f3/status

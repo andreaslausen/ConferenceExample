@@ -1529,6 +1529,138 @@ public class ConferenceTests
         );
     }
 
+    [Fact]
+    public void Delete_WhenDraftWithoutSubmissions_MarksConferenceDeletedAndRaisesEvent()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.Delete();
+
+        // Assert
+        Assert.True(conference.IsDeleted);
+        var deleted = Assert.IsType<ConferenceDeletedEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal(conference.Id.Value.Value, deleted.AggregateId);
+    }
+
+    [Fact]
+    public void Create_ConferenceIsNotDeleted()
+    {
+        Assert.False(CreateValidConference().IsDeleted);
+    }
+
+    [Fact]
+    public void Delete_AfterDefiningTalkTypesAndRooms_Succeeds()
+    {
+        // Setting a draft up does not make it undeletable; only submissions do.
+        var conference = CreateValidConference();
+        conference.DefineTalkType(new TalkTypeId(GuidV7.NewGuid()), new Text("Talk"), 45);
+        conference.AddRoom(new RoomId(GuidV7.NewGuid()), new Text("Main Hall"));
+
+        conference.Delete();
+
+        Assert.True(conference.IsDeleted);
+    }
+
+    [Theory]
+    [InlineData(ConferenceStatus.CallForSpeakers)]
+    [InlineData(ConferenceStatus.CallForSpeakersClosed)]
+    [InlineData(ConferenceStatus.ProgramPublished)]
+    public void Delete_WhenNotDraft_ThrowsDomainException(ConferenceStatus status)
+    {
+        // Arrange - reconstructed directly in the status under test, so no transition rules apply
+        var conference = ConferenceAggregate.LoadFromHistory([CreatedEvent(status)]);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(conference.Delete);
+        Assert.Contains("cannot be deleted", exception.Message);
+        Assert.Contains(status.ToString(), exception.Message);
+        Assert.False(conference.IsDeleted);
+        Assert.Empty(conference.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void Delete_WhenATalkWasSubmitted_ThrowsDomainException()
+    {
+        // Arrange - a conference only registers submissions while the call for speakers is open
+        // and cannot go back to Draft afterwards, so a draft that holds a submission can only be
+        // reconstructed from its history. Delete must still refuse it.
+        var created = CreatedEvent(ConferenceStatus.Draft);
+        var submitted = new TalkSubmissionRegisteredEvent(
+            created.AggregateId,
+            DateTimeOffset.UtcNow,
+            GuidV7.NewGuid(),
+            GuidV7.NewGuid()
+        );
+        var conference = ConferenceAggregate.LoadFromHistory([created, submitted]);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(conference.Delete);
+        Assert.Contains("talks have already been submitted", exception.Message);
+        Assert.False(conference.IsDeleted);
+        Assert.Empty(conference.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void Delete_Twice_ThrowsDomainException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        conference.Delete();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(conference.Delete);
+        Assert.Contains("already been deleted", exception.Message);
+    }
+
+    [Fact]
+    public void LoadFromHistory_ConferenceDeleted_RestoresDeletedState()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        conference.Delete();
+
+        // Act
+        var replayed = ConferenceAggregate.LoadFromHistory(conference.GetUncommittedEvents());
+
+        // Assert
+        Assert.True(replayed.IsDeleted);
+        Assert.Equal(1, replayed.Version);
+    }
+
+    [Fact]
+    public void ConferenceDeletedEvent_Constructor_InitializesProperties()
+    {
+        Guid aggregateId = GuidV7.NewGuid();
+        var occurredAt = DateTimeOffset.UtcNow;
+
+        var @event = new ConferenceDeletedEvent(aggregateId, occurredAt);
+
+        Assert.Equal(aggregateId, @event.AggregateId);
+        Assert.Equal(occurredAt, @event.OccurredAt);
+    }
+
+    private static ConferenceCreatedEvent CreatedEvent(ConferenceStatus status) =>
+        new(
+            GuidV7.NewGuid(),
+            DateTimeOffset.UtcNow,
+            "Test Conference",
+            DateTimeOffset.UtcNow.AddDays(30),
+            DateTimeOffset.UtcNow.AddDays(32),
+            "Test Venue",
+            "123 Main St",
+            "Springfield",
+            "IL",
+            "62701",
+            "US",
+            GuidV7.NewGuid(),
+            status.ToString()
+        );
+
     private static ConferenceAggregate CreateValidConference()
     {
         var id = new ConferenceId(GuidV7.NewGuid());

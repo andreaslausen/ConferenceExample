@@ -48,6 +48,17 @@ those subscriptions.
 **Deleting a talk** removes it from the speaker's list only; conferences keep the submissions
 they already registered.
 
+### Deleting a conference
+
+`Conference.Delete()` (`DELETE /api/conferences/{id}`, organizer who created it only) raises
+`ConferenceDeletedEvent` — but only for a conference in `Draft` that has not registered a single
+talk submission (otherwise `DomainException` → 409). `ConferenceRepository.GetById` answers
+`NotFound` for a deleted conference, so every other use case, including a late talk submission,
+treats it as nonexistent; the read model document is removed by `ConferenceEventHandler`. A draft
+cannot hold a submission through the normal flow (submissions are only registered during the call
+for speakers, and going back to `Draft` requires there be none), so the submission check is a
+safeguard for the invariant rather than a path you can reach via the API.
+
 ### Co-speakers
 
 The owner (and only the owner) manages a talk's co-speakers via `Talk.AddCoSpeaker` /

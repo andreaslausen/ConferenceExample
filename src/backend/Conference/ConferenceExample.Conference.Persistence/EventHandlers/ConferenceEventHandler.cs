@@ -79,6 +79,15 @@ public class ConferenceEventHandler
         await _readModelRepository.Update(readModel);
     }
 
+    /// <summary>
+    /// A conference can only be deleted while it is a draft without submissions, so there is
+    /// nothing else (talk documents, ...) to clean up: dropping its document is all there is to do.
+    /// </summary>
+    public async Task HandleConferenceDeleted(StoredEvent storedEvent)
+    {
+        await _readModelRepository.Delete(storedEvent.AggregateId);
+    }
+
     public async Task HandleConferenceDetailsUpdated(StoredEvent storedEvent)
     {
         var payload = JsonSerializer.Deserialize<DetailsUpdatedPayload>(storedEvent.Payload);

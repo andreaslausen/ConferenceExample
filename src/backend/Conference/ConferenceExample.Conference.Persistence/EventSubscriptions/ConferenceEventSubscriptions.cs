@@ -34,6 +34,9 @@ public static class ConferenceEventSubscriptions
             nameof(ConferenceStatusChangedEvent),
             (h, e) => h.HandleConferenceStatusChanged(e)
         );
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(ConferenceDeletedEvent), (h, e) =>
+            h.HandleConferenceDeleted(e)
+        );
         SubscribeConferenceHandler(
             eventBus,
             scopeFactory,

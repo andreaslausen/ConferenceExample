@@ -16,6 +16,7 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         [nameof(ConferenceCreatedEvent)] = typeof(ConferenceCreatedEvent),
         [nameof(ConferenceRenamedEvent)] = typeof(ConferenceRenamedEvent),
         [nameof(ConferenceStatusChangedEvent)] = typeof(ConferenceStatusChangedEvent),
+        [nameof(ConferenceDeletedEvent)] = typeof(ConferenceDeletedEvent),
         [nameof(ConferenceDetailsUpdatedEvent)] = typeof(ConferenceDetailsUpdatedEvent),
         [nameof(TalkSubmissionRegisteredEvent)] = typeof(TalkSubmissionRegisteredEvent),
         [nameof(TalkSubmissionRejectedEvent)] = typeof(TalkSubmissionRejectedEvent),
@@ -39,7 +40,16 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         }
 
         var domainEvents = storedEvents.Select(Deserialize).ToList();
-        return ConferenceAggregate.LoadFromHistory(domainEvents);
+        var conference = ConferenceAggregate.LoadFromHistory(domainEvents);
+
+        // A deleted conference is gone as far as the rest of the system is concerned: nothing may
+        // rename it, change it or register submissions for it any more.
+        if (conference.IsDeleted)
+        {
+            return Error.NotFound($"Conference with id {id.Value} not found.");
+        }
+
+        return conference;
     }
 
     public async Task Save(ConferenceAggregate conference)

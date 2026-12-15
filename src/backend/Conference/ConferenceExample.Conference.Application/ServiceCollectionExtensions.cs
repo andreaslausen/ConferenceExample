@@ -4,6 +4,7 @@ using ConferenceExample.Conference.Application.AssignTalkToRoom;
 using ConferenceExample.Conference.Application.ChangeConferenceStatus;
 using ConferenceExample.Conference.Application.CreateConference;
 using ConferenceExample.Conference.Application.DefineTalkType;
+using ConferenceExample.Conference.Application.DeleteConference;
 using ConferenceExample.Conference.Application.GetAllConferences;
 using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
@@ -30,6 +31,7 @@ public static class ServiceCollectionExtensions
         // Command Handlers
         services.AddScoped<ICreateConferenceCommandHandler, CreateConferenceCommandHandler>();
         services.AddScoped<IRenameConferenceCommandHandler, RenameConferenceCommandHandler>();
+        services.AddScoped<IDeleteConferenceCommandHandler, DeleteConferenceCommandHandler>();
         services.AddScoped<
             IUpdateConferenceDetailsCommandHandler,
             UpdateConferenceDetailsCommandHandler
