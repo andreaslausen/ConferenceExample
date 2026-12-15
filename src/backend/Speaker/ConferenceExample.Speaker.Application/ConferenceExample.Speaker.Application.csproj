@@ -5,8 +5,7 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
-  <ItemGroup>
-  </ItemGroup>
+  <ItemGroup></ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ConferenceExample.Speaker.Domain\ConferenceExample.Speaker.Domain.csproj" />
   </ItemGroup>

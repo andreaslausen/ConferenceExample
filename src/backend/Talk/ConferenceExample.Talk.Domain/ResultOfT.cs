@@ -18,9 +18,7 @@ public sealed class Result<T> : Result
         : base(error) { }
 
     public T Value =>
-        IsSuccess
-            ? _value!
-            : throw new InvalidOperationException("A failed result has no value.");
+        IsSuccess ? _value! : throw new InvalidOperationException("A failed result has no value.");
 
     public static Result<T> Success(T value) => new(value);
 

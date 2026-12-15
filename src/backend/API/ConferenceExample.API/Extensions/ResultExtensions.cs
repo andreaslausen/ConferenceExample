@@ -18,10 +18,8 @@ namespace ConferenceExample.API.Extensions;
 /// </summary>
 public static class ResultExtensions
 {
-    public static ActionResult Match(
-        this ConferenceResult result,
-        Func<ActionResult> onSuccess
-    ) => result.IsSuccess ? onSuccess() : ToProblem(result.Error);
+    public static ActionResult Match(this ConferenceResult result, Func<ActionResult> onSuccess) =>
+        result.IsSuccess ? onSuccess() : ToProblem(result.Error);
 
     public static ActionResult Match<T>(
         this ConferenceExample.Conference.Domain.Result<T> result,

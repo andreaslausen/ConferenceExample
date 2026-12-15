@@ -14,14 +14,11 @@ public static class Dependencies
     )
     {
         var allowedTypes = Types().That().ResideInAssembly(source);
-        allowedTypes = target.Aggregate(
-            allowedTypes,
-            (current, assembly) => current.Or().ResideInAssembly(assembly)
+        allowedTypes = target.Aggregate(allowedTypes, (current, assembly) =>
+            current.Or().ResideInAssembly(assembly)
         );
-        allowedTypes = allowedNamespaces.Aggregate(
-            allowedTypes,
-            (current, allowedNamespace) =>
-                current.Or().ResideInNamespaceMatching($"{allowedNamespace}.*")
+        allowedTypes = allowedNamespaces.Aggregate(allowedTypes, (current, allowedNamespace) =>
+            current.Or().ResideInNamespaceMatching($"{allowedNamespace}.*")
         );
 
         var rule = Types().That().ResideInAssembly(source).Should().OnlyDependOn(allowedTypes);
@@ -42,14 +39,11 @@ public static class Dependencies
     )
     {
         var allowedTypes = Types().That().ResideInNamespaceMatching($"{sourceNamespace}.*");
-        allowedTypes = target.Aggregate(
-            allowedTypes,
-            (current, assembly) => current.Or().ResideInAssembly(assembly)
+        allowedTypes = target.Aggregate(allowedTypes, (current, assembly) =>
+            current.Or().ResideInAssembly(assembly)
         );
-        allowedTypes = allowedNamespaces.Aggregate(
-            allowedTypes,
-            (current, allowedNamespace) =>
-                current.Or().ResideInNamespaceMatching($"{allowedNamespace}.*")
+        allowedTypes = allowedNamespaces.Aggregate(allowedTypes, (current, allowedNamespace) =>
+            current.Or().ResideInNamespaceMatching($"{allowedNamespace}.*")
         );
 
         var rule = Types()

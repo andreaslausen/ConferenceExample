@@ -7,8 +7,8 @@ using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
 using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
-using ConferenceExample.Talk.Domain.ValueObjects;
 using ConferenceExample.Talk.Domain;
+using ConferenceExample.Talk.Domain.ValueObjects;
 
 namespace ConferenceExample.Talk.Application;
 
@@ -76,10 +76,15 @@ public class TalkService(
 
     public async Task<Result> RemoveCoSpeaker(Guid talkId, Guid coSpeakerId)
     {
-        return await removeCoSpeakerCommandHandler.Handle(new RemoveCoSpeakerCommand(talkId, coSpeakerId));
+        return await removeCoSpeakerCommandHandler.Handle(
+            new RemoveCoSpeakerCommand(talkId, coSpeakerId)
+        );
     }
 
-    public async Task<Result> SubmitTalkToConference(Guid talkId, SubmitTalkToConferenceDto submitTalkDto)
+    public async Task<Result> SubmitTalkToConference(
+        Guid talkId,
+        SubmitTalkToConferenceDto submitTalkDto
+    )
     {
         var command = new SubmitTalkToConferenceCommand(
             talkId,
