@@ -5,10 +5,10 @@ public record UpdateConferenceDetailsCommand(
     string Name,
     DateTimeOffset? Start,
     DateTimeOffset? End,
-    string LocationName,
-    string Street,
-    string City,
-    string State,
-    string PostalCode,
-    string Country
+    string? LocationName,
+    string? Street,
+    string? City,
+    string? State,
+    string? PostalCode,
+    string? Country
 );

@@ -15,28 +15,28 @@ public class ConferenceDocument
     public string Name { get; set; } = string.Empty;
 
     [BsonElement("start")]
-    public DateTimeOffset Start { get; set; }
+    public DateTimeOffset? Start { get; set; }
 
     [BsonElement("end")]
-    public DateTimeOffset End { get; set; }
+    public DateTimeOffset? End { get; set; }
 
     [BsonElement("locationName")]
-    public string LocationName { get; set; } = string.Empty;
+    public string? LocationName { get; set; }
 
     [BsonElement("street")]
-    public string Street { get; set; } = string.Empty;
+    public string? Street { get; set; }
 
     [BsonElement("city")]
-    public string City { get; set; } = string.Empty;
+    public string? City { get; set; }
 
     [BsonElement("state")]
-    public string State { get; set; } = string.Empty;
+    public string? State { get; set; }
 
     [BsonElement("postalCode")]
-    public string PostalCode { get; set; } = string.Empty;
+    public string? PostalCode { get; set; }
 
     [BsonElement("country")]
-    public string Country { get; set; } = string.Empty;
+    public string? Country { get; set; }
 
     [BsonElement("organizerId")]
     [BsonRepresentation(BsonType.String)]

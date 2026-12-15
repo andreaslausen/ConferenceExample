@@ -33,21 +33,19 @@ public class UpdateConferenceDetailsCommandHandler(
             return Error.NotFound($"Conference with id {conference.Id.Value} not found.");
         }
 
-        var start = command.Start ?? conference.ConferenceTime.Start;
-        var end = command.End ?? conference.ConferenceTime.End;
+        var start = command.Start ?? conference.ConferenceTime?.Start;
+        var end = command.End ?? conference.ConferenceTime?.End;
 
         conference.UpdateDetails(
             new Text(command.Name),
-            new Time(start, end),
-            new Location(
-                new Text(command.LocationName),
-                new Address(
-                    command.Street,
-                    command.City,
-                    command.State,
-                    command.PostalCode,
-                    command.Country
-                )
+            ConferenceDetailsMapper.ToTime(start, end),
+            ConferenceDetailsMapper.ToLocation(
+                command.LocationName,
+                command.Street,
+                command.City,
+                command.State,
+                command.PostalCode,
+                command.Country
             )
         );
         await conferenceRepository.Save(conference);

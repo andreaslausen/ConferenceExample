@@ -10,29 +10,21 @@ public class GetConferenceByIdDto
     [Required]
     public required string Name { get; init; }
 
-    [Required]
-    public required DateTimeOffset StartDate { get; init; }
+    public DateTimeOffset? StartDate { get; init; }
 
-    [Required]
-    public required DateTimeOffset EndDate { get; init; }
+    public DateTimeOffset? EndDate { get; init; }
 
-    [Required]
-    public required string LocationName { get; init; }
+    public string? LocationName { get; init; }
 
-    [Required]
-    public required string Street { get; init; }
+    public string? Street { get; init; }
 
-    [Required]
-    public required string City { get; init; }
+    public string? City { get; init; }
 
-    [Required]
-    public required string State { get; init; }
+    public string? State { get; init; }
 
-    [Required]
-    public required string PostalCode { get; init; }
+    public string? PostalCode { get; init; }
 
-    [Required]
-    public required string Country { get; init; }
+    public string? Country { get; init; }
 
     [Required]
     public required Guid OrganizerId { get; init; }

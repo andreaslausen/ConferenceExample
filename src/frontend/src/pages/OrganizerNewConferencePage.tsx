@@ -30,12 +30,12 @@ export default function OrganizerNewConferencePage() {
         name,
         start: start ? new Date(start).toISOString() : undefined,
         end: end ? new Date(end).toISOString() : undefined,
-        locationName,
-        street,
-        city,
-        state,
-        postalCode,
-        country,
+        locationName: locationName.trim() || undefined,
+        street: street.trim() || undefined,
+        city: city.trim() || undefined,
+        state: state.trim() || undefined,
+        postalCode: postalCode.trim() || undefined,
+        country: country.trim() || undefined,
       },
     });
     if (error || !data) {
@@ -100,11 +100,10 @@ export default function OrganizerNewConferencePage() {
 
         <div className="space-y-1.5">
           <label htmlFor="locationName" className="text-sm font-medium">
-            Veranstaltungsort <span aria-hidden="true" className="text-destructive">*</span>
+            Veranstaltungsort
           </label>
           <input
             id="locationName"
-            required
             value={locationName}
             onChange={(e) => setLocationName(e.target.value)}
             className={INPUT_CLASS}
@@ -113,11 +112,10 @@ export default function OrganizerNewConferencePage() {
 
         <div className="space-y-1.5">
           <label htmlFor="street" className="text-sm font-medium">
-            Straße <span aria-hidden="true" className="text-destructive">*</span>
+            Straße
           </label>
           <input
             id="street"
-            required
             value={street}
             onChange={(e) => setStreet(e.target.value)}
             className={INPUT_CLASS}
@@ -127,11 +125,10 @@ export default function OrganizerNewConferencePage() {
         <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1.5">
             <label htmlFor="postalCode" className="text-sm font-medium">
-              PLZ <span aria-hidden="true" className="text-destructive">*</span>
+              PLZ
             </label>
             <input
               id="postalCode"
-              required
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
               className={INPUT_CLASS}
@@ -139,11 +136,10 @@ export default function OrganizerNewConferencePage() {
           </div>
           <div className="col-span-2 space-y-1.5">
             <label htmlFor="city" className="text-sm font-medium">
-              Stadt <span aria-hidden="true" className="text-destructive">*</span>
+              Stadt
             </label>
             <input
               id="city"
-              required
               value={city}
               onChange={(e) => setCity(e.target.value)}
               className={INPUT_CLASS}
@@ -154,11 +150,10 @@ export default function OrganizerNewConferencePage() {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label htmlFor="state" className="text-sm font-medium">
-              Bundesland / Region <span aria-hidden="true" className="text-destructive">*</span>
+              Bundesland / Region
             </label>
             <input
               id="state"
-              required
               value={state}
               onChange={(e) => setState(e.target.value)}
               className={INPUT_CLASS}
@@ -166,11 +161,10 @@ export default function OrganizerNewConferencePage() {
           </div>
           <div className="space-y-1.5">
             <label htmlFor="country" className="text-sm font-medium">
-              Land <span aria-hidden="true" className="text-destructive">*</span>
+              Land
             </label>
             <input
               id="country"
-              required
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               className={INPUT_CLASS}

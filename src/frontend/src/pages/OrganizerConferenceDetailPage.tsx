@@ -5,6 +5,7 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/Toast";
+import { DATES_PENDING, LOCATION_PENDING, formatDateRange, formatLocation } from "../shared/lib/conferenceFormat";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
 
@@ -28,14 +29,6 @@ const STATUS_ORDER = {
   CallForSpeakersClosed: 2,
   ProgramPublished: 3,
 } as const;
-
-function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("de-DE", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(iso));
-}
 
 export default function OrganizerConferenceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -283,8 +276,8 @@ export default function OrganizerConferenceDetailPage() {
 
       <div className="mb-4 flex items-center justify-between">
         <p className="text-muted-foreground text-sm">
-          {formatDate(conference.startDate)} – {formatDate(conference.endDate)} ·{" "}
-          {conference.locationName}, {conference.city}
+          {formatDateRange(conference.startDate, conference.endDate) ?? DATES_PENDING} ·{" "}
+          {formatLocation(conference.locationName, conference.city) ?? LOCATION_PENDING}
         </p>
         {isEditable ? (
           <Link

@@ -43,6 +43,72 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         state.SignOut();
     }
 
+    [When("the organizer creates a conference named {string} without any other details")]
+    public async Task WhenTheOrganizerCreatesAConferenceWithoutAnyOtherDetails(string name) =>
+        await CreateConference(new CreateConferenceDto { Name = name });
+
+    [When("the organizer creates a conference named {string} at the venue {string}")]
+    public async Task WhenTheOrganizerCreatesAConferenceAtTheVenue(
+        string name,
+        string locationName
+    ) =>
+        await CreateConference(
+            new CreateConferenceDto { Name = name, LocationName = locationName }
+        );
+
+    [When("the organizer creates a conference with the name {string}")]
+    public async Task WhenTheOrganizerCreatesAConferenceWithTheName(string name) =>
+        await CreateConference(new CreateConferenceDto { Name = name });
+
+    [When(
+        "the organizer creates a conference named {string} that starts next month but has no end"
+    )]
+    public async Task WhenTheOrganizerCreatesAConferenceWithAStartButNoEnd(string name) =>
+        await CreateConference(
+            new CreateConferenceDto { Name = name, Start = DateTimeOffset.UtcNow.AddMonths(1) }
+        );
+
+    [When("the organizer defines the talk type {string} for the conference")]
+    public async Task WhenTheOrganizerDefinesATalkType(string name)
+    {
+        state.SignInAsOrganizer();
+        var response = await httpClient.PostAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/talk-types",
+            new DefineTalkTypeDto(name, 30)
+        );
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [When("the organizer opens the call for speakers")]
+    public async Task WhenTheOrganizerOpensTheCallForSpeakers()
+    {
+        state.SignInAsOrganizer();
+        state.LastResponse = await httpClient.PutAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/status",
+            new ChangeConferenceStatusDto { Status = ConferenceStatus.CallForSpeakers }
+        );
+    }
+
+    [Then("the conference is created")]
+    public void ThenTheConferenceIsCreated() =>
+        Assert.Equal(HttpStatusCode.Created, state.LastResponse.StatusCode);
+
+    private async Task CreateConference(CreateConferenceDto dto)
+    {
+        state.SignInAsOrganizer();
+        state.LastResponse = await httpClient.PostAsJsonAsync("/api/conferences", dto);
+
+        if (state.LastResponse.StatusCode == HttpStatusCode.Created)
+        {
+            var conference =
+                await state.LastResponse.Content.ReadFromJsonAsync<ConferenceCreatedDto>(
+                    ResponseJsonOptions
+                );
+            Assert.NotNull(conference);
+            state.ConferenceId = conference.Id;
+        }
+    }
+
     private async Task CreateConferenceWithTalkType()
     {
         state.SignInAsOrganizer();

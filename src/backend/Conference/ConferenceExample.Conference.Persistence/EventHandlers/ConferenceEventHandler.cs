@@ -197,14 +197,14 @@ public class ConferenceEventHandler
 
     private record ConferenceCreatedPayload(
         string Name,
-        DateTimeOffset Start,
-        DateTimeOffset End,
-        string LocationName,
-        string Street,
-        string City,
-        string State,
-        string PostalCode,
-        string Country,
+        DateTimeOffset? Start,
+        DateTimeOffset? End,
+        string? LocationName,
+        string? Street,
+        string? City,
+        string? State,
+        string? PostalCode,
+        string? Country,
         Guid OrganizerId,
         string Status
     );
@@ -215,14 +215,14 @@ public class ConferenceEventHandler
 
     private record DetailsUpdatedPayload(
         string Name,
-        DateTimeOffset Start,
-        DateTimeOffset End,
-        string LocationName,
-        string Street,
-        string City,
-        string State,
-        string PostalCode,
-        string Country
+        DateTimeOffset? Start,
+        DateTimeOffset? End,
+        string? LocationName,
+        string? Street,
+        string? City,
+        string? State,
+        string? PostalCode,
+        string? Country
     );
 
     private record TalkTypeDefinedPayload(
