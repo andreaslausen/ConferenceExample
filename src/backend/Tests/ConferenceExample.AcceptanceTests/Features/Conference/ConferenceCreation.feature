@@ -25,6 +25,23 @@ Feature: Conference Creation
     When the organizer creates a conference named "Half Dated Conference" that starts next month but has no end
     Then the conference request fails with status 400
 
+  Scenario: A conference cannot be created with an end date before its start date
+    Given an organizer is registered
+    When the organizer creates a conference named "Backwards Conference" that ends before it starts
+    Then the conference request fails with status 400
+
+  Scenario: A conference cannot be updated with an end date before its start date
+    Given an organizer is registered
+    And a conference exists that is not yet accepting submissions
+    When the organizer updates the conference so that it ends before it starts
+    Then the conference request fails with status 400
+
+  Scenario: A conference cannot be updated with a new start date after its existing end date
+    Given an organizer is registered
+    And a conference exists that is not yet accepting submissions
+    When the organizer moves the start of the conference behind its existing end
+    Then the conference request fails with status 400
+
   Scenario: A conference without details cannot open the call for speakers
     Given an organizer is registered
     When the organizer creates a conference named "Name Only Conference" without any other details
