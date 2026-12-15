@@ -5,6 +5,7 @@ using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.Conference.Application.ChangeConferenceStatus;
 using ConferenceExample.Conference.Application.CreateConference;
 using ConferenceExample.Conference.Application.DefineTalkType;
+using ConferenceExample.Conference.Application.UpdateConferenceDetails;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using Reqnroll;
 using Xunit;
@@ -68,6 +69,39 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
             new CreateConferenceDto { Name = name, Start = DateTimeOffset.UtcNow.AddMonths(1) }
         );
 
+    [When("the organizer creates a conference named {string} that ends before it starts")]
+    public async Task WhenTheOrganizerCreatesAConferenceThatEndsBeforeItStarts(string name) =>
+        await CreateConference(
+            new CreateConferenceDto
+            {
+                Name = name,
+                Start = DateTimeOffset.UtcNow.AddMonths(1),
+                End = DateTimeOffset.UtcNow.AddMonths(1).AddDays(-1),
+            }
+        );
+
+    [When("the organizer updates the conference so that it ends before it starts")]
+    public async Task WhenTheOrganizerUpdatesTheConferenceSoThatItEndsBeforeItStarts() =>
+        await UpdateConferenceDetails(
+            new UpdateConferenceDetailsDto
+            {
+                Name = "Test Conference",
+                Start = DateTimeOffset.UtcNow.AddMonths(2),
+                End = DateTimeOffset.UtcNow.AddMonths(2).AddDays(-1),
+            }
+        );
+
+    [When("the organizer moves the start of the conference behind its existing end")]
+    public async Task WhenTheOrganizerMovesTheStartOfTheConferenceBehindItsExistingEnd() =>
+        // Only the start is sent; the handler merges it with the end already stored.
+        await UpdateConferenceDetails(
+            new UpdateConferenceDetailsDto
+            {
+                Name = "Test Conference",
+                Start = DateTimeOffset.UtcNow.AddMonths(3),
+            }
+        );
+
     [When("the organizer defines the talk type {string} for the conference")]
     public async Task WhenTheOrganizerDefinesATalkType(string name)
     {
@@ -92,6 +126,15 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
     [Then("the conference is created")]
     public void ThenTheConferenceIsCreated() =>
         Assert.Equal(HttpStatusCode.Created, state.LastResponse.StatusCode);
+
+    private async Task UpdateConferenceDetails(UpdateConferenceDetailsDto dto)
+    {
+        state.SignInAsOrganizer();
+        state.LastResponse = await httpClient.PutAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/details",
+            dto
+        );
+    }
 
     private async Task CreateConference(CreateConferenceDto dto)
     {

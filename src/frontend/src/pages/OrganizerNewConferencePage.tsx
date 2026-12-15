@@ -22,8 +22,12 @@ export default function OrganizerNewConferencePage() {
   const [postalCode, setPostalCode] = useState("");
   const [country, setCountry] = useState("");
 
+  // Both values share the same fixed-width format, so they compare correctly as strings.
+  const endBeforeStart = start !== "" && end !== "" && end < start;
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (endBeforeStart) return;
     setSubmitting(true);
     const { data, error } = await apiClient.POST("/api/Conferences", {
       body: {
@@ -79,8 +83,11 @@ export default function OrganizerNewConferencePage() {
             <input
               id="start"
               type="date"
+              max={end || undefined}
               value={start}
               onChange={(e) => setStart(e.target.value)}
+              aria-invalid={endBeforeStart}
+              aria-describedby={endBeforeStart ? "date-range-error" : undefined}
               className={INPUT_CLASS}
             />
           </div>
@@ -91,11 +98,23 @@ export default function OrganizerNewConferencePage() {
             <input
               id="end"
               type="date"
+              min={start || undefined}
               value={end}
               onChange={(e) => setEnd(e.target.value)}
+              aria-invalid={endBeforeStart}
+              aria-describedby={endBeforeStart ? "date-range-error" : undefined}
               className={INPUT_CLASS}
             />
           </div>
+          {endBeforeStart && (
+            <p
+              id="date-range-error"
+              role="alert"
+              className="text-destructive col-span-2 text-sm"
+            >
+              Das Enddatum darf nicht vor dem Startdatum liegen.
+            </p>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -175,7 +194,7 @@ export default function OrganizerNewConferencePage() {
         <div className="flex gap-2 pt-2">
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || endBeforeStart}
             className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-4 text-sm font-medium disabled:pointer-events-none disabled:opacity-50"
           >
             {submitting ? "Erstellen…" : "Erstellen"}

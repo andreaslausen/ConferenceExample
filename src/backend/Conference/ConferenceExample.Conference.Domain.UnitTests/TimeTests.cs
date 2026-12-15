@@ -43,4 +43,30 @@ public class TimeTests
         // Act & Assert
         Assert.NotEqual(time1, time2);
     }
+
+    [Fact]
+    public void Constructor_EndBeforeStart_ThrowsArgumentException()
+    {
+        // Arrange
+        var start = DateTimeOffset.UtcNow;
+        var end = start.AddTicks(-1);
+
+        // Act & Assert
+        var exception = Assert.Throws<ArgumentException>(() => new Time(start, end));
+        Assert.Equal("end", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_EndEqualToStart_IsAllowed()
+    {
+        // Arrange
+        var start = DateTimeOffset.UtcNow;
+
+        // Act
+        var time = new Time(start, start);
+
+        // Assert
+        Assert.Equal(start, time.Start);
+        Assert.Equal(start, time.End);
+    }
 }

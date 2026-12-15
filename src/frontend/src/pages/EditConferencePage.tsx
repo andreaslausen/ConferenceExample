@@ -53,6 +53,9 @@ export default function EditConferencePage() {
     STATUS_ORDER[conference.status as keyof typeof STATUS_ORDER] <
     STATUS_ORDER.CallForSpeakers;
 
+  // Both values share the same fixed-width format, so they compare correctly as strings.
+  const endBeforeStart = start !== "" && end !== "" && end < start;
+
   useEffect(() => {
     if (!id) return;
     apiClient
@@ -75,7 +78,7 @@ export default function EditConferencePage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!id) return;
+    if (!id || endBeforeStart) return;
 
     setSaving(true);
     const { error } = await apiClient.PUT("/api/Conferences/{id}/details", {
@@ -169,8 +172,11 @@ export default function EditConferencePage() {
               id="start"
               type="datetime-local"
               disabled={!isEditable}
+              max={end || undefined}
               value={start}
               onChange={(e) => setStart(e.target.value)}
+              aria-invalid={endBeforeStart}
+              aria-describedby={endBeforeStart ? "date-range-error" : undefined}
               className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
@@ -182,11 +188,23 @@ export default function EditConferencePage() {
               id="end"
               type="datetime-local"
               disabled={!isEditable}
+              min={start || undefined}
               value={end}
               onChange={(e) => setEnd(e.target.value)}
+              aria-invalid={endBeforeStart}
+              aria-describedby={endBeforeStart ? "date-range-error" : undefined}
               className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
+          {endBeforeStart && (
+            <p
+              id="date-range-error"
+              role="alert"
+              className="text-destructive text-sm sm:col-span-2"
+            >
+              Das Enddatum darf nicht vor dem Startdatum liegen.
+            </p>
+          )}
         </div>
 
         {/* Location */}
@@ -280,7 +298,7 @@ export default function EditConferencePage() {
         <div className="flex gap-3">
           <button
             type="submit"
-            disabled={saving || !isEditable}
+            disabled={saving || !isEditable || endBeforeStart}
             className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Speichern..." : "Speichern"}
