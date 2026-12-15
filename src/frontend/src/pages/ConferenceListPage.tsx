@@ -82,10 +82,16 @@ export default function ConferenceListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  // Reset to the loading state during render when the page changes (not inside the effect).
+  const [loadedPage, setLoadedPage] = useState(page);
+  if (loadedPage !== page) {
+    setLoadedPage(page);
     setLoading(true);
     setError(null);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
 
     apiClient
       .GET("/api/Conferences", {

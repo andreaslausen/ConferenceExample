@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
-import { useToast } from "../shared/components/Toast";
+import { useToast } from "../shared/components/useToast";
 
 export default function EditTalkPage() {
   const { id } = useParams<{ id: string }>();

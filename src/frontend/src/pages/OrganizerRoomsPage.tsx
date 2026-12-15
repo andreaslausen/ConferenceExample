@@ -4,13 +4,15 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
+import { useConferenceName } from "../shared/lib/useConferenceName";
 import { ConfirmDialog } from "../shared/components/Dialog";
-import { useToast } from "../shared/components/Toast";
+import { useToast } from "../shared/components/useToast";
 
 type Room = components["schemas"]["GetConferenceRoomsDto"];
 
 export default function OrganizerRoomsPage() {
   const { id } = useParams<{ id: string }>();
+  const conferenceName = useConferenceName(id);
   const { toast } = useToast();
 
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -66,7 +68,7 @@ export default function OrganizerRoomsPage() {
       <Breadcrumbs
         items={[
           { label: "Konferenzen", to: "/organizer/conferences" },
-          { label: "Konferenz", to: `/organizer/conferences/${id}` },
+          { label: conferenceName, to: `/organizer/conferences/${id}` },
           { label: "Räume" },
         ]}
       />

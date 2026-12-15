@@ -4,7 +4,7 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
-import { useToast } from "../shared/components/Toast";
+import { useToast } from "../shared/components/useToast";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
 

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
-import { useTheme } from "../auth/ThemeContext";
-import type { Theme } from "../auth/ThemeContext";
+import { useAuth } from "../auth/useAuth";
+import { useTheme } from "../auth/useTheme";
+import type { Theme } from "../auth/useTheme";
 
 const THEMES: { id: Theme; label: string; swatch: string }[] = [
   {

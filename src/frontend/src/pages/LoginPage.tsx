@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import { useAuth } from "../shared/auth/AuthContext";
+import { useAuth } from "../shared/auth/useAuth";
 
 export default function LoginPage() {
   const { login } = useAuth();

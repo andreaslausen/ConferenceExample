@@ -4,7 +4,7 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout } from "../shared/components/Layout";
-import { useToast } from "../shared/components/Toast";
+import { useToast } from "../shared/components/useToast";
 
 type MyTalk = components["schemas"]["GetMyTalksDto"];
 
@@ -18,9 +18,16 @@ export default function MyTalksPage() {
   const [loading, setLoading] = useState(true);
   const [reloadToken, setReloadToken] = useState(0);
 
+  // Reset to the loading state during render when the query changes (not inside the effect).
+  const requestKey = `${page}:${reloadToken}`;
+  const [loadedKey, setLoadedKey] = useState(requestKey);
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey);
+    setLoading(true);
+  }
+
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
 
     apiClient
       .GET("/api/Talks/my-talks", { params: { query: { page, pageSize: PAGE_SIZE } } })

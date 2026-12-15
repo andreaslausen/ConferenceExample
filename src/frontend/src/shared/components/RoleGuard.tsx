@@ -1,5 +1,5 @@
 import { Navigate } from "react-router-dom";
-import { useAuth, type UserRole } from "../auth/AuthContext";
+import { useAuth, type UserRole } from "../auth/useAuth";
 import type { ReactNode } from "react";
 
 interface Props {
