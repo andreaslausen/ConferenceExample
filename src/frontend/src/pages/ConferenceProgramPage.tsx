@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
+import { DATES_PENDING, LOCATION_PENDING, formatDateRange, formatLocation } from "../shared/lib/conferenceFormat";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
 type ProgramEntry = components["schemas"]["GetConferenceProgramDto"];
@@ -16,14 +17,6 @@ interface TimeSlot {
 interface Room {
   id: string;
   name: string;
-}
-
-function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(iso));
 }
 
 function formatTime(iso: string): string {
@@ -194,10 +187,11 @@ export default function ConferenceProgramPage() {
           <StatusBadge status={conference.status} />
         </div>
         <p className="text-muted-foreground text-sm">
-          {formatDate(conference.startDate)} – {formatDate(conference.endDate)}
+          {formatDateRange(conference.startDate, conference.endDate) ?? DATES_PENDING}
         </p>
         <p className="text-muted-foreground text-sm">
-          {conference.locationName}, {conference.city}, {conference.country}
+          {formatLocation(conference.locationName, conference.city, conference.country) ??
+            LOCATION_PENDING}
         </p>
       </div>
 

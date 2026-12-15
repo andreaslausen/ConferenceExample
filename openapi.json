@@ -3812,15 +3812,24 @@
             "type": "string"
           },
           "start": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "end": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "locationName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3829,13 +3838,7 @@
       },
       "CreateConferenceDto": {
         "required": [
-          "name",
-          "locationName",
-          "street",
-          "city",
-          "state",
-          "postalCode",
-          "country"
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -3843,30 +3846,54 @@
             "type": "string"
           },
           "start": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "end": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "locationName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "street": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "city": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "state": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "postalCode": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "country": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3986,24 +4013,42 @@
             "type": "string"
           },
           "startDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "endDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "city": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "state": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "postalCode": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "country": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "status": {
             "type": "string"
@@ -4014,14 +4059,6 @@
         "required": [
           "id",
           "name",
-          "startDate",
-          "endDate",
-          "locationName",
-          "street",
-          "city",
-          "state",
-          "postalCode",
-          "country",
           "organizerId",
           "status",
           "talkTypesCount",
@@ -4039,30 +4076,54 @@
             "type": "string"
           },
           "startDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "endDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "locationName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "street": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "city": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "state": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "postalCode": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "country": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "organizerId": {
             "type": "string",
@@ -4345,24 +4406,42 @@
             "type": "string"
           },
           "startDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "endDate": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "city": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "state": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "postalCode": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "country": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "status": {
             "type": "string"
@@ -4990,13 +5069,7 @@
       },
       "UpdateConferenceDetailsDto": {
         "required": [
-          "name",
-          "locationName",
-          "street",
-          "city",
-          "state",
-          "postalCode",
-          "country"
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -5018,22 +5091,40 @@
             "format": "date-time"
           },
           "locationName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "street": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "city": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "state": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "postalCode": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "country": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

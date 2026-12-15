@@ -151,6 +151,62 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(readModel.OrganizerId.Value.Value, details.OrganizerId);
     }
 
+    [Then("the conference details eventually show {string} without dates, venue and address")]
+    public async Task ThenTheConferenceDetailsEventuallyShowOnlyTheName(string name) =>
+        await AssertConferenceDetailsEventuallyShow(name, locationName: null);
+
+    [Then("the conference details eventually show {string} at the venue {string} without dates")]
+    public async Task ThenTheConferenceDetailsEventuallyShowTheVenue(
+        string name,
+        string locationName
+    ) => await AssertConferenceDetailsEventuallyShow(name, locationName);
+
+    private async Task AssertConferenceDetailsEventuallyShow(string name, string? locationName)
+    {
+        // Persisted state: the conference read model in MongoDB.
+        var readModel = await Eventually.Succeeds(
+            async () =>
+            {
+                var model = await GetConferenceReadModel();
+                return model is not null && model.Name == name ? model : null;
+            },
+            $"Conference {state.ConferenceId} read model named {name}"
+        );
+        Assert.Null(readModel.Start);
+        Assert.Null(readModel.End);
+        Assert.Equal(locationName, readModel.LocationName);
+        Assert.Null(readModel.Street);
+        Assert.Null(readModel.City);
+        Assert.Null(readModel.State);
+        Assert.Null(readModel.PostalCode);
+        Assert.Null(readModel.Country);
+
+        // Read path: routing, controller and DTO mapping.
+        state.SignInAsOrganizer();
+        var details = await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync($"/api/conferences/{state.ConferenceId}");
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var dto = await response.Content.ReadFromJsonAsync<GetConferenceByIdDto>(
+                    ResponseJsonOptions
+                );
+                return dto is not null && dto.Name == name ? dto : null;
+            },
+            $"GET /api/conferences/{state.ConferenceId} showing {name}"
+        );
+        Assert.Null(details.StartDate);
+        Assert.Null(details.EndDate);
+        Assert.Equal(locationName, details.LocationName);
+        Assert.Null(details.Street);
+        Assert.Null(details.City);
+        Assert.Null(details.State);
+        Assert.Null(details.PostalCode);
+        Assert.Null(details.Country);
+    }
+
     [Then(
         "the conference details eventually show {int} talk(s) of which {int} are accepted and {int} are unscheduled"
     )]

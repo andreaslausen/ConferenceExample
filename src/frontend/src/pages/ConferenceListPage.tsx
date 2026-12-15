@@ -4,19 +4,11 @@ import { Calendar, MapPin } from "lucide-react";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
+import { DATES_PENDING, LOCATION_PENDING, formatDateRange, formatLocation } from "../shared/lib/conferenceFormat";
 
 type Conference = components["schemas"]["GetAllConferencesDto"];
 
 const PAGE_SIZE = 9;
-
-function formatDateRange(start: string, end: string): string {
-  const fmt = new Intl.DateTimeFormat("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-  return `${fmt.format(new Date(start))} – ${fmt.format(new Date(end))}`;
-}
 
 function StatusBadge({ status }: { status: string }) {
   const labels: Record<string, string> = {
@@ -57,11 +49,11 @@ function ConferenceCard({ conference }: { conference: Conference }) {
       <div className="space-y-1.5">
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Calendar size={13} className="shrink-0" />
-          {formatDateRange(conference.startDate, conference.endDate)}
+          {formatDateRange(conference.startDate, conference.endDate) ?? DATES_PENDING}
         </p>
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <MapPin size={13} className="shrink-0" />
-          {conference.city}, {conference.country}
+          {formatLocation(conference.city, conference.country) ?? LOCATION_PENDING}
         </p>
       </div>
     </Link>

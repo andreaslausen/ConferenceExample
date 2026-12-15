@@ -475,24 +475,24 @@ export interface components {
             id: string;
             name: string;
             /** Format: date-time */
-            start: string;
+            start: null | string;
             /** Format: date-time */
-            end: string;
-            locationName: string;
+            end: null | string;
+            locationName: null | string;
         };
         ConferenceStatus: number;
         CreateConferenceDto: {
             name: string;
             /** Format: date-time */
-            start?: string;
+            start?: null | string;
             /** Format: date-time */
-            end?: string;
-            locationName: string;
-            street: string;
-            city: string;
-            state: string;
-            postalCode: string;
-            country: string;
+            end?: null | string;
+            locationName?: null | string;
+            street?: null | string;
+            city?: null | string;
+            state?: null | string;
+            postalCode?: null | string;
+            country?: null | string;
         };
         CreateSpeakerProfileDto: {
             firstName: string;
@@ -522,13 +522,13 @@ export interface components {
             id: string;
             name: string;
             /** Format: date-time */
-            startDate: string;
+            startDate: null | string;
             /** Format: date-time */
-            endDate: string;
-            city: string;
-            state: string;
-            postalCode: string;
-            country: string;
+            endDate: null | string;
+            city: null | string;
+            state: null | string;
+            postalCode: null | string;
+            country: null | string;
             status: string;
         };
         GetConferenceByIdDto: {
@@ -536,15 +536,15 @@ export interface components {
             id: string;
             name: string;
             /** Format: date-time */
-            startDate: string;
+            startDate?: null | string;
             /** Format: date-time */
-            endDate: string;
-            locationName: string;
-            street: string;
-            city: string;
-            state: string;
-            postalCode: string;
-            country: string;
+            endDate?: null | string;
+            locationName?: null | string;
+            street?: null | string;
+            city?: null | string;
+            state?: null | string;
+            postalCode?: null | string;
+            country?: null | string;
             /** Format: uuid */
             organizerId: string;
             status: string;
@@ -620,13 +620,13 @@ export interface components {
             id: string;
             name: string;
             /** Format: date-time */
-            startDate: string;
+            startDate: null | string;
             /** Format: date-time */
-            endDate: string;
-            city: string;
-            state: string;
-            postalCode: string;
-            country: string;
+            endDate: null | string;
+            city: null | string;
+            state: null | string;
+            postalCode: null | string;
+            country: null | string;
             status: string;
         };
         GetMyProfileDto: {
@@ -793,12 +793,12 @@ export interface components {
             start?: null | string;
             /** Format: date-time */
             end?: null | string;
-            locationName: string;
-            street: string;
-            city: string;
-            state: string;
-            postalCode: string;
-            country: string;
+            locationName?: null | string;
+            street?: null | string;
+            city?: null | string;
+            state?: null | string;
+            postalCode?: null | string;
+            country?: null | string;
         };
         UpdateSpeakerProfileDto: {
             firstName: string;

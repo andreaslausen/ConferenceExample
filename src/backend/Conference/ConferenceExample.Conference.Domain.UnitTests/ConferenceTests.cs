@@ -22,9 +22,176 @@ public class ConferenceTests
         // Assert
         Assert.NotNull(conference.Id);
         Assert.Equal("Test Conference", conference.Name.Value);
-        Assert.Equal("Test Venue", conference.Location.Name.Value);
+        Assert.Equal("Test Venue", conference.Location.Name?.Value);
         Assert.Equal(ConferenceStatus.Draft, conference.Status);
         Assert.Empty(conference.Talks);
+    }
+
+    [Fact]
+    public void Create_WithoutTimeAndLocationDetails_OnlyNameIsRequired()
+    {
+        // Act
+        var conference = ConferenceAggregate.Create(
+            new ConferenceId(GuidV7.NewGuid()),
+            new Text("Name Only Conference"),
+            null,
+            new Location(null, new Address(null, null, null, null, null)),
+            new OrganizerId(GuidV7.NewGuid())
+        );
+
+        // Assert
+        Assert.Equal("Name Only Conference", conference.Name.Value);
+        Assert.Null(conference.ConferenceTime);
+        Assert.Null(conference.Location.Name);
+        Assert.Equal(new Address(null, null, null, null, null), conference.Location.Address);
+        Assert.Equal(ConferenceStatus.Draft, conference.Status);
+    }
+
+    [Fact]
+    public void LoadFromHistory_ConferenceCreatedWithoutTimeAndLocation_LeavesThemEmpty()
+    {
+        // Arrange
+        var created = ConferenceAggregate
+            .Create(
+                new ConferenceId(GuidV7.NewGuid()),
+                new Text("Name Only Conference"),
+                null,
+                new Location(null, new Address(null, null, null, null, null)),
+                new OrganizerId(GuidV7.NewGuid())
+            )
+            .GetUncommittedEvents();
+
+        // Act
+        var replayed = ConferenceAggregate.LoadFromHistory(created);
+
+        // Assert
+        Assert.Null(replayed.ConferenceTime);
+        Assert.Null(replayed.Location.Name);
+        Assert.Equal(new Address(null, null, null, null, null), replayed.Location.Address);
+    }
+
+    [Fact]
+    public void LoadFromHistory_EventWithOnlyOneOfStartAndEnd_LeavesTimeEmpty()
+    {
+        // Arrange - events written by older versions can carry a start without an end
+        var id = Guid.CreateVersion7();
+        var created = new ConferenceCreatedEvent(
+            id,
+            DateTimeOffset.UtcNow,
+            "Conference",
+            DateTimeOffset.UtcNow,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            Guid.CreateVersion7(),
+            nameof(ConferenceStatus.Draft)
+        );
+        var updated = new ConferenceDetailsUpdatedEvent(
+            id,
+            DateTimeOffset.UtcNow,
+            "Conference",
+            null,
+            DateTimeOffset.UtcNow,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
+
+        // Act
+        var afterCreated = ConferenceAggregate.LoadFromHistory([created]);
+        var afterUpdated = ConferenceAggregate.LoadFromHistory([created, updated]);
+
+        // Assert
+        Assert.Null(afterCreated.ConferenceTime);
+        Assert.Null(afterUpdated.ConferenceTime);
+    }
+
+    [Fact]
+    public void UpdateDetails_WithoutTimeAndLocationDetails_ClearsThem()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+
+        // Act
+        conference.UpdateDetails(
+            new Text("Name Only Conference"),
+            null,
+            new Location(null, new Address(null, null, null, null, null))
+        );
+
+        // Assert
+        Assert.Equal("Name Only Conference", conference.Name.Value);
+        Assert.Null(conference.ConferenceTime);
+        Assert.Null(conference.Location.Name);
+    }
+
+    public static TheoryData<string> IncompleteDetails =>
+        new() { "time", "locationName", "street", "city", "state", "postalCode", "country" };
+
+    [Theory]
+    [MemberData(nameof(IncompleteDetails))]
+    public void ChangeStatus_FromDraftWithIncompleteDetails_ThrowsDomainException(string missing)
+    {
+        // Arrange
+        var conference = CreateConferenceMissing(missing);
+        conference.DefineTalkType(new TalkTypeId(GuidV7.NewGuid()), new Text("Talk"), 45);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ChangeStatus(ConferenceStatus.CallForSpeakers)
+        );
+        Assert.Contains("complete the conference details", exception.Message);
+        Assert.Contains("CallForSpeakers", exception.Message);
+        Assert.Equal(ConferenceStatus.Draft, conference.Status);
+    }
+
+    [Fact]
+    public void ChangeStatus_FromDraftWithCompleteDetails_Succeeds()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        conference.DefineTalkType(new TalkTypeId(GuidV7.NewGuid()), new Text("Talk"), 45);
+
+        // Act
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+
+        // Assert
+        Assert.Equal(ConferenceStatus.CallForSpeakers, conference.Status);
+    }
+
+    [Fact]
+    public void ChangeStatus_AfterDraftWithIncompleteDetails_IsNotBlocked()
+    {
+        // Arrange - a conference that already left Draft before details became mandatory
+        var created = new ConferenceCreatedEvent(
+            Guid.CreateVersion7(),
+            DateTimeOffset.UtcNow,
+            "Legacy Conference",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            Guid.CreateVersion7(),
+            nameof(ConferenceStatus.CallForSpeakers)
+        );
+        var conference = ConferenceAggregate.LoadFromHistory([created]);
+
+        // Act
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
+
+        // Assert
+        Assert.Equal(ConferenceStatus.CallForSpeakersClosed, conference.Status);
     }
 
     [Fact]
@@ -267,6 +434,61 @@ public class ConferenceTests
             conference.ChangeStatus(ConferenceStatus.Draft)
         );
         Assert.Contains("cannot be changed back to 'Draft'", exception.Message);
+        Assert.Contains("when talks have already been submitted", exception.Message);
+    }
+
+    [Fact]
+    public void ChangeStatus_FromCallForSpeakersClosedToDraft_ThrowsDomainException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
+
+        // Act & Assert - Rollbacks only go one step at a time, even without submitted talks
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ChangeStatus(ConferenceStatus.Draft)
+        );
+        Assert.Contains("one step at a time", exception.Message);
+        Assert.Equal(ConferenceStatus.CallForSpeakersClosed, conference.Status);
+    }
+
+    [Fact]
+    public void ChangeStatus_FromCallForSpeakersClosedToCallForSpeakersToDraft_WithoutTalks_Succeeds()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
+
+        // Act - Going back step by step
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        conference.ChangeStatus(ConferenceStatus.Draft);
+
+        // Assert
+        Assert.Equal(ConferenceStatus.Draft, conference.Status);
+    }
+
+    [Fact]
+    public void ChangeStatus_BackToCallForSpeakersThenDraftWithSubmittedTalks_ThrowsDomainException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        conference.SubmitTalk(new TalkId(GuidV7.NewGuid()), talkTypeId);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+
+        // Act & Assert - The step-by-step route does not bypass the talks rule
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ChangeStatus(ConferenceStatus.Draft)
+        );
         Assert.Contains("when talks have already been submitted", exception.Message);
     }
 
@@ -1166,24 +1388,6 @@ public class ConferenceTests
     }
 
     [Fact]
-    public void ChangeStatus_FromCallForSpeakersClosedToDraftWithSubmittedTalks_Succeeds()
-    {
-        // Arrange
-        var conference = CreateValidConference();
-        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
-        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
-        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
-        conference.SubmitTalk(new TalkId(GuidV7.NewGuid()), talkTypeId);
-        conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
-
-        // Act - only CallForSpeakers -> Draft checks for submitted talks, not CallForSpeakersClosed -> Draft
-        conference.ChangeStatus(ConferenceStatus.Draft);
-
-        // Assert
-        Assert.Equal(ConferenceStatus.Draft, conference.Status);
-    }
-
-    [Fact]
     public void AddRoom_DuplicateName_ThrowsDomainException()
     {
         // Arrange
@@ -1293,6 +1497,35 @@ public class ConferenceTests
         // inconsistent event stream and must fail loudly rather than silently do nothing.
         Assert.Throws<InvalidOperationException>(() =>
             ConferenceAggregate.LoadFromHistory([createdEvent, talkTypeRemovedEvent])
+        );
+    }
+
+    private static ConferenceAggregate CreateConferenceMissing(string missing)
+    {
+        string? Part(string name, string value) => name == missing ? null : value;
+
+        var time =
+            missing == "time"
+                ? null
+                : new Time(DateTimeOffset.UtcNow.AddDays(30), DateTimeOffset.UtcNow.AddDays(32));
+        var venueName = Part("locationName", "Test Venue");
+        var location = new Location(
+            venueName is null ? null : new Text(venueName),
+            new Address(
+                Part("street", "123 Main St"),
+                Part("city", "Springfield"),
+                Part("state", "IL"),
+                Part("postalCode", "62701"),
+                Part("country", "US")
+            )
+        );
+
+        return ConferenceAggregate.Create(
+            new ConferenceId(GuidV7.NewGuid()),
+            new Text("Test Conference"),
+            time,
+            location,
+            new OrganizerId(GuidV7.NewGuid())
         );
     }
 

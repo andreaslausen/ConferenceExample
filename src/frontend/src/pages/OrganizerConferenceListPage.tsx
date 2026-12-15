@@ -4,6 +4,7 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout } from "../shared/components/Layout";
+import { DATES_PENDING, LOCATION_PENDING, formatDateRange, formatLocation } from "../shared/lib/conferenceFormat";
 
 type Conference = components["schemas"]["GetMyConferencesDto"];
 
@@ -15,14 +16,6 @@ const STATUS_LABELS: Record<string, string> = {
   CallForSpeakersClosed: "Call for Speakers geschlossen",
   ProgramPublished: "Programm veröffentlicht",
 };
-
-function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(iso));
-}
 
 export default function OrganizerConferenceListPage() {
   const [conferences, setConferences] = useState<Conference[]>([]);
@@ -93,10 +86,10 @@ export default function OrganizerConferenceListPage() {
                 <tr key={c.id} className="hover:bg-muted/30">
                   <td className="px-4 py-3 font-medium">{c.name}</td>
                   <td className="text-muted-foreground px-4 py-3">
-                    {formatDate(c.startDate)} – {formatDate(c.endDate)}
+                    {formatDateRange(c.startDate, c.endDate) ?? DATES_PENDING}
                   </td>
                   <td className="text-muted-foreground px-4 py-3">
-                    {c.city}, {c.country}
+                    {formatLocation(c.city, c.country) ?? LOCATION_PENDING}
                   </td>
                   <td className="px-4 py-3">
                     <span className="text-muted-foreground text-xs">

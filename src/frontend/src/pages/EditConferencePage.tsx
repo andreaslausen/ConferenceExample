@@ -63,12 +63,12 @@ export default function EditConferencePage() {
         setName(data.name);
         setStart(toLocalDateTimeValue(data.startDate));
         setEnd(toLocalDateTimeValue(data.endDate));
-        setLocationName(data.locationName);
-        setStreet(data.street);
-        setCity(data.city);
-        setState(data.state);
-        setPostalCode(data.postalCode);
-        setCountry(data.country);
+        setLocationName(data.locationName ?? "");
+        setStreet(data.street ?? "");
+        setCity(data.city ?? "");
+        setState(data.state ?? "");
+        setPostalCode(data.postalCode ?? "");
+        setCountry(data.country ?? "");
         setLoading(false);
       });
   }, [id]);
@@ -84,12 +84,12 @@ export default function EditConferencePage() {
         name: name.trim(),
         start: start || null,
         end: end || null,
-        locationName: locationName.trim(),
-        street: street.trim(),
-        city: city.trim(),
-        state: state.trim(),
-        postalCode: postalCode.trim(),
-        country: country.trim(),
+        locationName: locationName.trim() || null,
+        street: street.trim() || null,
+        city: city.trim() || null,
+        state: state.trim() || null,
+        postalCode: postalCode.trim() || null,
+        country: country.trim() || null,
       },
     });
     setSaving(false);
@@ -192,12 +192,11 @@ export default function EditConferencePage() {
         {/* Location */}
         <div>
           <label htmlFor="locationName" className="mb-1 block text-sm font-medium">
-            Veranstaltungsort <span className="text-destructive">*</span>
+            Veranstaltungsort
           </label>
           <input
             id="locationName"
             type="text"
-            required
             disabled={!isEditable}
             value={locationName}
             onChange={(e) => setLocationName(e.target.value)}
@@ -207,12 +206,11 @@ export default function EditConferencePage() {
 
         <div>
           <label htmlFor="street" className="mb-1 block text-sm font-medium">
-            Straße <span className="text-destructive">*</span>
+            Straße
           </label>
           <input
             id="street"
             type="text"
-            required
             disabled={!isEditable}
             value={street}
             onChange={(e) => setStreet(e.target.value)}
@@ -223,12 +221,11 @@ export default function EditConferencePage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="city" className="mb-1 block text-sm font-medium">
-              Stadt <span className="text-destructive">*</span>
+              Stadt
             </label>
             <input
               id="city"
               type="text"
-              required
               disabled={!isEditable}
               value={city}
               onChange={(e) => setCity(e.target.value)}
@@ -237,12 +234,11 @@ export default function EditConferencePage() {
           </div>
           <div>
             <label htmlFor="state" className="mb-1 block text-sm font-medium">
-              Bundesland <span className="text-destructive">*</span>
+              Bundesland
             </label>
             <input
               id="state"
               type="text"
-              required
               disabled={!isEditable}
               value={state}
               onChange={(e) => setState(e.target.value)}
@@ -254,12 +250,11 @@ export default function EditConferencePage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="postalCode" className="mb-1 block text-sm font-medium">
-              PLZ <span className="text-destructive">*</span>
+              PLZ
             </label>
             <input
               id="postalCode"
               type="text"
-              required
               disabled={!isEditable}
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
@@ -268,12 +263,11 @@ export default function EditConferencePage() {
           </div>
           <div>
             <label htmlFor="country" className="mb-1 block text-sm font-medium">
-              Land <span className="text-destructive">*</span>
+              Land
             </label>
             <input
               id="country"
               type="text"
-              required
               disabled={!isEditable}
               value={country}
               onChange={(e) => setCountry(e.target.value)}

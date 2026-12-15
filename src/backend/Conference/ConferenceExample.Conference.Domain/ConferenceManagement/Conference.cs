@@ -16,7 +16,7 @@ public class Conference : AggregateRoot
 
     public ConferenceId Id { get; private set; } = null!;
     public Text Name { get; private set; } = null!;
-    public Time ConferenceTime { get; private set; } = null!;
+    public Time? ConferenceTime { get; private set; }
     public Location Location { get; private set; } = null!;
     public OrganizerId OrganizerId { get; private set; } = null!;
     public ConferenceStatus Status { get; private set; }
@@ -36,7 +36,7 @@ public class Conference : AggregateRoot
     public static Conference Create(
         ConferenceId id,
         Text name,
-        Time conferenceTime,
+        Time? conferenceTime,
         Location location,
         OrganizerId organizerId
     )
@@ -47,9 +47,9 @@ public class Conference : AggregateRoot
                 id.Value,
                 DateTimeOffset.UtcNow,
                 name.Value,
-                conferenceTime.Start,
-                conferenceTime.End,
-                location.Name.Value,
+                conferenceTime?.Start,
+                conferenceTime?.End,
+                location.Name?.Value,
                 location.Address.Street,
                 location.Address.City,
                 location.Address.State,
@@ -90,6 +90,15 @@ public class Conference : AggregateRoot
             if (currentStatus == newStatus)
             {
                 return;
+            }
+
+            // A conference can be created with just a name, but it must be fully described
+            // before it leaves Draft.
+            if (currentStatus == ConferenceStatus.Draft && !HasCompleteDetails())
+            {
+                throw new DomainException(
+                    $"Conference cannot be changed to '{newStatus}' status without dates, venue and a complete address. Please complete the conference details first."
+                );
             }
 
             // Draft -> CallForSpeakers requires talk types
@@ -141,23 +150,25 @@ public class Conference : AggregateRoot
                 );
             }
 
-            // CallForSpeakers -> Draft only if no talks submitted
-            if (
-                currentStatus == ConferenceStatus.CallForSpeakers
-                && newStatus == ConferenceStatus.Draft
-            )
+            // Rollbacks go one step at a time
+            if (newStatus != currentStatus - 1)
             {
-                if (_talks.Any())
-                {
-                    throw new DomainException(
-                        "Conference status cannot be changed back to 'Draft' when talks have already been submitted. Consider closing the Call for Speakers instead."
-                    );
-                }
+                throw new DomainException(
+                    $"Conference status cannot be changed back from '{currentStatus}' to '{newStatus}'. Go back one step at a time."
+                );
+            }
+
+            // CallForSpeakers -> Draft only if no talks submitted
+            if (newStatus == ConferenceStatus.Draft && _talks.Any())
+            {
+                throw new DomainException(
+                    "Conference status cannot be changed back to 'Draft' when talks have already been submitted. Consider closing the Call for Speakers instead."
+                );
             }
         }
     }
 
-    public void UpdateDetails(Text name, Time conferenceTime, Location location)
+    public void UpdateDetails(Text name, Time? conferenceTime, Location location)
     {
         EnsureIsEditable();
 
@@ -166,9 +177,9 @@ public class Conference : AggregateRoot
                 Id.Value,
                 DateTimeOffset.UtcNow,
                 name.Value,
-                conferenceTime.Start,
-                conferenceTime.End,
-                location.Name.Value,
+                conferenceTime?.Start,
+                conferenceTime?.End,
+                location.Name?.Value,
                 location.Address.Street,
                 location.Address.City,
                 location.Address.State,
@@ -347,9 +358,9 @@ public class Conference : AggregateRoot
             case ConferenceCreatedEvent e:
                 Id = new ConferenceId(new GuidV7(e.AggregateId));
                 Name = new Text(e.Name);
-                ConferenceTime = new Time(e.Start, e.End);
+                ConferenceTime = ToTime(e.Start, e.End);
                 Location = new Location(
-                    new Text(e.LocationName),
+                    e.LocationName is null ? null : new Text(e.LocationName),
                     new Address(e.Street, e.City, e.State, e.PostalCode, e.Country)
                 );
                 OrganizerId = new OrganizerId(new GuidV7(e.OrganizerId));
@@ -363,9 +374,9 @@ public class Conference : AggregateRoot
                 break;
             case ConferenceDetailsUpdatedEvent e:
                 Name = new Text(e.Name);
-                ConferenceTime = new Time(e.Start, e.End);
+                ConferenceTime = ToTime(e.Start, e.End);
                 Location = new Location(
-                    new Text(e.LocationName),
+                    e.LocationName is null ? null : new Text(e.LocationName),
                     new Address(e.Street, e.City, e.State, e.PostalCode, e.Country)
                 );
                 break;
@@ -412,6 +423,18 @@ public class Conference : AggregateRoot
                 break;
         }
     }
+
+    private bool HasCompleteDetails() =>
+        ConferenceTime is not null
+        && Location.Name is not null
+        && Location.Address.Street is not null
+        && Location.Address.City is not null
+        && Location.Address.State is not null
+        && Location.Address.PostalCode is not null
+        && Location.Address.Country is not null;
+
+    private static Time? ToTime(DateTimeOffset? start, DateTimeOffset? end) =>
+        start is { } s && end is { } e ? new Time(s, e) : null;
 
     private void EnsureIsEditable()
     {

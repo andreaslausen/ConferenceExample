@@ -18,16 +18,14 @@ public class CreateConferenceCommandHandler(
         var conference = ConferenceAggregate.Create(
             new ConferenceId(GuidV7.NewGuid()),
             new Text(command.Name),
-            new Time(command.Start, command.End),
-            new Location(
-                new Text(command.LocationName),
-                new Address(
-                    command.Street,
-                    command.City,
-                    command.State,
-                    command.PostalCode,
-                    command.Country
-                )
+            ConferenceDetailsMapper.ToTime(command.Start, command.End),
+            ConferenceDetailsMapper.ToLocation(
+                command.LocationName,
+                command.Street,
+                command.City,
+                command.State,
+                command.PostalCode,
+                command.Country
             ),
             organizerId
         );
@@ -37,9 +35,9 @@ public class CreateConferenceCommandHandler(
         return new ConferenceCreatedDto(
             conference.Id.Value,
             conference.Name.Value,
-            conference.ConferenceTime.Start,
-            conference.ConferenceTime.End,
-            conference.Location.Name.Value
+            conference.ConferenceTime?.Start,
+            conference.ConferenceTime?.End,
+            conference.Location.Name?.Value
         );
     }
 }
