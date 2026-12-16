@@ -55,6 +55,16 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         );
     }
 
+    [When("an anonymous visitor requests the program of the conference")]
+    public async Task WhenAnAnonymousVisitorRequestsTheProgramOfTheConference()
+    {
+        await WaitUntilConferenceIsProjected();
+        state.SignOut();
+        state.LastResponse = await httpClient.GetAsync(
+            $"/api/conferences/{state.ConferenceId}/program"
+        );
+    }
+
     [When("the other organizer requests {string} of the conference")]
     public async Task WhenTheOtherOrganizerRequestsOfTheConference(string resource)
     {

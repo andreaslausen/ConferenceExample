@@ -3,9 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.Conference.Application.AssignTalkToRoom;
+using ConferenceExample.Conference.Application.ChangeConferenceStatus;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
 using ConferenceExample.Conference.Application.GetConferenceRooms;
+using ConferenceExample.Conference.Application.GetConferenceSchedule;
 using ConferenceExample.Conference.Application.ScheduleTalk;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
 using Reqnroll;
 using Xunit;
 
@@ -52,6 +55,42 @@ public class ConferenceProgramSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(HttpStatusCode.NoContent, assigned.StatusCode);
     }
 
+    [When("the organizer publishes the program")]
+    public async Task WhenTheOrganizerPublishesTheProgram()
+    {
+        state.SignInAsOrganizer();
+        var response = await httpClient.PutAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/status",
+            new ChangeConferenceStatusDto { Status = ConferenceStatus.ProgramPublished }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Then("the public program is empty although the talk {string} is scheduled")]
+    public async Task ThenTheProgramIsEmptyAlthoughTheTalkIsScheduled(string title)
+    {
+        // The organizer's schedule comes from the same projection as the program: once it lists
+        // the talk in its room, an empty program cannot be explained by projection lag.
+        state.SignInAsOrganizer();
+        await Eventually.Succeeds(
+            async () =>
+            {
+                var schedule = await httpClient.GetFromJsonAsync<List<GetConferenceScheduleDto>>(
+                    $"/api/conferences/{state.ConferenceId}/schedule",
+                    ResponseJsonOptions
+                );
+                return schedule?.FirstOrDefault(s => s.Title == title && s.RoomName is not null);
+            },
+            $"GET /api/conferences/{state.ConferenceId}/schedule listing {title} in a room"
+        );
+
+        Assert.Empty(await GetPublicProgram());
+    }
+
+    [Then("the public program does not list the talk {string}")]
+    public async Task ThenTheProgramDoesNotListTheTalk(string title) =>
+        Assert.DoesNotContain(await GetPublicProgram(), e => e.TalkTitle == title);
+
     [Then("the public program lists the talk {string} by {string} with the co-speakers {string}")]
     public async Task ThenTheProgramListsTheTalkWithCoSpeakers(
         string title,
@@ -72,6 +111,18 @@ public class ConferenceProgramSteps(HttpClient httpClient, ScenarioState state)
 
         Assert.Equal(speaker, entry.SpeakerName);
         Assert.Empty(entry.CoSpeakerNames);
+    }
+
+    private async Task<List<GetConferenceProgramDto>> GetPublicProgram()
+    {
+        state.SignOut();
+        var response = await httpClient.GetAsync($"/api/conferences/{state.ConferenceId}/program");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var program = await response.Content.ReadFromJsonAsync<List<GetConferenceProgramDto>>(
+            ResponseJsonOptions
+        );
+        return Assert.IsType<List<GetConferenceProgramDto>>(program);
     }
 
     private async Task<GetConferenceProgramDto> WaitForProgramEntry(string title)

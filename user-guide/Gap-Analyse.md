@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer) **und G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand) **und G-04** (Programm erst nach der Veröffentlichung öffentlich); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -18,8 +18,7 @@ Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht k
 Entfernen, Neuladen und Drag & Drop im Editor.
 
 Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf verhindern oder gefährden, vor allem fehlende
-Planungs-Validierung (G-05), ein vor der Veröffentlichung sichtbares Programm (G-04) und ein Programm, das sich nach der
-Veröffentlichung inkonsistent verhält (G-08).
+Planungs-Validierung (G-05) und ein Programm, das sich nach der Veröffentlichung inkonsistent verhält (G-08).
 
 ## Status je Prozessschritt
 
@@ -37,7 +36,7 @@ Veröffentlichung inkonsistent verhält (G-08).
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
 | 11 | Speaker sieht Entscheidung | ✅ mit Einschränkung | Status in „Meine Talks“, Zeit und Raum auf der Detailseite (G-03 teilweise behoben); keine Mail, Co-Speaker sehen nichts |
 | 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), aber keine Validierung (G-05), Tag nur im Editor sichtbar (G-06) |
-| 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert, aber Programm schon vorher sichtbar (G-04) |
+| 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
 | 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
 | 15 | Änderungen nach Veröffentlichung | ❌ | Programm wird inkonsistent (G-08) |
 
@@ -111,11 +110,22 @@ für das Read Model.
 Umsetzung), Sicht der Co-Speaker auf Entscheidung und Zeit, Slots bereits vorhandener Einreichungen (nur Events nach der Umsetzung
 werden projiziert; für ältere Planungen genügt ein erneutes Einplanen).
 
-**G-04 · Programm ist vor der Veröffentlichung öffentlich**
+**G-04 · Programm ist vor der Veröffentlichung öffentlich — ✅ behoben (16.12.2026)**
 Die Seite `/conferences/{id}` und `GET /api/Conferences/{id}/program` liefern das Programm anonym schon im Status
 „Call for Speakers“ (Screenshot `29-programm-nicht-veroeffentlicht.png`). „Veröffentlichen“ hat dadurch keine Wirkung auf die
 Sichtbarkeit. Die API liefert zudem abgelehnte Talks aus, sobald sie einen Slot haben (im Test: „Flexbox für Fortgeschrittene“,
 ohne Raum). Die Seite blendet sie nur zufällig aus, weil der Raum fehlt.
+
+**Umsetzung:** `GET /api/Conferences/{id}/program` (`GetConferenceProgramQueryHandler`) liefert das Programm nur noch, wenn die
+Konferenz den Status „Programm veröffentlicht“ hat. In allen früheren Status ist die Antwort eine leere Liste (`200`), bei einem
+Entwurf `404` wie bei den Konferenzdetails. Die Liste enthält ausschließlich angenommene Talks mit Slot; abgelehnte Talks
+erscheinen nie, auch nicht, wenn sie noch einen Slot haben. Die öffentliche Seite braucht keine Änderung: Sie zeigt bei leerem
+Programm bereits „Für diese Konferenz ist noch kein Programm veröffentlicht.“ Tests: Gherkin-Szenarien in
+`ConferenceProgram.feature` („stays empty until it is published“, „does not list a talk that was rejected“) und
+`ConferenceQueries.feature` (Programm eines Entwurfs `404`); die bestehenden Programm-Szenarien veröffentlichen das Programm jetzt zuerst.
+
+**Bewusst nicht Teil von G-04:** Vorschau des Programms für den Organizer vor der Veröffentlichung (er plant im Zeitplan-Editor),
+Talks ohne Raum in einem bereits veröffentlichten Programm (G-08).
 
 **G-05 · Keine Validierung bei der Planung (Backend)**
 Alle Fälle wurden per API geprüft und mit `204 No Content` akzeptiert:
@@ -141,7 +151,7 @@ Talk (auch ein später abgelehnter) behält seinen Slot.
 
 **G-08 · Programm wird nach der Veröffentlichung inkonsistent**
 Der Status lässt sich nach der Veröffentlichung nicht zurücksetzen, die Inhalte aber weiterhin ändern. Im Test:
-- Ein im Programm stehender Talk wird abgelehnt → bleibt im öffentlichen Programm.
+- Ein im Programm stehender Talk wird abgelehnt → ~~bleibt im öffentlichen Programm~~ (seit G-04 erscheinen nur angenommene Talks im Programm; die Ablehnung nach der Veröffentlichung selbst ist weiterhin möglich).
 - Ein abgelehnter Talk wird nach der Veröffentlichung wieder angenommen (`204`), ohne Raum zu haben → der Talk steht
   ohne Raum in der Programm-API, und das Programm stimmt nicht mehr mit der Veröffentlichungsprüfung überein.
 - Ein Raum mit eingeplanten Talks wird gelöscht (`204`) → der Raumname bleibt im Programm.

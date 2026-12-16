@@ -19,6 +19,12 @@ Feature: Conference Queries
     When the organizer requests the conference details
     Then the conference details eventually show the conference "Test Conference" at "Test Location" with status Draft and 1 talk type
 
+  Scenario: The program of a draft conference is not found
+    Given an organizer is registered
+    And a conference exists that is not yet accepting submissions
+    When an anonymous visitor requests the program of the conference
+    Then the conference request fails with status 404
+
   Scenario Outline: A conference that does not exist is not found
     Given an organizer is registered
     When the organizer requests "<resource>" of a conference that does not exist
@@ -75,6 +81,7 @@ Feature: Conference Queries
     Then the submission eventually has status Submitted
     When the organizer accepts the talk
     And the organizer schedules the talk in the room "Main Hall"
+    And the organizer publishes the program
     Then the conference program eventually shows the talk "Introduction to DDD" in the room "Main Hall"
     And the conference schedule shows the talk "Introduction to DDD" as Accepted in the room "Main Hall"
     And the conference talks list the talk "Introduction to DDD" by "Jane Doe"
