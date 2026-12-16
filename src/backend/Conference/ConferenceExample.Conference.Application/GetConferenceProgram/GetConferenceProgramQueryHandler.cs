@@ -14,7 +14,6 @@ public class GetConferenceProgramQueryHandler(
         GetConferenceProgramQuery query
     )
     {
-        // Validate conference exists
         var conferenceId = new ConferenceId(new GuidV7(query.ConferenceId));
         var conferenceResult = await conferenceReadModelRepository.GetById(conferenceId);
         if (conferenceResult.IsFailure)
@@ -22,10 +21,28 @@ public class GetConferenceProgramQueryHandler(
             return conferenceResult.Error;
         }
 
+        var conference = conferenceResult.Value;
+
+        if (conference.Status == nameof(ConferenceStatus.Draft))
+        {
+            // A draft is not public at all — indistinguishable from "missing" (like the conference details).
+            return Error.NotFound($"Conference with id {conference.Id} not found.");
+        }
+
+        if (conference.Status != nameof(ConferenceStatus.ProgramPublished))
+        {
+            // Until the organizer publishes the program, nothing of the planning is public.
+            return new List<GetConferenceProgramDto>();
+        }
+
         var talks = await talkReadModelRepository.GetByConferenceId(conferenceId);
 
         return talks
-            .Where(t => t.SlotStart.HasValue && t.SlotEnd.HasValue)
+            .Where(t =>
+                t.Status == nameof(TalkStatus.Accepted)
+                && t.SlotStart.HasValue
+                && t.SlotEnd.HasValue
+            )
             .Select(t => new GetConferenceProgramDto(
                 t.Id,
                 t.Title,

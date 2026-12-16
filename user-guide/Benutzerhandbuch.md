@@ -293,9 +293,9 @@ Danach steht der Status auf **Programm veröffentlicht**. Er lässt sich nicht m
 
 ![Programm veröffentlicht](screenshots/35-programm-veroeffentlicht.png)
 
-> **Einschränkung:** Auch nach der Veröffentlichung lassen sich Einreichungen ändern und Räume löschen, ohne dass sich das Programm anpasst. Ändere nach der Veröffentlichung daher nichts mehr am Plan. Außerdem ist das Programm bereits im Status „Call for Speakers“ öffentlich sichtbar.
->
-> ![Programm vor der Veröffentlichung bereits sichtbar](screenshots/29-programm-nicht-veroeffentlicht.png)
+Erst mit der Veröffentlichung wird das Programm für Besucher sichtbar. Bis dahin sehen sie auf der Konferenzseite nur den Hinweis, dass noch kein Programm veröffentlicht ist, auch wenn bereits Talks angenommen und eingeplant sind. Du selbst planst und prüfst im Zeitplan-Editor (Abschnitt 6). Das Programm enthält ausschließlich angenommene Talks.
+
+> **Einschränkung:** Auch nach der Veröffentlichung lassen sich Einreichungen ändern und Räume löschen, ohne dass sich das Programm anpasst. Ändere nach der Veröffentlichung daher nichts mehr am Plan.
 
 ## 8. Besucher: Programm ansehen
 
@@ -303,7 +303,7 @@ Besucher brauchen kein Konto.
 
 1. Öffne die Startseite. Die Liste **Konferenzen** zeigt alle Konferenzen, die den Entwurfsstatus verlassen haben, mit Zeitraum, Ort und Status.
 2. Klicke auf eine Konferenz.
-3. Die Seite zeigt Name, Zeitraum, Ort und unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen.
+3. Die Seite zeigt Name, Zeitraum, Ort und unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen. Solange der Organizer das Programm nicht veröffentlicht hat, steht dort „Für diese Konferenz ist noch kein Programm veröffentlicht.“
 
 ![Konferenzliste mit veröffentlichter Konferenz](screenshots/36-oeffentliche-liste-veroeffentlicht.png)
 
