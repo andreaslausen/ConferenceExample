@@ -3,7 +3,15 @@ import { useParams } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
-import { DATES_PENDING, LOCATION_PENDING, formatDateRange, formatLocation } from "../shared/lib/conferenceFormat";
+import {
+  DATES_PENDING,
+  LOCATION_PENDING,
+  dayKey,
+  formatDateRange,
+  formatDayLong,
+  formatDayShort,
+  formatLocation,
+} from "../shared/lib/conferenceFormat";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
 type ProgramEntry = components["schemas"]["GetConferenceProgramDto"];
@@ -24,6 +32,26 @@ function formatTime(iso: string): string {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
+}
+
+interface ProgramDay {
+  key: string;
+  /** Any instant of the day, for formatting. */
+  sample: string;
+  entries: ProgramEntry[];
+}
+
+/** Groups the scheduled entries by calendar day, earliest day first. */
+function groupByDay(entries: ProgramEntry[]): ProgramDay[] {
+  const days = new Map<string, ProgramDay>();
+  for (const e of entries) {
+    if (e.slotStart === null || e.roomId === null) continue;
+    const key = dayKey(e.slotStart);
+    const day = days.get(key) ?? { key, sample: e.slotStart, entries: [] };
+    day.entries.push(e);
+    days.set(key, day);
+  }
+  return [...days.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -121,12 +149,68 @@ function buildGrid(entries: ProgramEntry[]): {
   return { slots, rooms, lookup };
 }
 
+function ProgramGrid({ entries }: { entries: ProgramEntry[] }) {
+  const { slots, rooms, lookup } = buildGrid(entries);
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full border-separate border-spacing-1">
+        <thead>
+          <tr>
+            <th className="text-muted-foreground w-28 px-2 py-2 text-left text-xs font-medium">
+              Zeit
+            </th>
+            {rooms.map((room) => (
+              <th
+                key={room.id}
+                className="bg-muted rounded-md px-3 py-2 text-left text-xs font-medium"
+              >
+                {room.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {slots.map((slot) => (
+            <tr key={slot.key}>
+              <td className="text-muted-foreground w-28 px-2 py-2 align-top text-xs">
+                <div>{formatTime(slot.start)}</div>
+                <div>{formatTime(slot.end)}</div>
+              </td>
+              {rooms.map((room) => {
+                const cellKey = `${slot.start}|${slot.end}|${room.id}`;
+                const entry = lookup.get(cellKey);
+                return (
+                  <td key={room.id} className="align-top">
+                    {entry ? (
+                      <div className="bg-card border-border block h-full rounded-md border p-3">
+                        <p className="text-sm font-medium leading-snug">
+                          {entry.talkTitle}
+                        </p>
+                        <p className="text-muted-foreground mt-1 text-xs">
+                          {[entry.speakerName, ...entry.coSpeakerNames].join(", ")}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="bg-muted/30 h-full min-h-[4rem] rounded-md" />
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function ConferenceProgramPage() {
   const { id } = useParams<{ id: string }>();
   const [conference, setConference] = useState<ConferenceDetail | null>(null);
   const [program, setProgram] = useState<ProgramEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   // Reset to the loading state during render when the conference changes (not inside the effect).
   const [loadedId, setLoadedId] = useState(id);
@@ -181,8 +265,12 @@ export default function ConferenceProgramPage() {
     );
   }
 
-  const { slots, rooms, lookup } = buildGrid(program);
-  const hasScheduled = slots.length > 0;
+  const days = groupByDay(program);
+  const hasScheduled = days.length > 0;
+  const todayKey = dayKey(new Date().toISOString());
+  // Show the first day, or today while the conference is running.
+  const selectedDay =
+    days.find((d) => d.key === selectedKey) ?? days.find((d) => d.key === todayKey) ?? days[0];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -210,55 +298,43 @@ export default function ConferenceProgramPage() {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full border-separate border-spacing-1">
-            <thead>
-              <tr>
-                <th className="text-muted-foreground w-28 px-2 py-2 text-left text-xs font-medium">
-                  Zeit
-                </th>
-                {rooms.map((room) => (
-                  <th
-                    key={room.id}
-                    className="bg-muted rounded-md px-3 py-2 text-left text-xs font-medium"
-                  >
-                    {room.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {slots.map((slot) => (
-                <tr key={slot.key}>
-                  <td className="text-muted-foreground w-28 px-2 py-2 align-top text-xs">
-                    <div>{formatTime(slot.start)}</div>
-                    <div>{formatTime(slot.end)}</div>
-                  </td>
-                  {rooms.map((room) => {
-                    const cellKey = `${slot.start}|${slot.end}|${room.id}`;
-                    const entry = lookup.get(cellKey);
-                    return (
-                      <td key={room.id} className="align-top">
-                        {entry ? (
-                          <div className="bg-card border-border block h-full rounded-md border p-3">
-                            <p className="text-sm font-medium leading-snug">
-                              {entry.talkTitle}
-                            </p>
-                            <p className="text-muted-foreground mt-1 text-xs">
-                              {[entry.speakerName, ...entry.coSpeakerNames].join(", ")}
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="bg-muted/30 h-full min-h-[4rem] rounded-md" />
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
+        <>
+          {days.length > 1 && (
+            <div
+              className="mb-4 flex gap-1 overflow-x-auto border-b"
+              role="tablist"
+              aria-label="Konferenztage"
+            >
+              {days.map((day) => (
+                <button
+                  key={day.key}
+                  id={`day-tab-${day.key}`}
+                  role="tab"
+                  aria-selected={day.key === selectedDay.key}
+                  aria-controls="day-panel"
+                  onClick={() => setSelectedKey(day.key)}
+                  className={`shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium transition-colors ${
+                    day.key === selectedDay.key
+                      ? "border-b-2 border-primary text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {formatDayShort(day.sample)}
+                </button>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          )}
+          <div
+            id="day-panel"
+            role={days.length > 1 ? "tabpanel" : undefined}
+            aria-labelledby={days.length > 1 ? `day-tab-${selectedDay.key}` : undefined}
+          >
+            {days.length > 1 && (
+              <h3 className="mb-3 text-base font-medium">{formatDayLong(selectedDay.sample)}</h3>
+            )}
+            <ProgramGrid entries={selectedDay.entries} />
+          </div>
+        </>
       )}
     </div>
   );

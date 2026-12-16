@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-07** (Talk ausplanen) **und G-08** (Sperre nach der Veröffentlichung); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen) **und G-08** (Sperre nach der Veröffentlichung); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -17,7 +17,7 @@ Damit ist der Ablauf von der Konferenzanlage bis zum veröffentlichten Programm 
 Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht komplett neu durchgespielt; geprüft wurden Anlegen,
 Entfernen, Neuladen und Drag & Drop im Editor.
 
-Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden. Die Planung wird seit G-05 validiert, ein eingeplanter Talk
+Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden. Das öffentliche Programm zeigt bei mehrtägigen Konferenzen seit G-06 den Tag (Reiter je Tag). Die Planung wird seit G-05 validiert, ein eingeplanter Talk
 lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden.
 Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigieren; eine Rücknahme der Veröffentlichung gibt es bewusst nicht (siehe „Bewusst nicht Teil von G-08“).
 
@@ -36,7 +36,7 @@ Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigie
 | 9 | Organizer: Einreichungen prüfen | ✅ | Inhalte im Detail-Sheet sichtbar (G-02 behoben), Review-Prozess bleibt minimal (G-16) |
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
 | 11 | Speaker sieht Entscheidung | ✅ mit Einschränkung | Status in „Meine Talks“, Zeit und Raum auf der Detailseite (G-03 teilweise behoben); keine Mail, Co-Speaker sehen nichts |
-| 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Talk lässt sich wieder ausplanen (G-07 behoben), Tag nur im Editor sichtbar (G-06) |
+| 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Talk lässt sich wieder ausplanen (G-07 behoben), Tag im Editor und im Programm sichtbar (G-06 behoben) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
 | 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
 | 15 | Änderungen nach Veröffentlichung | ✅ mit Einschränkung | Entscheidungen, Zeitplan, Räume in Benutzung und angenommene Talks sind gesperrt (G-08 behoben); eine gezielte Korrektur des veröffentlichten Programms gibt es nicht |
@@ -66,7 +66,7 @@ bleiben sichtbar). Regeln im Backend: Ende nach Beginn (sonst `409`), derselbe Z
 Talk nicht entfernbar (`409`), fremde Konferenzen `404`. Tests: Domain-Unit-Tests (Mutation-Score 100 %), 7 Gherkin-Szenarien
 (`ConferenceTimeSlots.feature`).
 
-**Bewusst nicht Teil von G-01** (bleibt bei den jeweiligen Findings): Prüfung gegen Konferenztage und Talk-Typ-Dauer (seit G-05 behoben), Tag im öffentlichen Programm (G-06), Sperre nach Veröffentlichung (seit G-08 behoben), Pausen und Rahmenprogramm,
+**Bewusst nicht Teil von G-01** (bleibt bei den jeweiligen Findings): Prüfung gegen Konferenztage und Talk-Typ-Dauer (seit G-05 behoben), Tag im öffentlichen Programm (seit G-06 behoben), Sperre nach Veröffentlichung (seit G-08 behoben), Pausen und Rahmenprogramm,
 Raster aus Talk-Typ-Dauer erzeugen, Umbenennen/Verschieben bestehender Slots.
 
 ### Hoch
@@ -161,11 +161,24 @@ Einreichung, nicht im Conference-Aggregat), die Bindung der Einplanung an defini
 beliebigen Zeitraum auf den Konferenztagen gelegt werden), Zeitzonen der Konferenz (ein Slot am späten Abend kann in anderen Zeitzonen
 als UTC auf einem anderen Kalendertag liegen), Sperre nach der Veröffentlichung (seit G-08 behoben), englische Fehlertexte (G-18).
 
-**G-06 · Kein Tageskonzept bei mehrtägigen Konferenzen** (teilweise behoben)
-Seit G-01 zeigt die Zeitspalte im Editor den Wochentag mit Datum, und neue Slots werden pro Tag angelegt. Das öffentliche Programm
-zeigt weiterhin nur Uhrzeiten.
+**G-06 · Kein Tageskonzept bei mehrtägigen Konferenzen — ✅ behoben (16.12.2026)**
 Ursprünglicher Befund: Raster und öffentliches Programm zeigten nur Uhrzeiten. Welcher Tag gemeint ist (18. oder 19.05.), ist nirgends sichtbar
 oder auswählbar (`28-zeitplan-nach-drop.png`, `37-oeffentliches-programm.png`).
+Schon seit G-01 zeigt die Zeitspalte im Editor den Wochentag mit Datum, und neue Slots werden pro Tag angelegt; die Detailseite des Talks nennt seit G-03
+Wochentag, Datum, Uhrzeit und Raum. Offen war nur das öffentliche Programm.
+
+**Umsetzung:** Nur Frontend, die Programm-API (`GET /api/Conferences/{id}/program`) liefert Beginn und Ende der Slots als Zeitpunkte und brauchte keine Änderung.
+Die Seite `/conferences/{id}` (`ConferenceProgramPage.tsx`) gruppiert die Einträge nach Kalendertag (Ortszeit des Browsers, wie im Zeitplan-Editor). Liegt das
+Programm auf mehreren Tagen, erscheint über dem Raster eine Tab-Leiste mit je einem Tag („Di., 18.05.“, `role="tablist"`), darunter die Überschrift mit
+ausgeschriebenem Wochentag und Datum („Dienstag, 18.05.2027“) und das Raster dieses Tages mit den Räumen, in denen an dem Tag Talks stehen. Vorausgewählt ist der
+erste Tag, während der Konferenz der heutige. Die Tab-Leiste scrollt bei schmalem Bildschirm seitlich, statt die Seite zu verbreitern. Bei einem Programm an nur einem
+Tag bleibt die Seite unverändert schlicht (keine Tabs, keine Tagesüberschrift). Die Formatierung liegt in `conferenceFormat.ts` (`dayKey`, `formatDayLong`,
+`formatDayShort`). Die Talk-Detailseite zeigte den Tag bereits (G-03), weitere Stellen mit reinen Uhrzeiten gibt es nicht mehr. Per Browser geprüft: dreitägige und
+eintägige Konferenz, Tabwechsel, Smartphone-Breite (375 px). Es gibt keine Frontend-Tests im Projekt, die Programm-API und ihre Szenarien blieben unverändert.
+
+**Bewusst nicht Teil von G-06:** Tage ohne Talks (es gibt Tabs nur für Tage, an denen Talks im Programm stehen, auch wenn die Konferenz länger dauert), ein Link,
+der einen bestimmten Tag öffnet (die Auswahl steckt nicht in der URL), Zeitzonen der Konferenz (Tage und Uhrzeiten richten sich nach der Zeitzone des Betrachters),
+Pausen und Rahmenprogramm sowie die übrige Darstellung des Programms am Smartphone, etwa die überlaufende Kopfzeile der Seite (G-10).
 
 **G-07 · Talk lässt sich nicht ausplanen — ✅ behoben (16.12.2026)**
 Es gibt keinen Endpunkt und keine Aktion, um einen Talk wieder auf „nicht eingeplant“ zu setzen. Ein einmal eingeplanter
