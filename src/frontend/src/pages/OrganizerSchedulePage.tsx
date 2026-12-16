@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import {
   DndContext,
@@ -19,12 +19,18 @@ import { useToast } from "../shared/components/useToast";
 
 type ScheduledTalk = components["schemas"]["GetConferenceScheduleDto"];
 type Room = components["schemas"]["GetConferenceRoomsDto"];
+type ConferenceTimeSlot = components["schemas"]["GetConferenceTimeSlotsDto"];
 
 interface TimeSlot {
   key: string;
   start: string;
   end: string;
+  /** Set when the slot exists as a conference time slot (and can be removed). */
+  timeSlotId?: string;
 }
+
+const DEFAULT_START = "09:00";
+const DEFAULT_END = "10:00";
 
 function formatTime(iso: string): string {
   return new Intl.DateTimeFormat("de-DE", {
@@ -33,11 +39,65 @@ function formatTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-function buildTimeSlots(talks: ScheduledTalk[]): TimeSlot[] {
+function formatDay(iso: string): string {
+  return new Intl.DateTimeFormat("de-DE", {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+  }).format(new Date(iso));
+}
+
+/** `YYYY-MM-DD` of the given instant in local time, as expected by `<input type="date">`. */
+function toDateInputValue(iso: string | null | undefined): string | undefined {
+  if (!iso) return undefined;
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** `HH:MM` of the given minutes since midnight (clamped to the day). */
+function toTimeInputValue(minutes: number): string {
+  const clamped = Math.min(Math.max(minutes, 0), 23 * 60 + 59);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(clamped / 60))}:${pad(clamped % 60)}`;
+}
+
+/** Minutes since local midnight of the given instant. */
+function toTimeOfDay(iso: string): number {
+  const d = new Date(iso);
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+function minutesBetween(startIso: string, endIso: string): number {
+  return Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60000);
+}
+
+function toMinutes(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/** Slots are identified by their instants, not by the string form the server happened to use. */
+function slotKey(start: string, end: string): string {
+  return `${new Date(start).getTime()}|${new Date(end).getTime()}`;
+}
+
+/**
+ * The grid rows: the conference's own time slots plus the slots talks have been scheduled into
+ * (which may predate or differ from the defined slots).
+ */
+function buildTimeSlots(
+  timeSlots: ConferenceTimeSlot[],
+  talks: ScheduledTalk[],
+): TimeSlot[] {
   const map = new Map<string, TimeSlot>();
+  for (const s of timeSlots) {
+    const key = slotKey(s.start, s.end);
+    map.set(key, { key, start: s.start, end: s.end, timeSlotId: s.id });
+  }
   for (const t of talks) {
     if (t.slotStart && t.slotEnd) {
-      const key = `${t.slotStart}|${t.slotEnd}`;
+      const key = slotKey(t.slotStart, t.slotEnd);
       if (!map.has(key)) {
         map.set(key, { key, start: t.slotStart, end: t.slotEnd });
       }
@@ -52,7 +112,7 @@ function buildLookup(talks: ScheduledTalk[]): Map<string, ScheduledTalk> {
   const m = new Map<string, ScheduledTalk>();
   for (const t of talks) {
     if (t.slotStart && t.slotEnd && t.roomId) {
-      m.set(`${t.slotStart}|${t.slotEnd}|${t.roomId}`, t);
+      m.set(`${slotKey(t.slotStart, t.slotEnd)}|${t.roomId}`, t);
     }
   }
   return m;
@@ -137,6 +197,13 @@ export default function OrganizerSchedulePage() {
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [talks, setTalks] = useState<ScheduledTalk[]>([]);
+  const [timeSlots, setTimeSlots] = useState<ConferenceTimeSlot[]>([]);
+  const [conferenceStart, setConferenceStart] = useState<string | null>(null);
+  const [conferenceEnd, setConferenceEnd] = useState<string | null>(null);
+  const [slotDay, setSlotDay] = useState("");
+  const [slotFrom, setSlotFrom] = useState(DEFAULT_START);
+  const [slotTo, setSlotTo] = useState(DEFAULT_END);
+  const [addingSlot, setAddingSlot] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTalk, setActiveTalk] = useState<ScheduledTalk | null>(null);
 
@@ -150,10 +217,27 @@ export default function OrganizerSchedulePage() {
     Promise.all([
       apiClient.GET("/api/Conferences/{id}/rooms", { params: { path: { id } } }),
       apiClient.GET("/api/Conferences/{id}/schedule", { params: { path: { id } } }),
-    ]).then(([roomsRes, talksRes]) => {
+      apiClient.GET("/api/Conferences/{id}/time-slots", { params: { path: { id } } }),
+      apiClient.GET("/api/Conferences/{id}", { params: { path: { id } } }),
+    ]).then(([roomsRes, talksRes, slotsRes, conferenceRes]) => {
       if (cancelled) return;
       setRooms(roomsRes.data ?? []);
       setTalks(talksRes.data ?? []);
+      setTimeSlots(slotsRes.data ?? []);
+      setConferenceStart(conferenceRes.data?.startDate ?? null);
+      setConferenceEnd(conferenceRes.data?.endDate ?? null);
+      setSlotDay(toDateInputValue(conferenceRes.data?.startDate) ?? "");
+      const last = [...(slotsRes.data ?? [])].sort(
+        (a, b) => new Date(a.end).getTime() - new Date(b.end).getTime(),
+      ).at(-1);
+      if (last) {
+        // Continue after the last slot, with the same length.
+        const from = toTimeOfDay(last.end);
+        const length = minutesBetween(last.start, last.end);
+        setSlotDay(toDateInputValue(last.end) ?? "");
+        setSlotFrom(toTimeInputValue(from));
+        setSlotTo(toTimeInputValue(from + length));
+      }
       setLoading(false);
     });
     return () => {
@@ -184,7 +268,9 @@ export default function OrganizerSchedulePage() {
     const prevRoomId = talk.roomId;
 
     const slotChanged =
-      talk.slotStart !== slot.start || talk.slotEnd !== slot.end;
+      !talk.slotStart ||
+      !talk.slotEnd ||
+      slotKey(talk.slotStart, talk.slotEnd) !== slot.key;
     const roomChanged = talk.roomId !== room.id;
 
     if (!slotChanged && !roomChanged) return;
@@ -233,10 +319,62 @@ export default function OrganizerSchedulePage() {
     }
   }
 
-  const slots = buildTimeSlots(talks);
+  async function handleAddSlot(e: FormEvent) {
+    e.preventDefault();
+    if (!id || !slotDay) return;
+    const start = new Date(`${slotDay}T${slotFrom}`).toISOString();
+    const end = new Date(`${slotDay}T${slotTo}`).toISOString();
+    setAddingSlot(true);
+    const { data, error } = await apiClient.POST("/api/Conferences/{id}/time-slots", {
+      params: { path: { id } },
+      body: { start, end },
+    });
+    setAddingSlot(false);
+    if (error || !data) {
+      toast({ title: "Zeitslot konnte nicht angelegt werden.", variant: "destructive" });
+      return;
+    }
+    setTimeSlots((prev) => [
+      ...prev,
+      { id: data.timeSlotId, start: data.start, end: data.end },
+    ]);
+    // Next slot follows directly after the one just added, with the same length.
+    const length = toMinutes(slotTo) - toMinutes(slotFrom);
+    setSlotFrom(slotTo);
+    setSlotTo(toTimeInputValue(toMinutes(slotTo) + length));
+    toast({ title: "Zeitslot angelegt." });
+  }
+
+  async function handleRemoveSlot(slot: TimeSlot) {
+    if (!id || !slot.timeSlotId) return;
+    const { error } = await apiClient.DELETE(
+      "/api/Conferences/{conferenceId}/time-slots/{timeSlotId}",
+      { params: { path: { conferenceId: id, timeSlotId: slot.timeSlotId } } },
+    );
+    if (error) {
+      toast({ title: "Zeitslot konnte nicht entfernt werden.", variant: "destructive" });
+      return;
+    }
+    setTimeSlots((prev) => prev.filter((s) => s.id !== slot.timeSlotId));
+    toast({ title: "Zeitslot entfernt." });
+  }
+
+  const slots = buildTimeSlots(timeSlots, talks);
   const lookup = buildLookup(talks);
   const unscheduled = talks.filter((t) => !t.slotStart && t.status === "Accepted");
-  const hasSlots = slots.length > 0 || unscheduled.length > 0;
+  const hasScheduledTalks = talks.some((t) => t.slotStart);
+  const slotEndsAfterStart = slotFrom !== "" && slotTo !== "" && slotTo > slotFrom;
+  const slotAlreadyExists =
+    slotDay !== "" &&
+    slotEndsAfterStart &&
+    slots.some(
+      (s) =>
+        s.key ===
+        slotKey(
+          new Date(`${slotDay}T${slotFrom}`).toISOString(),
+          new Date(`${slotDay}T${slotTo}`).toISOString(),
+        ),
+    );
 
   if (loading) {
     return (
@@ -274,11 +412,75 @@ export default function OrganizerSchedulePage() {
         </p>
       )}
 
-      {!hasSlots && rooms.length > 0 && (
+      {unscheduled.length === 0 && !hasScheduledTalks && rooms.length > 0 && (
         <p className="text-muted-foreground mb-4 text-sm">
           Noch keine angenommenen Talks zum Einplanen.
         </p>
       )}
+
+      <form
+        onSubmit={handleAddSlot}
+        className="mb-6 flex flex-wrap items-end gap-3"
+        aria-label="Zeitslot hinzufügen"
+      >
+        <div className="space-y-1">
+          <label htmlFor="slot-day" className="text-xs font-medium">
+            Tag
+          </label>
+          <input
+            id="slot-day"
+            type="date"
+            value={slotDay}
+            min={toDateInputValue(conferenceStart)}
+            max={toDateInputValue(conferenceEnd)}
+            onChange={(e) => setSlotDay(e.target.value)}
+            required
+            className="border-input bg-background focus-visible:ring-ring flex h-10 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="slot-from" className="text-xs font-medium">
+            Von
+          </label>
+          <input
+            id="slot-from"
+            type="time"
+            value={slotFrom}
+            onChange={(e) => setSlotFrom(e.target.value)}
+            required
+            className="border-input bg-background focus-visible:ring-ring flex h-10 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="slot-to" className="text-xs font-medium">
+            Bis
+          </label>
+          <input
+            id="slot-to"
+            type="time"
+            value={slotTo}
+            min={slotFrom}
+            onChange={(e) => setSlotTo(e.target.value)}
+            required
+            className="border-input bg-background focus-visible:ring-ring flex h-10 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={addingSlot || !slotDay || !slotEndsAfterStart || slotAlreadyExists}
+          className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-3 text-sm font-medium disabled:pointer-events-none disabled:opacity-50"
+        >
+          {addingSlot ? "…" : "Zeitslot hinzufügen"}
+        </button>
+        {slotFrom !== "" && slotTo !== "" && !slotEndsAfterStart && (
+          <p className="text-destructive w-full text-xs">
+            Das Ende muss nach dem Beginn liegen.
+          </p>
+        )}
+        {slotAlreadyExists && (
+          <p className="text-destructive w-full text-xs">Diesen Zeitslot gibt es bereits.</p>
+        )}
+      </form>
 
       <DndContext
         sensors={sensors}
@@ -323,11 +525,28 @@ export default function OrganizerSchedulePage() {
                   {slots.map((slot) => (
                     <tr key={slot.key}>
                       <td className="border-border w-24 border px-2 py-2 align-top text-xs text-muted-foreground">
+                        <div>{formatDay(slot.start)}</div>
                         <div>{formatTime(slot.start)}</div>
                         <div>{formatTime(slot.end)}</div>
+                        {slot.timeSlotId &&
+                          !talks.some(
+                            (t) =>
+                              t.slotStart &&
+                              t.slotEnd &&
+                              slotKey(t.slotStart, t.slotEnd) === slot.key,
+                          ) && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveSlot(slot)}
+                              aria-label={`Zeitslot ${formatTime(slot.start)}–${formatTime(slot.end)} entfernen`}
+                              className="text-destructive mt-1 text-xs hover:opacity-70"
+                            >
+                              Entfernen
+                            </button>
+                          )}
                       </td>
                       {rooms.map((room) => {
-                        const cellKey = `${slot.start}|${slot.end}|${room.id}`;
+                        const cellKey = `${slot.key}|${room.id}`;
                         const existing = lookup.get(cellKey);
                         return (
                           <DropCell

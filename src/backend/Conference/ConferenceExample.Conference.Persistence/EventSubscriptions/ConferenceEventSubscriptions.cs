@@ -55,6 +55,12 @@ public static class ConferenceEventSubscriptions
         SubscribeConferenceHandler(eventBus, scopeFactory, nameof(RoomRemovedEvent), (h, e) =>
             h.HandleRoomRemoved(e)
         );
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(TimeSlotAddedEvent), (h, e) =>
+            h.HandleTimeSlotAdded(e)
+        );
+        SubscribeConferenceHandler(eventBus, scopeFactory, nameof(TimeSlotRemovedEvent), (h, e) =>
+            h.HandleTimeSlotRemoved(e)
+        );
 
         // Talk BC: a speaker submits one of their talks here. Their later edits are deliberately
         // not subscribed to — a registered submission keeps the content it was submitted with.

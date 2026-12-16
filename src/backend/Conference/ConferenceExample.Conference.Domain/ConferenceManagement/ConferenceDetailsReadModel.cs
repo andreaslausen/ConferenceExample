@@ -2,7 +2,7 @@ namespace ConferenceExample.Conference.Domain.ConferenceManagement;
 
 /// <summary>
 /// A single conference as the query side sees it: everything needed to answer the detail
-/// queries (location, organizer, talk types, rooms) without loading the aggregate.
+/// queries (location, organizer, talk types, rooms, time slots) without loading the aggregate.
 /// </summary>
 public record ConferenceDetailsReadModel(
     Guid Id,
@@ -18,5 +18,6 @@ public record ConferenceDetailsReadModel(
     OrganizerId OrganizerId,
     string Status,
     IReadOnlyList<ConferenceTalkTypeReadModel> TalkTypes,
-    IReadOnlyList<ConferenceRoomReadModel> Rooms
+    IReadOnlyList<ConferenceRoomReadModel> Rooms,
+    IReadOnlyList<ConferenceTimeSlotReadModel> TimeSlots
 );

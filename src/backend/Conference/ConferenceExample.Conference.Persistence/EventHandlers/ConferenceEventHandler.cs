@@ -204,6 +204,54 @@ public class ConferenceEventHandler
         await _readModelRepository.Update(readModel);
     }
 
+    public async Task HandleTimeSlotAdded(StoredEvent storedEvent)
+    {
+        var payload = JsonSerializer.Deserialize<TimeSlotAddedPayload>(storedEvent.Payload);
+        if (payload is null)
+            return;
+
+        var readModel = await _readModelRepository.GetById(storedEvent.AggregateId);
+        if (readModel is null)
+            return;
+
+        var timeSlotId = payload.TimeSlotId.ToString();
+        if (readModel.TimeSlots.All(s => s.Id != timeSlotId))
+        {
+            readModel.TimeSlots.Add(
+                new ConferenceDocument.TimeSlotDocument
+                {
+                    Id = timeSlotId,
+                    Start = payload.SlotStart,
+                    End = payload.SlotEnd,
+                }
+            );
+        }
+
+        readModel.LastModifiedAt = storedEvent.OccurredAt;
+        readModel.Version = storedEvent.Version;
+
+        await _readModelRepository.Update(readModel);
+    }
+
+    public async Task HandleTimeSlotRemoved(StoredEvent storedEvent)
+    {
+        var payload = JsonSerializer.Deserialize<TimeSlotRemovedPayload>(storedEvent.Payload);
+        if (payload is null)
+            return;
+
+        var readModel = await _readModelRepository.GetById(storedEvent.AggregateId);
+        if (readModel is null)
+            return;
+
+        var timeSlotId = payload.TimeSlotId.ToString();
+        readModel.TimeSlots.RemoveAll(s => s.Id == timeSlotId);
+
+        readModel.LastModifiedAt = storedEvent.OccurredAt;
+        readModel.Version = storedEvent.Version;
+
+        await _readModelRepository.Update(readModel);
+    }
+
     private record ConferenceCreatedPayload(
         string Name,
         DateTimeOffset? Start,
@@ -245,4 +293,12 @@ public class ConferenceEventHandler
     private record RoomAddedPayload(Guid RoomId, string RoomName);
 
     private record RoomRemovedPayload(Guid RoomId);
+
+    private record TimeSlotAddedPayload(
+        Guid TimeSlotId,
+        DateTimeOffset SlotStart,
+        DateTimeOffset SlotEnd
+    );
+
+    private record TimeSlotRemovedPayload(Guid TimeSlotId);
 }

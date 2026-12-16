@@ -234,11 +234,27 @@ Danach werden keine Einreichungen mehr angenommen. Mit **Zurück zu „Call for 
 
 ## 6. Organizer: Zeit- und Raumplan erstellen
 
-Klicke auf der Konferenzseite auf die Kachel **Zeitplan**. Der Zeitplan-Editor zeigt links die angenommenen Talks, die noch nicht eingeplant sind (**Nicht eingeplant**), und rechts ein Raster aus Zeitslots (Zeilen) und Räumen (Spalten).
+Klicke auf der Konferenzseite auf die Kachel **Zeitplan**. Der Zeitplan-Editor zeigt oben das Formular **Zeitslot hinzufügen**, links die angenommenen Talks, die noch nicht eingeplant sind (**Nicht eingeplant**), und rechts ein Raster aus Zeitslots (Zeilen) und Räumen (Spalten).
 
-![Zeitplan-Editor ohne eingeplante Talks](screenshots/25-zeitplan-leer.png)
+![Zeitplan-Editor einer neuen Konferenz: noch keine Zeitslots](screenshots/25-zeitplan-leer.png)
 
-> **Einschränkung (wichtig):** Der Editor kann Zeitslots heute **nicht selbst anlegen**. Die Zeilen des Rasters entstehen nur aus Talks, die bereits einen Slot haben. Bei einer neuen Konferenz ist das Raster deshalb leer, und im Editor lässt sich der erste Talk nicht einplanen. Die ersten Slots müssen vorab über die Schnittstelle gesetzt werden (siehe Anhang). Danach funktioniert das Verschieben wie unten beschrieben.
+### Zeitslots anlegen
+
+Bei einer neuen Konferenz ist das Raster leer. Lege zuerst die Zeitslots an, in die du später Talks einplanst. Außerdem müssen unter **Räume** bereits Räume angelegt sein, sonst gibt es keine Spalten.
+
+1. Wähle im Formular den **Tag**. Vorbelegt ist der erste Konferenztag; die Auswahl ist auf die Konferenztage begrenzt, sofern die Konferenz Datum hat.
+2. Trage **Von** und **Bis** ein.
+3. Klicke auf **Zeitslot hinzufügen**. Die Meldung „Zeitslot angelegt.“ bestätigt den neuen Slot, und er erscheint als Zeile im Raster.
+
+Nach dem Anlegen schlägt das Formular den nächsten Slot vor: Er beginnt, wenn der vorige endet, und hat dieselbe Länge. So legst du einen Tag mit gleich langen Slots mit wiederholten Klicks an. Beim erneuten Öffnen des Editors schließt das Formular an den letzten vorhandenen Slot an.
+
+![Zeitplan-Editor mit drei Zeitslots](screenshots/25a-zeitplan-mit-zeitslots.png)
+
+Beachte:
+
+- Das Ende muss nach dem Beginn liegen. Einen Slot mit demselben Beginn und Ende gibt es nur einmal. In beiden Fällen ist die Schaltfläche deaktiviert und ein roter Hinweis nennt den Grund.
+- Mit **Entfernen** in der Zeitspalte löschst du einen Slot wieder. Der Link erscheint nur bei Slots, in denen kein Talk eingeplant ist. Ein Slot mit eingeplantem Talk lässt sich erst entfernen, nachdem der Talk in einen anderen Slot verschoben wurde.
+- Die Anwendung prüft nicht, ob die Länge eines Slots zum Talk-Typ passt (siehe Gap-Analyse, G-05).
 
 ### Talks verschieben (Drag & Drop)
 
@@ -253,7 +269,7 @@ Sobald das Raster Zeilen hat:
 
 Beachte:
 
-- Das Raster zeigt nur Uhrzeiten, nicht den Tag.
+- In der Zeitspalte steht über den Uhrzeiten der Wochentag mit Datum. Das öffentliche Programm zeigt weiterhin nur Uhrzeiten, nicht den Tag.
 - Die Anwendung prüft nicht, ob ein Raum zur gleichen Zeit doppelt belegt ist. Eine Doppelbelegung zeigt das Raster nur mit einem der beiden Talks an. Plane deshalb pro Zelle höchstens einen Talk.
 - Ein eingeplanter Talk lässt sich nur verschieben, nicht wieder auf „nicht eingeplant“ zurücksetzen.
 
@@ -301,33 +317,10 @@ Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status.
 
 ![Zugriff nur nach Anmeldung](screenshots/38-login-erforderlich.png)
 
-## Anhang A: Erste Zeitslots setzen (Administratoren)
-
-Diese Schritte sind nur nötig, solange der Zeitplan-Editor keine Slots anlegen kann. Sie erfordern die Anmeldung als Organizer der Konferenz und ein Zugriffstoken der Schnittstelle (`POST /api/Auth/login` liefert es im Feld `token`). Ersetze die Platzhalter.
-
-1. Talk einplanen (Beginn und Ende inklusive Zeitzone):
-
-```
-PUT /api/Conferences/{conferenceId}/talks/{talkId}/schedule
-{ "start": "2027-05-18T09:00:00+02:00", "end": "2027-05-18T09:45:00+02:00" }
-```
-
-2. Raum zuweisen:
-
-```
-PUT /api/Conferences/{conferenceId}/talks/{talkId}/room
-{ "roomId": "{roomId}" }
-```
-
-3. Danach erscheint die Zeile im Zeitplan-Editor, und weitere Talks lassen sich per Drag & Drop in diese Zeile ziehen. Für jeden weiteren Zeitpunkt mit eigener Zeile musst du Schritt 1 für einen Talk wiederholen.
-
-Die API prüft Slot-Länge, Konferenztage und Raumbelegung nicht. Achte selbst darauf, dass die Dauer zum Talk-Typ passt und kein Raum doppelt belegt ist.
-
-## Anhang B: Bekannte Einschränkungen
+## Anhang A: Bekannte Einschränkungen
 
 Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Analyse** (`Gap-Analyse.md`). Wichtigste Punkte für die tägliche Arbeit:
 
-- Zeitslots lassen sich im Editor nicht anlegen (Abschnitt 6).
 - Einreichungen zeigen dem Organizer nur Titel, Speaker und Status (Abschnitt 5).
 - Es gibt keine E-Mail-Benachrichtigung an Speaker (Abschnitt 4.5).
 - Nach dem Öffnen des Call for Speakers sind die Stammdaten gesperrt (Abschnitt 3.2).

@@ -3,6 +3,7 @@ using ConferenceExample.Conference.Domain.ConferenceManagement.Events;
 using ConferenceExample.Conference.Domain.RoomManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.TalkManagement.Events;
+using ConferenceExample.Conference.Domain.TimeSlotManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 
@@ -13,6 +14,7 @@ public class Conference : AggregateRoot
     private readonly List<Talk> _talks = [];
     private readonly List<TalkType> _talkTypes = [];
     private readonly List<Room> _rooms = [];
+    private readonly List<TimeSlot> _timeSlots = [];
 
     public ConferenceId Id { get; private set; } = null!;
     public Text Name { get; private set; } = null!;
@@ -24,6 +26,7 @@ public class Conference : AggregateRoot
     public IReadOnlyList<Talk> Talks => _talks;
     public IReadOnlyList<TalkType> TalkTypes => _talkTypes;
     public IReadOnlyList<Room> Rooms => _rooms;
+    public IReadOnlyList<TimeSlot> TimeSlots => _timeSlots;
 
     private Conference() { }
 
@@ -341,6 +344,46 @@ public class Conference : AggregateRoot
         RaiseEvent(new RoomRemovedEvent(Id.Value, DateTimeOffset.UtcNow, roomId.Value));
     }
 
+    public void AddTimeSlot(TimeSlotId timeSlotId, Time period)
+    {
+        if (period.End <= period.Start)
+        {
+            throw new DomainException("A time slot must end after it starts.");
+        }
+
+        if (_timeSlots.Any(s => s.Period == period))
+        {
+            throw new DomainException("A time slot with this start and end already exists.");
+        }
+
+        RaiseEvent(
+            new TimeSlotAddedEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                timeSlotId.Value,
+                period.Start,
+                period.End
+            )
+        );
+    }
+
+    public void RemoveTimeSlot(TimeSlotId timeSlotId)
+    {
+        var timeSlot = _timeSlots.FirstOrDefault(s => s.Id == timeSlotId)
+            ?? throw new NotPartOfConferenceException(
+                $"Time slot with id '{timeSlotId.Value}' does not exist for this conference."
+            );
+
+        if (_talks.Any(t => t.Slot == timeSlot.Period))
+        {
+            throw new DomainException(
+                "A time slot with scheduled talks cannot be removed. Move the talks to another time slot first."
+            );
+        }
+
+        RaiseEvent(new TimeSlotRemovedEvent(Id.Value, DateTimeOffset.UtcNow, timeSlotId.Value));
+    }
+
     public void DefineTalkType(TalkTypeId talkTypeId, Text name, int durationInMinutes)
     {
         EnsureIsEditable();
@@ -440,6 +483,17 @@ public class Conference : AggregateRoot
             case RoomRemovedEvent e:
                 var roomToRemove = _rooms.First(r => r.Id.Value == (GuidV7)e.RoomId);
                 _rooms.Remove(roomToRemove);
+                break;
+            case TimeSlotAddedEvent e:
+                _timeSlots.Add(
+                    new TimeSlot(
+                        new TimeSlotId(new GuidV7(e.TimeSlotId)),
+                        new Time(e.SlotStart, e.SlotEnd)
+                    )
+                );
+                break;
+            case TimeSlotRemovedEvent e:
+                _timeSlots.RemoveAll(s => s.Id.Value == (GuidV7)e.TimeSlotId);
                 break;
             case TalkTypeDefinedEvent e:
                 _talkTypes.Add(

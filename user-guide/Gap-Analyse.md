@@ -1,7 +1,8 @@
 # Gap-Analyse: Vollständige Konferenzplanung
 
-Stand: 16.12.2026 · Branch `main` (kein Code geändert) · geprüft per Durchklicken im Browser (Desktop, 1280 px)
+Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -10,12 +11,13 @@ oder lehnt sie ab, anschließend werden Zeit- und Raumplan erstellt und das Konf
 
 ## Gesamtergebnis
 
-**Das Ziel ist mit dem UI allein nicht erreichbar.** Der Ablauf funktioniert bis einschließlich Annahme/Ablehnung.
-Danach scheitert die Planung an einem Blocker: Im Zeitplan-Editor gibt es keine Möglichkeit, Zeitslots anzulegen
-(G-01). Ich musste die ersten Slots per API setzen. Erst danach waren Drag & Drop, Veröffentlichung und das
-öffentliche Programm prüfbar.
+**Ursprünglich war das Ziel mit dem UI allein nicht erreichbar:** Im Zeitplan-Editor gab es keine Möglichkeit,
+Zeitslots anzulegen (G-01), die ersten Slots mussten per API gesetzt werden. **Dieser Blocker ist behoben** (siehe G-01).
+Damit ist der Ablauf von der Konferenzanlage bis zum veröffentlichten Programm im UI durchgängig bedienbar. Die nachfolgenden
+Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht komplett neu durchgespielt; geprüft wurden Anlegen,
+Entfernen, Neuladen und Drag & Drop im Editor.
 
-Neben dem Blocker gibt es mehrere Lücken, die einen produktiven Ablauf verhindern oder gefährden, vor allem fehlende
+Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf verhindern oder gefährden, vor allem fehlende
 Planungs-Validierung (G-05), ein vor der Veröffentlichung sichtbares Programm (G-04) und ein Programm, das sich nach der
 Veröffentlichung inkonsistent verhält (G-08).
 
@@ -34,7 +36,7 @@ Veröffentlichung inkonsistent verhält (G-08).
 | 9 | Organizer: Einreichungen prüfen | ⚠️ | Keine Inhalte sichtbar (G-02) |
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
 | 11 | Speaker sieht Entscheidung | ⚠️ | Nur auf der Talk-Detailseite, nicht in der Liste, keine Mail (G-03) |
-| 12 | Zeitplan erstellen | ❌ | Slots nicht anlegbar (G-01), keine Validierung (G-05), kein Tageskonzept (G-06) |
+| 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), aber keine Validierung (G-05), Tag nur im Editor sichtbar (G-06) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert, aber Programm schon vorher sichtbar (G-04) |
 | 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
 | 15 | Änderungen nach Veröffentlichung | ❌ | Programm wird inkonsistent (G-08) |
@@ -46,7 +48,7 @@ Schweregrade: **Blocker** = Ziel nicht erreichbar · **Hoch** = Ablauf unvollst�
 
 ### Blocker
 
-**G-01 · Zeitslots können im UI nicht angelegt werden**
+**G-01 · Zeitslots können im UI nicht angelegt werden — ✅ behoben (16.12.2026)**
 Der Zeitplan-Editor (`OrganizerSchedulePage.tsx`, `buildTimeSlots`) leitet die Zeilen des Rasters ausschließlich aus
 Talks ab, die bereits einen Slot haben. Bei einer neuen Konferenz ist das Raster daher leer: Es erscheint nur die Liste
 „Nicht eingeplant“ (Screenshot `25-zeitplan-leer.png`). Weder Tage, Startzeiten, Slotlängen noch Pausen lassen sich
@@ -54,6 +56,19 @@ anlegen. Talks lassen sich nur zwischen bereits existierenden Zellen verschieben
 Workaround im Test: `PUT /api/Conferences/{id}/talks/{talkId}/schedule` mit `start`/`end`, dann `.../room`.
 Empfehlung: Slot-Verwaltung im Zeitplan (Tage der Konferenz, Slot hinzufügen mit Beginn/Dauer, optional Raster aus
 Talk-Typ-Dauer erzeugen, Pausen/Rahmenprogramm).
+
+**Umsetzung:** Zeitslots sind jetzt ein eigenes Konzept der Konferenz (Domain: `TimeSlot`, Events `TimeSlotAddedEvent` /
+`TimeSlotRemovedEvent`, Read Model `timeSlots`). Neue Endpunkte für Organizer: `GET`/`POST /api/Conferences/{id}/time-slots` und
+`DELETE /api/Conferences/{conferenceId}/time-slots/{timeSlotId}`. Der Editor (`OrganizerSchedulePage.tsx`) hat das Formular
+„Zeitslot hinzufügen“ (Tag, Von, Bis), schlägt den jeweils nächsten Slot gleicher Länge vor und bietet „Entfernen“ für Slots ohne
+Talk. Das Raster besteht aus den definierten Slots plus den Slots, in die bereits Talks eingeplant sind (bestehende Daten
+bleiben sichtbar). Regeln im Backend: Ende nach Beginn (sonst `409`), derselbe Zeitraum nur einmal (`409`), Slot mit eingeplantem
+Talk nicht entfernbar (`409`), fremde Konferenzen `404`. Tests: Domain-Unit-Tests (Mutation-Score 100 %), 7 Gherkin-Szenarien
+(`ConferenceTimeSlots.feature`).
+
+**Bewusst nicht Teil von G-01** (bleibt bei den jeweiligen Findings): Prüfung gegen Konferenztage und Talk-Typ-Dauer (G-05, das Formular
+begrenzt den Tag nur im UI), Tag im öffentlichen Programm (G-06), Sperre nach Veröffentlichung (G-08), Pausen und Rahmenprogramm,
+Raster aus Talk-Typ-Dauer erzeugen, Umbenennen/Verschieben bestehender Slots.
 
 ### Hoch
 
@@ -83,12 +98,14 @@ Alle Fälle wurden per API geprüft und mit `204 No Content` akzeptiert:
 - abgelehnter Talk wird eingeplant
 - Raum wird vergeben, bevor ein Slot existiert
 
-Nur „Ende vor Beginn“ liefert `400`. Das UI zeigt bei einer Doppelbelegung nur einen der beiden Talks, der andere
+Nur „Ende vor Beginn“ liefert `400`. (Seit G-01 gilt das auch für Zeitslots; dort ist zusätzlich `Ende = Beginn` und ein doppelter Zeitraum abgelehnt.) Das UI zeigt bei einer Doppelbelegung nur einen der beiden Talks, der andere
 verschwindet aus der Ansicht (Screenshot `26-zeitplan-doppelbuchung.png`). Nicht geprüft: derselbe Speaker in zwei Räumen
 zur selben Zeit.
 
-**G-06 · Kein Tageskonzept bei mehrtägigen Konferenzen**
-Raster und öffentliches Programm zeigen nur Uhrzeiten. Welcher Tag gemeint ist (18. oder 19.05.), ist nirgends sichtbar
+**G-06 · Kein Tageskonzept bei mehrtägigen Konferenzen** (teilweise behoben)
+Seit G-01 zeigt die Zeitspalte im Editor den Wochentag mit Datum, und neue Slots werden pro Tag angelegt. Das öffentliche Programm
+zeigt weiterhin nur Uhrzeiten.
+Ursprünglicher Befund: Raster und öffentliches Programm zeigten nur Uhrzeiten. Welcher Tag gemeint ist (18. oder 19.05.), ist nirgends sichtbar
 oder auswählbar (`28-zeitplan-nach-drop.png`, `37-oeffentliches-programm.png`).
 
 **G-07 · Talk lässt sich nicht ausplanen**
