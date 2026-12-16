@@ -245,7 +245,7 @@ Klicke auf der Konferenzseite auf die Kachel **Zeitplan**. Der Zeitplan-Editor z
 
 Bei einer neuen Konferenz ist das Raster leer. Lege zuerst die Zeitslots an, in die du später Talks einplanst. Außerdem müssen unter **Räume** bereits Räume angelegt sein, sonst gibt es keine Spalten.
 
-1. Wähle im Formular den **Tag**. Vorbelegt ist der erste Konferenztag; die Auswahl ist auf die Konferenztage begrenzt, sofern die Konferenz Datum hat.
+1. Wähle im Formular den **Tag**. Vorbelegt ist der erste Konferenztag; die Auswahl ist auf die Konferenztage begrenzt. Ein Slot außerhalb der Konferenztage wird auch von der Anwendung abgelehnt; die Konferenz braucht dafür Datumsangaben.
 2. Trage **Von** und **Bis** ein.
 3. Klicke auf **Zeitslot hinzufügen**. Die Meldung „Zeitslot angelegt.“ bestätigt den neuen Slot, und er erscheint als Zeile im Raster.
 
@@ -257,14 +257,14 @@ Beachte:
 
 - Das Ende muss nach dem Beginn liegen. Einen Slot mit demselben Beginn und Ende gibt es nur einmal. In beiden Fällen ist die Schaltfläche deaktiviert und ein roter Hinweis nennt den Grund.
 - Mit **Entfernen** in der Zeitspalte löschst du einen Slot wieder. Der Link erscheint nur bei Slots, in denen kein Talk eingeplant ist. Ein Slot mit eingeplantem Talk lässt sich erst entfernen, nachdem der Talk in einen anderen Slot verschoben wurde.
-- Die Anwendung prüft nicht, ob die Länge eines Slots zum Talk-Typ passt (siehe Gap-Analyse, G-05).
+- Ob ein Slot lang genug für einen Talk ist, prüft die Anwendung erst beim Einplanen (siehe unten).
 
 ### Talks verschieben (Drag & Drop)
 
 Sobald das Raster Zeilen hat:
 
 1. Ziehe einen Talk aus **Nicht eingeplant** (oder aus einer anderen Zelle) mit der Maus auf die gewünschte Zelle: die Zeile bestimmt die Zeit, die Spalte den Raum.
-2. Lass die Maustaste los. Die Meldung „Talk eingeplant.“ bestätigt die Änderung.
+2. Lass die Maustaste los. Die Meldung „Talk eingeplant.“ bestätigt die Änderung. Zeit und Raum werden dabei gemeinsam geprüft und gespeichert.
 
 ![Talk wird gezogen](screenshots/27-zeitplan-drag.png)
 
@@ -273,11 +273,17 @@ Sobald das Raster Zeilen hat:
 Beachte:
 
 - In der Zeitspalte steht über den Uhrzeiten der Wochentag mit Datum. Das öffentliche Programm zeigt weiterhin nur Uhrzeiten, nicht den Tag.
-- Die Anwendung prüft nicht, ob ein Raum zur gleichen Zeit doppelt belegt ist. Eine Doppelbelegung zeigt das Raster nur mit einem der beiden Talks an. Plane deshalb pro Zelle höchstens einen Talk.
+- Die Anwendung lehnt Pläne ab, die nicht funktionieren können. Der Talk springt dann an seine alte Stelle zurück, und eine rote Meldung „Einplanen fehlgeschlagen.“ nennt den Grund (der Text der Meldung ist derzeit englisch):
+  - Der Raum ist zu dieser Zeit schon durch einen anderen angenommenen Talk belegt. Zeiten, die sich überschneiden, zählen als belegt; ein Talk, der genau dann beginnt, wenn der andere endet, ist in Ordnung. Ein abgelehnter Talk belegt keinen Raum.
+  - Die Zeit liegt außerhalb der Konferenztage.
+  - Der Slot ist kürzer als die Dauer des Talk-Typs. Ein längerer Slot ist erlaubt.
+  - Der Talk ist nicht angenommen. Abgelehnte Talks lassen sich nicht ziehen.
+  - Der Raum wird einem Talk zugewiesen, der noch keine Zeit hat (nur über die Schnittstelle möglich; im Editor legt das Ziehen Zeit und Raum gemeinsam fest).
+- Nicht geprüft wird, ob derselbe Speaker zur gleichen Zeit in zwei Räumen auftritt.
 - Ein eingeplanter Talk lässt sich nur verschieben, nicht wieder auf „nicht eingeplant“ zurücksetzen.
 - Der Speaker sieht Tag, Uhrzeit und Raum seines angenommenen Talks sofort auf der Talk-Detailseite (Abschnitt 4.5), nicht erst nach der Veröffentlichung.
 
-![Doppelbelegung: nur ein Talk sichtbar](screenshots/26-zeitplan-doppelbuchung.png)
+![Doppelbelegung wird abgelehnt](screenshots/26-zeitplan-doppelbelegung-abgelehnt.png)
 
 ## 7. Organizer: Programm veröffentlichen
 

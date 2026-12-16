@@ -1,5 +1,6 @@
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
+using ConferenceExample.Conference.Domain.RoomManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
@@ -36,7 +37,8 @@ public class ScheduleTalkCommandHandler(
 
         conference.ScheduleTalk(
             new TalkId(new GuidV7(command.TalkId)),
-            new Time(command.Start, command.End)
+            new Time(command.Start, command.End),
+            command.RoomId is { } roomId ? new RoomId(new GuidV7(roomId)) : null
         );
         await conferenceRepository.Save(conference);
 

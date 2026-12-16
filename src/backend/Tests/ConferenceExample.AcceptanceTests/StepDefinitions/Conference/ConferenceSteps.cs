@@ -183,8 +183,8 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
             new CreateConferenceDto
             {
                 Name = "Test Conference",
-                Start = DateTimeOffset.UtcNow.AddMonths(1),
-                End = DateTimeOffset.UtcNow.AddMonths(1).AddDays(2),
+                Start = new DateTimeOffset(2027, 5, 18, 0, 0, 0, TimeSpan.Zero),
+                End = new DateTimeOffset(2027, 5, 19, 0, 0, 0, TimeSpan.Zero),
                 LocationName = "Test Location",
                 Street = "123 Test St",
                 City = "Test City",
