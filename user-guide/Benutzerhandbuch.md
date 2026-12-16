@@ -1,0 +1,334 @@
+# Benutzerhandbuch ConferenceExample
+
+Schritt-für-Schritt-Anleitung für die Planung einer Konferenz: von der Anlage durch den Organizer über die Einreichung durch die Speaker bis zum veröffentlichten Programm.
+
+> **Hinweis zum Stand:** Dieses Handbuch beschreibt das Verhalten der Anwendung, wie es am 16.12.2026 geprüft wurde. Stellen, an denen die Anwendung heute (noch) nicht alles kann, sind mit **Einschränkung** markiert. Die vollständige Liste steht in der Gap-Analyse.
+
+## 1. Überblick
+
+### Rollen
+
+- **Organizer** legt Konferenzen an, definiert Talk-Typen und Räume, entscheidet über Einreichungen, erstellt den Zeitplan und veröffentlicht das Programm.
+- **Speaker** pflegt ein Profil, legt Talks an und reicht sie bei Konferenzen ein.
+- **Besucher** (ohne Anmeldung) sehen die Konferenzen und das Programm.
+
+Die Rolle wird bei der Registrierung gewählt. In der Oberfläche gibt es keine Möglichkeit, sie danach zu ändern. Wer beide Rollen braucht, registriert sich mit zwei verschiedenen E-Mail-Adressen.
+
+### Ablauf in einem Blick
+
+1. Organizer legt die Konferenz an (Status **Entwurf**).
+2. Organizer definiert Talk-Typen und Räume.
+3. Organizer öffnet den **Call for Speakers**.
+4. Speaker reichen Talks ein.
+5. Organizer nimmt Talks an oder lehnt sie ab und schließt den Call for Speakers.
+6. Organizer erstellt den Zeit- und Raumplan.
+7. Organizer **veröffentlicht das Programm**.
+8. Besucher sehen das Programm.
+
+### Der Konferenzstatus
+
+| Status | Bedeutung | Was ist möglich? |
+|---|---|---|
+| Entwurf | Konferenz wird vorbereitet | Alle Stammdaten bearbeiten, Konferenz löschen. Nicht in der öffentlichen Liste. |
+| Call for Speakers | Speaker können einreichen | Einreichungen entscheiden, Räume und Talk-Typen pflegen. Stammdaten sind gesperrt. |
+| Call for Speakers geschlossen | Es werden keine Einreichungen mehr angenommen | Entscheiden, planen, wieder öffnen. |
+| Programm veröffentlicht | Programm ist abgeschlossen | Der Status lässt sich nicht mehr zurücksetzen. |
+
+Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **Weiter zu …** und **Zurück zu …** gewechselt.
+
+## 2. Registrieren und Anmelden
+
+### Registrieren
+
+1. Öffne die Startseite und klicke oben rechts auf **Registrieren**.
+2. Gib E-Mail-Adresse und Passwort ein.
+3. Wähle die Rolle **Speaker** oder **Organizer**.
+4. Klicke auf **Konto erstellen**. Du bist danach direkt angemeldet.
+
+![Registrierung als Organizer](screenshots/02-registrierung-organizer.png)
+
+![Registrierung als Speaker](screenshots/10-registrierung-speaker.png)
+
+### Anmelden
+
+1. Klicke auf **Anmelden**.
+2. Gib E-Mail-Adresse und Passwort ein und bestätige mit **Anmelden**.
+3. Bei falschen Zugangsdaten erscheint die Meldung „E-Mail oder Passwort ungültig.“
+
+![Anmeldeseite](screenshots/19-login.png)
+
+![Fehlermeldung bei falschem Passwort](screenshots/40-login-fehler.png)
+
+Die Kopfleiste zeigt dir nach der Anmeldung die passenden Bereiche: Organizer sehen **Verwaltung**, Speaker sehen **Profil** und **Meine Talks**. Mit **Abmelden** beendest du die Sitzung.
+
+Wer nicht angemeldet ist und eine geschützte Seite aufruft, wird zur Anmeldung geleitet. Ein Speaker, der eine Organizer-Seite aufruft, sieht die Seite „Kein Zugriff“.
+
+![Seite „Kein Zugriff“](screenshots/39-kein-zugriff.png)
+
+## 3. Organizer: Konferenz vorbereiten
+
+### 3.1 Konferenz anlegen
+
+1. Melde dich als Organizer an und klicke in der Kopfleiste auf **Verwaltung**.
+2. Klicke auf **Neue Konferenz**.
+
+![Verwaltung ohne Konferenzen](screenshots/03-organizer-konferenzliste-leer.png)
+
+3. Fülle das Formular aus. Pflichtfeld ist nur der **Name**. Beginn, Ende, Veranstaltungsort und Adresse kannst du auch später ergänzen, brauchst sie aber, bevor du den Call for Speakers öffnest.
+4. Klicke auf **Erstellen**.
+
+![Konferenz erstellen](screenshots/04-konferenz-erstellen.png)
+
+Du landest auf der Übersichtsseite der Konferenz. Dort siehst du den Status **Entwurf**, den Statuswechsel und die vier Verwaltungsbereiche **Räume**, **Talk-Typen**, **Einreichungen** und **Zeitplan**.
+
+![Übersicht einer neuen Konferenz](screenshots/05-konferenz-uebersicht-entwurf.png)
+
+### 3.2 Konferenz bearbeiten oder löschen
+
+Solange die Konferenz im Status **Entwurf** ist:
+
+- **Name ändern:** Klicke auf das Stift-Symbol neben dem Namen, tippe den neuen Namen und bestätige mit **OK**.
+- **Stammdaten ändern:** Klicke auf **Bearbeiten**, ändere Datum, Ort oder Adresse und klicke auf **Speichern**. Ist das Ende vor dem Beginn, bleibt **Speichern** deaktiviert.
+- **Datum entfernen:** Leere beide Datumsfelder und speichere.
+- **Löschen:** Eine Konferenz im Entwurf ohne eingereichte Talks lässt sich mit **Konferenz löschen** unwiderruflich entfernen (mit Rückfrage).
+
+![Konferenz bearbeiten](screenshots/42-konferenz-bearbeiten.png)
+
+![Ende liegt vor dem Beginn: Speichern ist deaktiviert](screenshots/43-konferenz-bearbeiten-fehler.png)
+
+> **Einschränkung:** Sobald der Call for Speakers geöffnet ist, steht auf der Übersichtsseite „Nicht bearbeitbar“. Name, Datum und Ort lassen sich dann nicht mehr ändern. Prüfe die Stammdaten daher vor dem Öffnen.
+
+### 3.3 Talk-Typen definieren
+
+Ein Talk-Typ ist ein Format mit fester Dauer, zum Beispiel „Vortrag, 45 Minuten“. Speaker wählen den Typ beim Einreichen.
+
+1. Öffne die Konferenz und klicke auf die Kachel **Talk-Typen**.
+2. Gib den Namen ein, zum Beispiel „Workshop“.
+3. Gib die Dauer in Minuten ein.
+4. Klicke auf **Hinzufügen**. Wiederhole das für jedes Format.
+
+Mit **Löschen** entfernst du einen Talk-Typ. Ändern lässt sich ein Typ nicht; lege ihn dafür neu an.
+
+![Talk-Typen](screenshots/06-talk-typen.png)
+
+Mindestens ein Talk-Typ ist nötig, damit du den Call for Speakers öffnen kannst. Solange er fehlt, ist die Schaltfläche **Weiter zu „Call for Speakers“** deaktiviert und eine rote Meldung nennt den Grund (siehe Bild in 3.1).
+
+### 3.4 Räume anlegen
+
+1. Klicke auf die Kachel **Räume**.
+2. Gib den Raumnamen ein, zum Beispiel „Saal Elbe“, und klicke auf **Hinzufügen** (oder drücke die Eingabetaste).
+3. Wiederhole das für alle Räume. Raumnamen müssen pro Konferenz eindeutig sein.
+
+![Räume](screenshots/07-raeume.png)
+
+### 3.5 Call for Speakers öffnen
+
+1. Öffne die Übersichtsseite der Konferenz.
+2. Klicke auf **Weiter zu „Call for Speakers“**.
+
+Die Konferenz steht danach in der öffentlichen Konferenzliste, und Speaker können Talks einreichen.
+
+![Call for Speakers geöffnet](screenshots/08-call-for-speakers-geoeffnet.png)
+
+![Öffentliche Konferenzliste](screenshots/09-oeffentliche-konferenzliste.png)
+
+> **Hinweis:** Der Call for Speakers lässt sich nur öffnen, wenn Datum, Veranstaltungsort und vollständige Adresse eingetragen sind und mindestens ein Talk-Typ existiert.
+
+## 4. Speaker: Talks einreichen
+
+### 4.1 Profil anlegen
+
+Lege zuerst dein Profil an. Nur Speaker mit Profil erscheinen mit Namen bei Talks und im Programm und lassen sich als Co-Speaker finden.
+
+1. Melde dich als Speaker an und klicke in der Kopfleiste auf **Profil**.
+2. Trage Vorname, Nachname und Biografie ein.
+3. Klicke auf **Speichern**. Die Seite heißt danach „Profil bearbeiten“; hier kannst du es jederzeit ändern.
+
+![Profil anlegen](screenshots/11-speaker-profil-anlegen.png)
+
+![Profil gespeichert](screenshots/12-speaker-profil-gespeichert.png)
+
+### 4.2 Talk anlegen
+
+1. Klicke auf **Meine Talks** und dann auf **Neuer Talk**.
+
+![Meine Talks (noch leer)](screenshots/13-meine-talks-leer.png)
+
+2. Trage Titel und Abstract ein. Tags sind optional und werden durch Kommas getrennt, zum Beispiel „Architecture, CQRS“.
+3. Klicke auf **Talk anlegen**.
+
+![Talk anlegen](screenshots/14-talk-anlegen.png)
+
+Der Talk erscheint in **Meine Talks** mit dem Hinweis „Noch nicht eingereicht“. Mit **Bearbeiten** änderst du ihn, mit **Löschen** entfernst du ihn.
+
+![Meine Talks mit einem Entwurf](screenshots/15-meine-talks-mit-entwurf.png)
+
+### 4.3 Talk bei einer Konferenz einreichen
+
+1. Klicke in **Meine Talks** beim Talk auf **Einreichen**.
+2. Wähle die **Konferenz**. Danach wird die Liste der **Talk-Typen** dieser Konferenz geladen.
+3. Wähle den **Talk-Typ** und klicke auf **Einreichen**.
+
+![Talk einreichen](screenshots/16-talk-einreichen.png)
+
+Du siehst die Detailseite des Talks. Unter **Einreichungen** steht die Konferenz mit dem Status **Wird geprüft**.
+
+![Nach der Einreichung](screenshots/17-nach-einreichung.png)
+
+Du kannst denselben Talk bei mehreren Konferenzen einreichen. In **Meine Talks** zeigt jeder Talk die Zahl seiner Einreichungen.
+
+![Meine Talks mit eingereichten Talks](screenshots/18-meine-talks-eingereicht.png)
+
+> **Einschränkung:** Die Konferenzliste beim Einreichen enthält auch Konferenzen, deren Call for Speakers schon geschlossen ist. Die Meldung „Talk eingereicht“ erscheint trotzdem zuerst. Erst nach wenigen Sekunden steht in der Detailseite beim Eintrag **Nicht möglich** mit einer Begründung. Prüfe die Einreichung deshalb nach dem Absenden.
+>
+> ![Einreichung nach Ende des Call for Speakers](screenshots/32-einreichen-nach-cfs-ende.png)
+
+### 4.4 Co-Speaker hinzufügen
+
+1. Öffne den Talk über **Meine Talks**.
+2. Tippe im Feld **Co-Speaker hinzufügen** mindestens drei Zeichen des Namens.
+3. Klicke in der Trefferliste auf **Hinzufügen**.
+
+Der Co-Speaker erscheint sofort in der Liste **Speaker**. Gefunden werden Speaker, die ein Profil angelegt haben.
+
+![Co-Speaker suchen](screenshots/20-co-speaker-suche.png)
+
+![Co-Speaker hinzugefügt](screenshots/21-co-speaker-hinzugefuegt.png)
+
+### 4.5 Entscheidung einsehen
+
+Öffne den Talk. Unter **Einreichungen** steht der Status je Konferenz: **Wird geprüft**, **Angenommen** oder **Abgelehnt**. Eine E-Mail-Benachrichtigung gibt es nicht; schau deshalb regelmäßig nach.
+
+![Angenommener Talk aus Sicht des Speakers](screenshots/33-talk-angenommen-speaker-sicht.png)
+
+> **Einschränkung:** Die Liste **Meine Talks** zeigt nur die Zahl der Einreichungen, nicht die Entscheidung.
+>
+> ![Meine Talks nach der Entscheidung](screenshots/31-meine-talks-nach-entscheidung.png)
+
+## 5. Organizer: Einreichungen entscheiden
+
+1. Öffne die Konferenz und klicke auf die Kachel **Einreichungen**.
+2. Die Tabelle zeigt alle Einreichungen mit Titel, Speaker und Status. Die Reiter **Alle**, **Ausstehend**, **Angenommen** und **Abgelehnt** filtern die Liste.
+3. Klicke beim Talk auf **Annehmen** oder **Ablehnen**. Die Entscheidung gilt sofort, es gibt keine Rückfrage und keine Begründung.
+
+![Einreichungen](screenshots/22-einreichungen-uebersicht.png)
+
+![Nach dem Ablehnen](screenshots/23-einreichung-ablehnen.png)
+
+Eine Entscheidung kannst du korrigieren: Bei einem abgelehnten Talk steht wieder **Annehmen** zur Verfügung, bei einem angenommenen Talk **Ablehnen**.
+
+![Alle Einreichungen entschieden](screenshots/24-einreichungen-entschieden.png)
+
+> **Einschränkung:** Die Liste zeigt weder Abstract noch Tags, Talk-Typ, Biografie oder Co-Speaker, und der Titel ist nicht anklickbar. Hole dir diese Informationen bei Bedarf beim Speaker.
+
+### Call for Speakers schließen
+
+Sind alle Einreichungen eingegangen:
+
+1. Öffne die Übersichtsseite der Konferenz.
+2. Klicke auf **Weiter zu „Call for Speakers geschlossen“**.
+
+Danach werden keine Einreichungen mehr angenommen. Mit **Zurück zu „Call for Speakers“** kannst du den Call wieder öffnen, solange das Programm nicht veröffentlicht ist.
+
+![Call for Speakers geschlossen](screenshots/30-call-for-speakers-geschlossen.png)
+
+## 6. Organizer: Zeit- und Raumplan erstellen
+
+Klicke auf der Konferenzseite auf die Kachel **Zeitplan**. Der Zeitplan-Editor zeigt links die angenommenen Talks, die noch nicht eingeplant sind (**Nicht eingeplant**), und rechts ein Raster aus Zeitslots (Zeilen) und Räumen (Spalten).
+
+![Zeitplan-Editor ohne eingeplante Talks](screenshots/25-zeitplan-leer.png)
+
+> **Einschränkung (wichtig):** Der Editor kann Zeitslots heute **nicht selbst anlegen**. Die Zeilen des Rasters entstehen nur aus Talks, die bereits einen Slot haben. Bei einer neuen Konferenz ist das Raster deshalb leer, und im Editor lässt sich der erste Talk nicht einplanen. Die ersten Slots müssen vorab über die Schnittstelle gesetzt werden (siehe Anhang). Danach funktioniert das Verschieben wie unten beschrieben.
+
+### Talks verschieben (Drag & Drop)
+
+Sobald das Raster Zeilen hat:
+
+1. Ziehe einen Talk aus **Nicht eingeplant** (oder aus einer anderen Zelle) mit der Maus auf die gewünschte Zelle: die Zeile bestimmt die Zeit, die Spalte den Raum.
+2. Lass die Maustaste los. Die Meldung „Talk eingeplant.“ bestätigt die Änderung.
+
+![Talk wird gezogen](screenshots/27-zeitplan-drag.png)
+
+![Talk eingeplant](screenshots/28-zeitplan-nach-drop.png)
+
+Beachte:
+
+- Das Raster zeigt nur Uhrzeiten, nicht den Tag.
+- Die Anwendung prüft nicht, ob ein Raum zur gleichen Zeit doppelt belegt ist. Eine Doppelbelegung zeigt das Raster nur mit einem der beiden Talks an. Plane deshalb pro Zelle höchstens einen Talk.
+- Ein eingeplanter Talk lässt sich nur verschieben, nicht wieder auf „nicht eingeplant“ zurücksetzen.
+
+![Doppelbelegung: nur ein Talk sichtbar](screenshots/26-zeitplan-doppelbuchung.png)
+
+## 7. Organizer: Programm veröffentlichen
+
+Alle angenommenen Talks müssen eingeplant sein, und mindestens ein Talk muss angenommen sein. Sonst ist die Schaltfläche deaktiviert und nennt den Grund.
+
+1. Schließe zuerst den Call for Speakers (Abschnitt 5).
+2. Öffne die Übersichtsseite der Konferenz.
+3. Klicke auf **Weiter zu „Programm veröffentlicht“**.
+
+![Vor der Veröffentlichung](screenshots/34-vor-veroeffentlichung.png)
+
+Danach steht der Status auf **Programm veröffentlicht**. Er lässt sich nicht mehr zurücksetzen.
+
+![Programm veröffentlicht](screenshots/35-programm-veroeffentlicht.png)
+
+> **Einschränkung:** Auch nach der Veröffentlichung lassen sich Einreichungen ändern und Räume löschen, ohne dass sich das Programm anpasst. Ändere nach der Veröffentlichung daher nichts mehr am Plan. Außerdem ist das Programm bereits im Status „Call for Speakers“ öffentlich sichtbar.
+>
+> ![Programm vor der Veröffentlichung bereits sichtbar](screenshots/29-programm-nicht-veroeffentlicht.png)
+
+## 8. Besucher: Programm ansehen
+
+Besucher brauchen kein Konto.
+
+1. Öffne die Startseite. Die Liste **Konferenzen** zeigt alle Konferenzen, die den Entwurfsstatus verlassen haben, mit Zeitraum, Ort und Status.
+2. Klicke auf eine Konferenz.
+3. Die Seite zeigt Name, Zeitraum, Ort und unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen.
+
+![Konferenzliste mit veröffentlichter Konferenz](screenshots/36-oeffentliche-liste-veroeffentlicht.png)
+
+![Öffentliches Programm](screenshots/37-oeffentliches-programm.png)
+
+Das Programm ist auch am Smartphone lesbar.
+
+![Programm auf dem Smartphone](screenshots/44-programm-mobil.png)
+
+## 9. Verwaltungsübersicht für Organizer
+
+Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status. Mit **Verwalten** öffnest du die Übersichtsseite. Du siehst nur deine eigenen Konferenzen; fremde Konferenzen sind nicht zugänglich.
+
+![Verwaltung mit Konferenzen](screenshots/41-organizer-konferenzliste.png)
+
+![Zugriff nur nach Anmeldung](screenshots/38-login-erforderlich.png)
+
+## Anhang A: Erste Zeitslots setzen (Administratoren)
+
+Diese Schritte sind nur nötig, solange der Zeitplan-Editor keine Slots anlegen kann. Sie erfordern die Anmeldung als Organizer der Konferenz und ein Zugriffstoken der Schnittstelle (`POST /api/Auth/login` liefert es im Feld `token`). Ersetze die Platzhalter.
+
+1. Talk einplanen (Beginn und Ende inklusive Zeitzone):
+
+```
+PUT /api/Conferences/{conferenceId}/talks/{talkId}/schedule
+{ "start": "2027-05-18T09:00:00+02:00", "end": "2027-05-18T09:45:00+02:00" }
+```
+
+2. Raum zuweisen:
+
+```
+PUT /api/Conferences/{conferenceId}/talks/{talkId}/room
+{ "roomId": "{roomId}" }
+```
+
+3. Danach erscheint die Zeile im Zeitplan-Editor, und weitere Talks lassen sich per Drag & Drop in diese Zeile ziehen. Für jeden weiteren Zeitpunkt mit eigener Zeile musst du Schritt 1 für einen Talk wiederholen.
+
+Die API prüft Slot-Länge, Konferenztage und Raumbelegung nicht. Achte selbst darauf, dass die Dauer zum Talk-Typ passt und kein Raum doppelt belegt ist.
+
+## Anhang B: Bekannte Einschränkungen
+
+Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Analyse** (`Gap-Analyse.md`). Wichtigste Punkte für die tägliche Arbeit:
+
+- Zeitslots lassen sich im Editor nicht anlegen (Abschnitt 6).
+- Einreichungen zeigen dem Organizer nur Titel, Speaker und Status (Abschnitt 5).
+- Es gibt keine E-Mail-Benachrichtigung an Speaker (Abschnitt 4.5).
+- Nach dem Öffnen des Call for Speakers sind die Stammdaten gesperrt (Abschnitt 3.2).
+- Nach der Veröffentlichung passt sich das Programm nicht an spätere Änderungen an (Abschnitt 7).

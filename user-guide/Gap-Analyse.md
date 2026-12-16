@@ -1,0 +1,181 @@
+# Gap-Analyse: Vollständige Konferenzplanung
+
+Stand: 16.12.2026 · Branch `main` (kein Code geändert) · geprüft per Durchklicken im Browser (Desktop, 1280 px)
+und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
+
+## Ziel
+
+Ein Organizer erstellt eine Konferenz inkl. allem Nötigen, Speaker reichen Vorträge ein, der Organizer nimmt sie an
+oder lehnt sie ab, anschließend werden Zeit- und Raumplan erstellt und das Konferenzprogramm wird veröffentlicht.
+
+## Gesamtergebnis
+
+**Das Ziel ist mit dem UI allein nicht erreichbar.** Der Ablauf funktioniert bis einschließlich Annahme/Ablehnung.
+Danach scheitert die Planung an einem Blocker: Im Zeitplan-Editor gibt es keine Möglichkeit, Zeitslots anzulegen
+(G-01). Ich musste die ersten Slots per API setzen. Erst danach waren Drag & Drop, Veröffentlichung und das
+öffentliche Programm prüfbar.
+
+Neben dem Blocker gibt es mehrere Lücken, die einen produktiven Ablauf verhindern oder gefährden, vor allem fehlende
+Planungs-Validierung (G-05), ein vor der Veröffentlichung sichtbares Programm (G-04) und ein Programm, das sich nach der
+Veröffentlichung inkonsistent verhält (G-08).
+
+## Status je Prozessschritt
+
+| # | Schritt | Status | Kurzbefund |
+|---|---------|--------|-----------|
+| 1 | Registrieren / Anmelden (Organizer, Speaker) | ✅ mit Einschränkung | Rolle frei wählbar (G-09), keine Passwort-/E-Mail-Prüfung (G-13) |
+| 2 | Konferenz anlegen (Name, Datum, Ort, Adresse) | ✅ | Keine Beschreibung, keine Frist (G-12) |
+| 3 | Talk-Typen definieren | ✅ mit Einschränkung | Nur anlegen/löschen (G-14), Dauer nicht validiert (G-13) |
+| 4 | Räume anlegen | ✅ mit Einschränkung | Nur Name, nicht editierbar (G-14) |
+| 5 | Call for Speakers öffnen | ✅ | Backend verlangt zusätzlich Daten + Adresse, UI prüft nur Talk-Typen (G-12) |
+| 6 | Speaker: Profil anlegen | ✅ | Minimales Profil (G-17) |
+| 7 | Speaker: Talk anlegen, bei Konferenz einreichen | ✅ | Einreichung nach Fristende wird erst später abgelehnt (G-11) |
+| 8 | Speaker: Co-Speaker hinzufügen | ⚠️ | Erscheint nicht im Programm (G-10) |
+| 9 | Organizer: Einreichungen prüfen | ⚠️ | Keine Inhalte sichtbar (G-02) |
+| 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
+| 11 | Speaker sieht Entscheidung | ⚠️ | Nur auf der Talk-Detailseite, nicht in der Liste, keine Mail (G-03) |
+| 12 | Zeitplan erstellen | ❌ | Slots nicht anlegbar (G-01), keine Validierung (G-05), kein Tageskonzept (G-06) |
+| 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert, aber Programm schon vorher sichtbar (G-04) |
+| 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
+| 15 | Änderungen nach Veröffentlichung | ❌ | Programm wird inkonsistent (G-08) |
+
+## Lücken
+
+Schweregrade: **Blocker** = Ziel nicht erreichbar · **Hoch** = Ablauf unvollständig oder fehleranfällig ·
+**Mittel** = deutlich spürbare Lücke · **Niedrig** = Politur.
+
+### Blocker
+
+**G-01 · Zeitslots können im UI nicht angelegt werden**
+Der Zeitplan-Editor (`OrganizerSchedulePage.tsx`, `buildTimeSlots`) leitet die Zeilen des Rasters ausschließlich aus
+Talks ab, die bereits einen Slot haben. Bei einer neuen Konferenz ist das Raster daher leer: Es erscheint nur die Liste
+„Nicht eingeplant“ (Screenshot `25-zeitplan-leer.png`). Weder Tage, Startzeiten, Slotlängen noch Pausen lassen sich
+anlegen. Talks lassen sich nur zwischen bereits existierenden Zellen verschieben.
+Workaround im Test: `PUT /api/Conferences/{id}/talks/{talkId}/schedule` mit `start`/`end`, dann `.../room`.
+Empfehlung: Slot-Verwaltung im Zeitplan (Tage der Konferenz, Slot hinzufügen mit Beginn/Dauer, optional Raster aus
+Talk-Typ-Dauer erzeugen, Pausen/Rahmenprogramm).
+
+### Hoch
+
+**G-02 · Organizer sieht bei der Entscheidung keine Talk-Inhalte**
+Die Einreichungsliste zeigt nur Titel, Hauptspeaker und Status (Screenshot `22-einreichungen-uebersicht.png`). Abstract,
+Tags, gewählter Talk-Typ, Speaker-Biografie und Co-Speaker sind nicht erreichbar, der Titel ist nicht klickbar. Eine
+inhaltliche Auswahl ist so nicht möglich. Außerdem erscheint der Status „Submitted“ englisch, während „Angenommen“ und
+„Abgelehnt“ deutsch sind.
+
+**G-03 · Speaker werden nicht informiert**
+Es gibt keine E-Mail- oder sonstige Benachrichtigung bei Annahme oder Ablehnung (im Backend existiert kein Mailversand).
+In „Meine Talks“ steht nur „1 Einreichung“ (Screenshot `31-meine-talks-nach-entscheidung.png`); die Entscheidung sieht man
+erst auf der Detailseite des Talks (`33-talk-angenommen-speaker-sicht.png`). Zeit und Raum des eigenen Talks sieht der Speaker
+nirgends außer im öffentlichen Programm.
+
+**G-04 · Programm ist vor der Veröffentlichung öffentlich**
+Die Seite `/conferences/{id}` und `GET /api/Conferences/{id}/program` liefern das Programm anonym schon im Status
+„Call for Speakers“ (Screenshot `29-programm-nicht-veroeffentlicht.png`). „Veröffentlichen“ hat dadurch keine Wirkung auf die
+Sichtbarkeit. Die API liefert zudem abgelehnte Talks aus, sobald sie einen Slot haben (im Test: „Flexbox für Fortgeschrittene“,
+ohne Raum). Die Seite blendet sie nur zufällig aus, weil der Raum fehlt.
+
+**G-05 · Keine Validierung bei der Planung (Backend)**
+Alle Fälle wurden per API geprüft und mit `204 No Content` akzeptiert:
+- Raum doppelt belegt (zwei Talks, Saal Elbe, 09:00)
+- Slot außerhalb der Konferenztage (1. Juni bei einer Konferenz am 18./19. Mai)
+- Slot-Länge passt nicht zum Talk-Typ (10 Minuten für einen 45-Minuten-Vortrag)
+- abgelehnter Talk wird eingeplant
+- Raum wird vergeben, bevor ein Slot existiert
+
+Nur „Ende vor Beginn“ liefert `400`. Das UI zeigt bei einer Doppelbelegung nur einen der beiden Talks, der andere
+verschwindet aus der Ansicht (Screenshot `26-zeitplan-doppelbuchung.png`). Nicht geprüft: derselbe Speaker in zwei Räumen
+zur selben Zeit.
+
+**G-06 · Kein Tageskonzept bei mehrtägigen Konferenzen**
+Raster und öffentliches Programm zeigen nur Uhrzeiten. Welcher Tag gemeint ist (18. oder 19.05.), ist nirgends sichtbar
+oder auswählbar (`28-zeitplan-nach-drop.png`, `37-oeffentliches-programm.png`).
+
+**G-07 · Talk lässt sich nicht ausplanen**
+Es gibt keinen Endpunkt und keine Aktion, um einen Talk wieder auf „nicht eingeplant“ zu setzen. Ein einmal eingeplanter
+Talk (auch ein später abgelehnter) behält seinen Slot.
+
+**G-08 · Programm wird nach der Veröffentlichung inkonsistent**
+Der Status lässt sich nach der Veröffentlichung nicht zurücksetzen, die Inhalte aber weiterhin ändern. Im Test:
+- Ein im Programm stehender Talk wird abgelehnt → bleibt im öffentlichen Programm.
+- Ein abgelehnter Talk wird nach der Veröffentlichung wieder angenommen (`204`), ohne Raum zu haben → der Talk steht
+  ohne Raum in der Programm-API, und das Programm stimmt nicht mehr mit der Veröffentlichungsprüfung überein.
+- Ein Raum mit eingeplanten Talks wird gelöscht (`204`) → der Raumname bleibt im Programm.
+- Der Speaker löscht seinen angenommenen und eingeplanten Talk (`204`) → er bleibt im Programm.
+- Der Speaker ändert den Titel eines angenommenen Talks (`204`) → das Programm zeigt weiter den alten Titel.
+
+Empfehlung: nach der Veröffentlichung Änderungen sperren oder gezielt ermöglichen (mit Programmaktualisierung und
+Benachrichtigung), Löschen/Bearbeiten angenommener Talks einschränken, Räume und Talk-Typen in Benutzung nicht löschbar machen.
+
+**G-09 · Organizer-Rolle ist frei wählbar**
+Bei der Registrierung wählt jede Person selbst „Organizer“ (Screenshot `02-registrierung-organizer.png`). Es gibt keine
+Freigabe. Fremde Konferenzen sind geschützt (Zugriffe anderer Organizer liefern `404`, Speaker erhalten `403`).
+
+### Mittel
+
+**G-10 · Öffentliches Programm ist sehr knapp**
+Es zeigt nur Titel und Speakername in einer Raum-Zeit-Tabelle. Es gibt keine Abstracts, keine Talk-Detailseite, keine
+Speaker-Profile, keinen Talk-Typ, keine Tags/Filter, keine Merkliste, keinen Export (PDF, iCal). Ein nachträglich
+hinzugefügter Co-Speaker (Sophie beim Workshop) erscheint nicht (`coSpeakerNames` leer). Auf dem Smartphone läuft die
+Kopfzeile über, und das Raster ist eng (`44-programm-mobil.png`).
+
+**G-11 · Einreichung nach Ende des Call for Speakers wird unklar behandelt**
+Das UI bestätigt zuerst „Talk eingereicht — die Konferenz prüft die Einreichung“. Erst Sekunden später steht an der
+Einreichung „Nicht möglich“ mit englischem Text („Conference is not accepting talk submissions. Current status:
+CallForSpeakersClosed.“, Screenshot `32-einreichen-nach-cfs-ende.png`). Das Auswahlfeld listet auch Konferenzen, die keine
+Einreichungen mehr annehmen. Eine Einreichung lässt sich nicht zurückziehen (nur den ganzen Talk löschen).
+
+**G-12 · Konferenz-Stammdaten und Call for Speakers unvollständig**
+Es gibt keine Konferenzbeschreibung, keine Webseite/Logo, keine Einreichungsfrist und keine Hinweise für Speaker.
+Das Öffnen des Call for Speakers verlangt im Backend Datum, Veranstaltungsort und vollständige Adresse (`409`,
+englische Meldung); das UI prüft vorab nur die Talk-Typen.
+
+**G-13 · Eingabevalidierung im Backend zu lax**
+Per API akzeptiert: Talk-Typ mit Dauer `0`, `-5` und `100000` Minuten; Talk mit leerem Titel; Konferenz mit Datum in der
+Vergangenheit; doppelter Konferenzname; Passwort `1` und die E-Mail `keine-mail` bei der Registrierung. Das UI fängt manches
+(Pflichtfelder, Ende vor Beginn) ab, die API selbst nicht durchgängig.
+
+**G-14 · Räume und Talk-Typen sind nur anlegen/löschen**
+Kein Umbenennen oder Ändern der Dauer, keine Kapazität am Raum, kein Hinweis, wenn ein Raum oder Talk-Typ schon verwendet wird.
+
+**G-15 · Konferenz nach Öffnen des Call for Speakers nicht mehr korrigierbar**
+Ab diesem Status steht „Nicht bearbeitbar“ (Screenshot `08-call-for-speakers-geoeffnet.png`). Tippfehler in Name, Datum oder Ort
+lassen sich dann nicht mehr beheben, auch nicht für die Veröffentlichung.
+
+**G-16 · Review-Prozess minimal**
+Ein Organizer pro Konferenz (kein Team), keine Bewertungen/Kommentare, keine Warteliste, keine Mehrfach-Reviewer.
+
+**G-17 · Speaker-Daten minimal**
+Profil nur aus Vor-/Nachname und Biografie (kein Foto, keine Firma, keine Links). Talk nur aus Titel, Abstract und Tags
+(keine Sprache, kein Level, keine Hinweise an den Organizer). Co-Speaker werden ohne Zustimmung eingetragen.
+
+### Niedrig
+
+**G-18 · Sprache und Fehlertexte** — einzelne Statuswerte und API-Fehlertexte erscheinen englisch (`Submitted`, 409-Meldungen).
+
+**G-19 · Rücksprung nach Login** — wer als Speaker eine Organizer-URL aufruft, wird zum Login geleitet und landet danach auf
+„Kein Zugriff“ (`/forbidden`, Screenshot `39-kein-zugriff.png`).
+
+**G-20 · Konsolenfehler** — `GET /api/Speakers/profile` liefert `404`, solange es noch kein Profil gibt (erwartetes Verhalten, aber Fehler in der Konsole).
+
+**G-21 · Entscheidungen ohne Rückfrage** — „Ablehnen“ wirkt sofort ohne Bestätigung und ohne Begründung; ein abgelehnter Talk lässt sich mit
+einem Klick wieder annehmen.
+
+**G-22 · Datumsfelder uneinheitlich** — Beim Anlegen nur Datum, beim Bearbeiten Datum mit Uhrzeit (`datetime-local`, Anzeige in Ortszeit).
+
+## Nicht geprüft
+
+- Sicht eines Co-Speakers auf den gemeinsamen Talk (der Test-Workshop wurde im Zuge von G-08 gelöscht)
+- Derselbe Talk mehrfach bei derselben Konferenz; Speaker-Überschneidungen im Zeitplan
+- Löschen eines verwendeten Talk-Typs
+- Sperre der Veröffentlichung bei nicht eingeplanten Talks oder ohne angenommene Talks (nur im Code gelesen, nicht ausgelöst)
+- Talk anlegen ohne Speaker-Profil
+- Ablauf der Anmeldung (Token), Browser-Vielfalt, Tastaturbedienung/Barrierefreiheit, Performance, Mehrbenutzer-Last
+- Drag & Drop per Touch oder Tastatur
+
+## Testdaten in der lokalen Datenbank
+
+Es wurden bewusst keine Daten zurückgesetzt. Angelegt sind: Organizer `olivia.organizer@example.com` und
+`oskar.organizer@example.com`, Speaker `sven.speaker@example.com` und `sophie.speaker@example.com`, zwei weitere Konten mit
+schwachem Passwort/ungültiger E-Mail (`schwach@example.com`, `keine-mail`), die Konferenz „DevConf Nord 2027“ sowie Talks.
+Alle Passwörter lauten `Test1234!`. Zurücksetzen mit `./scripts/dev-reset.sh`.
