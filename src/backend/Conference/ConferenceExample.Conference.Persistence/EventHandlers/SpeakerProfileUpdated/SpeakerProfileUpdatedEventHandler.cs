@@ -2,17 +2,18 @@ using System.Text.Json;
 using ConferenceExample.Conference.Persistence.Projections;
 using ConferenceExample.EventStore;
 
-namespace ConferenceExample.Conference.Persistence.EventHandlers;
+namespace ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileUpdated;
 
 /// <summary>
-/// Keeps the Conference BC's copy of speaker profiles current, so a submission can be stamped with
+/// Keeps the Conference BC's copy of the speaker's profile current, so a submission can be stamped with
 /// who the speaker was at the moment it was registered.
 /// </summary>
-public class SpeakerReplicaEventHandler(ISpeakerDocumentRepository repository)
+public class SpeakerProfileUpdatedEventHandler(ISpeakerDocumentRepository repository)
+    : ISpeakerProfileUpdatedEventHandler
 {
-    public async Task HandleSpeakerProfileChanged(StoredEvent storedEvent)
+    public async Task Handle(StoredEvent storedEvent)
     {
-        var payload = JsonSerializer.Deserialize<SpeakerProfilePayload>(storedEvent.Payload);
+        var payload = JsonSerializer.Deserialize<Payload>(storedEvent.Payload);
         if (payload is null)
             return;
 
@@ -28,5 +29,5 @@ public class SpeakerReplicaEventHandler(ISpeakerDocumentRepository repository)
         );
     }
 
-    private record SpeakerProfilePayload(string FirstName, string LastName, string Biography);
+    private record Payload(string FirstName, string LastName, string Biography);
 }

@@ -106,9 +106,17 @@ public class ConferenceDeletionSteps(HttpClient httpClient, ScenarioState state)
     [Then("the conference still exists with status {word}")]
     public async Task ThenTheConferenceStillExistsWithStatus(string status)
     {
-        // Persisted state: the conference read model in MongoDB.
-        var readModel = await GetConferenceReadModel();
-        Assert.NotNull(readModel);
+        // Persisted state: the conference read model in MongoDB. The status was set by an earlier
+        // step and is projected asynchronously, so the read model may still show the previous
+        // one — poll until it has caught up instead of asserting once.
+        var readModel = await Eventually.Succeeds(
+            async () =>
+            {
+                var current = await GetConferenceReadModel();
+                return current?.Status == status ? current : null;
+            },
+            $"Conference {state.ConferenceId} reaching status {status} in the read model"
+        );
         Assert.Equal(status, readModel.Status);
 
         // Read path: routing, controller and DTO mapping.

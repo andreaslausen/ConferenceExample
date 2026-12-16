@@ -100,6 +100,9 @@ Runs automatically on staged `.cs` files via the pre-commit hook — don't skip 
 - Nullable reference types are enabled project-wide.
 - Banned APIs (`src/backend/BannedSymbols.txt`): use `DateTimeOffset` instead of
   `DateTime`; use `Guid.CreateVersion7()` instead of `Guid.NewGuid()`.
+- Handlers are small: one handler class and one interface per command, query or event, each with
+  a single `Handle` method — see "Handlers stay small" in `.agents/architecture.md`. Event
+  handlers live in `EventHandlers/{Event}/` of the Persistence project.
 - One type per file: every non-private class, record, interface, struct, or enum gets its
   own file, named after the type. Private nested types are exempt.
 - No magic strings for things that name a type or enum member elsewhere in the code (event

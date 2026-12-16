@@ -1,6 +1,24 @@
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Persistence.EventHandlers;
+using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceCreated;
+using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceDeleted;
+using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceDetailsUpdated;
+using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceRenamed;
+using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceStatusChanged;
+using ConferenceExample.Conference.Persistence.EventHandlers.RoomAdded;
+using ConferenceExample.Conference.Persistence.EventHandlers.RoomRemoved;
+using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileCreated;
+using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileUpdated;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkAccepted;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkAssignedToRoom;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkRejected;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkScheduled;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConference;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeDefined;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
+using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
+using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotRemoved;
 using ConferenceExample.Conference.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,10 +51,35 @@ public static class ServiceCollectionExtensions
         // Speaker profiles replicated from the Speaker BC (cross-BC projection)
         services.AddScoped<ISpeakerDocumentRepository, MongoDbSpeakerReplica>();
 
-        // Event Handlers
-        services.AddScoped<ConferenceEventHandler>();
-        services.AddScoped<TalkEventHandler>();
-        services.AddScoped<SpeakerReplicaEventHandler>();
+        // Event Handlers (one per event)
+        services.AddScoped<IConferenceCreatedEventHandler, ConferenceCreatedEventHandler>();
+        services.AddScoped<IConferenceRenamedEventHandler, ConferenceRenamedEventHandler>();
+        services.AddScoped<
+            IConferenceStatusChangedEventHandler,
+            ConferenceStatusChangedEventHandler
+        >();
+        services.AddScoped<IConferenceDeletedEventHandler, ConferenceDeletedEventHandler>();
+        services.AddScoped<
+            IConferenceDetailsUpdatedEventHandler,
+            ConferenceDetailsUpdatedEventHandler
+        >();
+        services.AddScoped<ITalkTypeDefinedEventHandler, TalkTypeDefinedEventHandler>();
+        services.AddScoped<ITalkTypeRemovedEventHandler, TalkTypeRemovedEventHandler>();
+        services.AddScoped<IRoomAddedEventHandler, RoomAddedEventHandler>();
+        services.AddScoped<IRoomRemovedEventHandler, RoomRemovedEventHandler>();
+        services.AddScoped<ITimeSlotAddedEventHandler, TimeSlotAddedEventHandler>();
+        services.AddScoped<ITimeSlotRemovedEventHandler, TimeSlotRemovedEventHandler>();
+        services.AddScoped<
+            ITalkSubmittedToConferenceEventHandler,
+            TalkSubmittedToConferenceEventHandler
+        >();
+        services.AddScoped<ISpeakerProfileCreatedEventHandler, SpeakerProfileCreatedEventHandler>();
+        services.AddScoped<ISpeakerProfileUpdatedEventHandler, SpeakerProfileUpdatedEventHandler>();
+        services.AddScoped<ITalkAcceptedEventHandler, TalkAcceptedEventHandler>();
+        services.AddScoped<ITalkRejectedEventHandler, TalkRejectedEventHandler>();
+        services.AddScoped<ITalkScheduledEventHandler, TalkScheduledEventHandler>();
+        services.AddScoped<ITalkAssignedToRoomEventHandler, TalkAssignedToRoomEventHandler>();
+        services.AddScoped<ConferenceTalkDocumentUpdater>();
 
         return services;
     }

@@ -281,7 +281,7 @@ participant "TalkRepository" as repo
 database "talk_events" as es
 participant "Talk\n(aggregate)" as talk
 queue "Event bus" as bus
-participant "TalkEventHandler" as eh
+participant "TalkTitleEditedEventHandler" as eh
 database "talk_readmodels" as rm
 
 Speaker -> api : PUT /api/talks/{id}
@@ -316,7 +316,7 @@ Every query is also one folder, e.g. `GetTalkById/`: a `GetTalkByIdQuery`, a `Ge
 
 A *projection* has three parts:
 
-* *Event handlers* (`*.Persistence/EventHandlers`) subscribed via `*EventSubscriptions`. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta* to the stored document: `TalkTitleEditedEvent` sets `Title`, `TalkTagAddedEvent` adds to `Tags`, `TalkDeletedEvent` deletes the document.
+* *Event handlers* (`*.Persistence/EventHandlers`) subscribed via `*EventSubscriptions`. Like command and query handlers they are as small as possible: one handler class per event (`TalkTitleEditedEventHandler`) behind its own interface (`ITalkTitleEditedEventHandler`) with a single `Handle` method, in a folder named after the event. Logic that several handlers share lives in a small collaborator that is not a handler. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta* to the stored document: `TalkTitleEditedEvent` sets `Title`, `TalkTagAddedEvent` adds to `Tags`, `TalkDeletedEvent` deletes the document.
 * *Documents* (`TalkDocument`, `TalkSubmissionDocument`, `ConferenceTalkDocument`, ...) stored in collections such as `talk_readmodels`. A document is shaped for its consumer, not for the domain: e.g. `TalkDocument` carries a `SubmissionCount` so the talk list needs no join.
 * *Repositories.* One MongoDB class typically implements up to three narrow, consumer-specific interfaces over the same collection:
 
@@ -378,7 +378,7 @@ Adding a new behaviour to an aggregate touches the same places every time:
 . Add a behaviour method that validates and calls `RaiseEvent`.
 . Add the event to the repository's `EventType` → type map, otherwise the stream can no longer be loaded.
 . Add a command folder (`Command`, handler interface, handler, DTO) and expose it in the application service and controller.
-. If a read model should show the change: add a handler method and register it in the `*EventSubscriptions`; if a query needs new data, add a query folder reading through a `*ReadModelRepository`.
+. If a read model should show the change: add an event handler (interface + class, one `Handle` method), register it in the Persistence project's `ServiceCollectionExtensions` and subscribe it in the `*EventSubscriptions`; if a query needs new data, add a query folder reading through a `*ReadModelRepository`.
 . Cover the aggregate behaviour by domain unit tests and the end-to-end behaviour by a Gherkin acceptance scenario.
 
 [[concept-limitations]]

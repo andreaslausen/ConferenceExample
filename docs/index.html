@@ -1119,8 +1119,8 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <td class="tableblock halign-left valign-top"><p class="tableblock">Persists the aggregate as events in <code>speaker_events</code>; each event gets an outbox entry in the same transaction, from which the outbox dispatcher delivers it on the event bus.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerEventHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Projects the two profile events into <code>speaker_readmodels</code>, the single collection behind <code>MongoDbSpeakerReadModelRepository</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerProfileCreatedEventHandler</code>, <code>SpeakerProfileUpdatedEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One event handler per profile event; they project into <code>speaker_readmodels</code>, the single collection behind <code>MongoDbSpeakerReadModelRepository</code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1171,15 +1171,15 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <td class="tableblock halign-left valign-top"><p class="tableblock">Minimal copies of other contexts' data: an identity index (<code>UserId</code> → <code>SpeakerId</code>) and conference names for display. Fed by events, never by a call across the boundary.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkEventHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Projects the context&#8217;s own events into <code>talk_readmodels</code> and, on <code>TalkSubmittedToConferenceEvent</code>, creates the submission as <code>Pending</code> in <code>talk_submission_readmodels</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Talk event handlers (<code>TalkCreatedEventHandler</code>, <code>TalkTitleEditedEventHandler</code>, &#8230;&#8203;)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One handler per event of the context&#8217;s own stream; they project into <code>talk_readmodels</code>. <code>TalkSubmittedToConferenceEventHandler</code> additionally creates the submission as <code>Pending</code> in <code>talk_submission_readmodels</code>.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkSubmissionEventHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Turns the Conference&#8217;s answers (<code>TalkSubmissionRegistered/RejectedEvent</code>, <code>TalkAccepted/RejectedEvent</code>) into the submission status <code>Submitted</code>, <code>Accepted</code>, <code>Rejected</code> or <code>Failed</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Submission outcome handlers (<code>TalkSubmissionRegisteredEventHandler</code>, <code>TalkSubmissionRejectedEventHandler</code>, <code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One handler per answer of the Conference; each turns it into the submission status <code>Submitted</code>, <code>Failed</code>, <code>Accepted</code> or <code>Rejected</code> through the shared <code>TalkSubmissionStatusUpdater</code>, which only ever moves a status forward.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerReplicaEventHandler</code>, <code>ConferenceReplicaEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerProfileCreatedEventHandler</code>, <code>ConferenceCreatedEventHandler</code>, <code>ConferenceRenamedEventHandler</code>, <code>ConferenceDetailsUpdatedEventHandler</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Maintain <code>talk_speaker_replica</code> and <code>talk_conference_replica</code>.</p></td>
 </tr>
 </tbody>
@@ -1223,16 +1223,20 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <td class="tableblock halign-left valign-top"><p class="tableblock">Consistency boundary for a whole conference. Owns its <code>TalkType</code>, <code>Room</code> and <code>Talk</code> entities and enforces the rules: whether it is accepting submissions, whether it offers the talk type, whether the talk was already submitted, and the status transitions. A talk here is the conference&#8217;s <strong>view</strong> of a submission (status, slot, room), identified by <code>TalkId</code>; its content lives in the read model.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkEventHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The entry point for submissions. On <code>TalkSubmittedToConferenceEvent</code> it loads the <code>Conference</code> and calls <code>SubmitTalk</code>; the aggregate raises <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>. On registration it writes the snapshot, combined with the speaker details from the local replica, to <code>conference_talk_readmodels</code>. It keeps that document in step with accept, reject, schedule and room events. If the conference does not exist, it publishes a transient rejection that is not persisted.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkSubmittedToConferenceEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The entry point for submissions. It loads the <code>Conference</code> and calls <code>SubmitTalk</code>; the aggregate raises <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>. On registration it writes the snapshot, combined with the speaker details from the local replica, to <code>conference_talk_readmodels</code>. If the conference does not exist, it publishes a transient rejection that is not persisted.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ConferenceEventHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Projects the conference events into <code>conference_readmodels</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>, <code>TalkScheduledEventHandler</code>, <code>TalkAssignedToRoomEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Keep the talk&#8217;s document in <code>conference_talk_readmodels</code> in step with the conference&#8217;s own decisions, through the shared <code>ConferenceTalkDocumentUpdater</code>.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerReplicaEventHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Keeps <code>conference_speaker_replica</code> up to date from the Speaker events, so the speaker&#8217;s name and biography can be frozen into a submission.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Conference event handlers (<code>ConferenceCreatedEventHandler</code>, <code>ConferenceRenamedEventHandler</code>, <code>RoomAddedEventHandler</code>, &#8230;&#8203;)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One handler per conference event; they project into <code>conference_readmodels</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerProfileCreatedEventHandler</code>, <code>SpeakerProfileUpdatedEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Keep <code>conference_speaker_replica</code> up to date from the Speaker events, so the speaker&#8217;s name and biography can be frozen into a submission.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1253,7 +1257,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="images/submit-talk-flow.png" alt="submit talk flow" width="2272" height="917">
+<img src="images/submit-talk-flow.png" alt="submit talk flow" width="2295" height="917">
 </div>
 </div>
 <table class="tableblock frame-all grid-all stretch">
@@ -1719,7 +1723,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="images/es-cqrs-command-flow.png" alt="es cqrs command flow" width="1533" height="760">
+<img src="images/es-cqrs-command-flow.png" alt="es cqrs command flow" width="1536" height="760">
 </div>
 </div>
 <div class="paragraph">
@@ -1737,7 +1741,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p><strong>Event handlers</strong> (<code><strong>.Persistence/EventHandlers</code>) subscribed via <code>*EventSubscriptions</code>. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta</strong> to the stored document: <code>TalkTitleEditedEvent</code> sets <code>Title</code>, <code>TalkTagAddedEvent</code> adds to <code>Tags</code>, <code>TalkDeletedEvent</code> deletes the document.</p>
+<p><strong>Event handlers</strong> (<code><strong>.Persistence/EventHandlers</code>) subscribed via <code>*EventSubscriptions</code>. Like command and query handlers they are as small as possible: one handler class per event (<code>TalkTitleEditedEventHandler</code>) behind its own interface (<code>ITalkTitleEditedEventHandler</code>) with a single <code>Handle</code> method, in a folder named after the event. Logic that several handlers share lives in a small collaborator that is not a handler. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta</strong> to the stored document: <code>TalkTitleEditedEvent</code> sets <code>Title</code>, <code>TalkTagAddedEvent</code> adds to <code>Tags</code>, <code>TalkDeletedEvent</code> deletes the document.</p>
 </li>
 <li>
 <p><strong>Documents</strong> (<code>TalkDocument</code>, <code>TalkSubmissionDocument</code>, <code>ConferenceTalkDocument</code>, &#8230;&#8203;) stored in collections such as <code>talk_readmodels</code>. A document is shaped for its consumer, not for the domain: e.g. <code>TalkDocument</code> carries a <code>SubmissionCount</code> so the talk list needs no join.</p>
@@ -1866,7 +1870,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <p>Add a command folder (<code>Command</code>, handler interface, handler, DTO) and expose it in the application service and controller.</p>
 </li>
 <li>
-<p>If a read model should show the change: add a handler method and register it in the <code>*EventSubscriptions</code>; if a query needs new data, add a query folder reading through a <code>*ReadModelRepository</code>.</p>
+<p>If a read model should show the change: add an event handler (interface + class, one <code>Handle</code> method), register it in the Persistence project&#8217;s <code>ServiceCollectionExtensions</code> and subscribe it in the <code>*EventSubscriptions</code>; if a query needs new data, add a query folder reading through a <code>*ReadModelRepository</code>.</p>
 </li>
 <li>
 <p>Cover the aggregate behaviour by domain unit tests and the end-to-end behaviour by a Gherkin acceptance scenario.</p>
@@ -2765,7 +2769,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-15 12:29:16 UTC
+Last updated 2026-12-16 07:28:23 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

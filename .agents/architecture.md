@@ -29,7 +29,7 @@ rationale.
 1. A speaker submits an existing talk: `Talk.SubmitToConference(conferenceId, talkTypeId)`
    raises `TalkSubmittedToConferenceEvent` on the **talk's own** stream, carrying the talk's
    title, abstract and tags as a **snapshot**, plus the talk's `CoSpeakerIds` at that moment.
-2. The Conference BC handles that event (`Conference.Persistence`'s `TalkEventHandler`) and
+2. The Conference BC handles that event (`Conference.Persistence`'s `TalkSubmittedToConferenceEventHandler`) and
    calls `Conference.SubmitTalk(talkId, talkTypeId)`, which either raises
    `TalkSubmissionRegisteredEvent` or turns the submission away with
    `TalkSubmissionRejectedEvent` (unknown conference, not accepting submissions, talk type not
@@ -37,7 +37,8 @@ rationale.
    the event's snapshot with name and biography of everyone involved (owner and co-speakers)
    from its own speaker projection.
 3. The Talk BC projects the outcome back into its submission read model
-   (`TalkSubmissionEventHandler`), so the speaker sees `Pending` → `Submitted` → `Accepted` /
+   (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkSubmissionRejected` event handlers),
+   so the speaker sees `Pending` → `Submitted` → `Accepted` /
    `Rejected`, or `Failed` with a reason.
 
 **Snapshots don't resync.** Editing a talk or a speaker profile — or adding/removing
@@ -182,8 +183,9 @@ events of the same aggregate have been applied. When you write or change a proje
   `Update` (only applies when the stored version is lower), so a repeat or a late event changes
   nothing. Replicas without a document version of their own guard the same way (`SpeakerDocument`,
   Talk's `ConferenceDocument`).
-- Handlers that move a status forward (`TalkSubmissionEventHandler`) only move it forward.
-- Handlers that act on the write side (Conference's `TalkEventHandler` registering a submission)
+- Handlers that move a status forward (Talk's `TalkSubmissionStatusUpdater`, used by the four submission-outcome
+  handlers) only move it forward.
+- Handlers that act on the write side (Conference's `TalkSubmittedToConferenceEventHandler` registering a submission)
   first check whether the work was already done.
 - If a handler needs data that comes from *another* aggregate's events and it is missing, **throw**
   instead of returning: the delivery is retried, and the later event is not dropped.
@@ -204,10 +206,32 @@ each following a fixed shape:
 - **Query** (read side) — `{UseCase}Query` (input record) + `I{UseCase}QueryHandler` /
   `{UseCase}QueryHandler`, returning a `{UseCase}Dto`. Query handlers read from
   `*ReadModelRepository` projections, never from the event store.
-- Read models are kept up to date by event handlers wired up in `*EventSubscriptions`
-  (Persistence layer), which subscribe to the `InMemoryEventBus` and update the
-  projection through its `*DocumentRepository` (see below) when the outbox dispatcher
-  delivers an event. Handlers must be idempotent (see "Event handlers must be idempotent").
+- **Event** (projection side) — `{Event}Handler` (e.g. `TalkTitleEditedEventHandler` for
+  `TalkTitleEditedEvent`) + `I{Event}Handler`, in the Persistence layer under
+  `EventHandlers/{Event}/` (the event name without its `Event` suffix, e.g.
+  `EventHandlers/TalkTitleEdited/`). Each is wired up in `*EventSubscriptions`, which
+  subscribe to the `InMemoryEventBus` and update the projection through its
+  `*DocumentRepository` (see below) when the outbox dispatcher delivers an event. Handlers
+  must be idempotent (see "Event handlers must be idempotent").
+
+### Handlers stay small: one handler, one interface, one `Handle` method
+
+This holds for **all** handlers — command, query and event handlers alike: one handler class per
+command, query or event, behind its own interface `I{Name}Handler`, with exactly one public method
+`Handle(...)`.
+
+- A handler never reacts to more than one event (or answers more than one command or query). Two
+  events that need the same projection change still get two handlers; if they genuinely share
+  code, put it in a small collaborator that is **not** named `*Handler` (e.g. Conference's
+  `ConferenceTalkDocumentUpdater`, Talk's `TalkSubmissionStatusUpdater`) and inject it. Handlers
+  must not call each other (`HandlerRules`).
+- Do **not** add another `Handle…` method to an existing event handler, and do not create a
+  catch-all `{Aggregate}EventHandler` collecting the handlers of a whole stream.
+- Register each handler as `services.AddScoped<IFooEventHandler, FooEventHandler>()` in the
+  Persistence project's `ServiceCollectionExtensions`, and subscribe the **interface** in
+  `*EventSubscriptions` with `(h, e) => h.Handle(e)`.
+- `ConferenceExample.ArchitectureTests` (`HandlerRules`) enforces the shape: every `*Handler`
+  class implements its own `I{Name}` interface and declares exactly one public method, `Handle`.
 
 Follow this shape for new use cases rather than improvising a different one. For the
 rationale (why CQRS, why event sourcing) see ADR-2 in
