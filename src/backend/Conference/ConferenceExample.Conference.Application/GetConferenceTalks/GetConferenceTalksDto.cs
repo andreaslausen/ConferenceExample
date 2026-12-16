@@ -6,8 +6,10 @@ public record GetConferenceTalksDto(
     string Abstract,
     Guid SpeakerId,
     string SpeakerName,
+    string SpeakerBiography,
     IReadOnlyList<GetConferenceTalksCoSpeakerDto> CoSpeakers,
     string Status,
     IReadOnlyList<string> Tags,
-    Guid TalkTypeId
+    Guid TalkTypeId,
+    string TalkTypeName
 );

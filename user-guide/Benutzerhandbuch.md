@@ -209,7 +209,10 @@ Der Co-Speaker erscheint sofort in der Liste **Speaker**. Gefunden werden Speake
 
 1. Öffne die Konferenz und klicke auf die Kachel **Einreichungen**.
 2. Die Tabelle zeigt alle Einreichungen mit Titel, Speaker und Status. Die Reiter **Alle**, **Ausstehend**, **Angenommen** und **Abgelehnt** filtern die Liste.
-3. Klicke beim Talk auf **Annehmen** oder **Ablehnen**. Die Entscheidung gilt sofort, es gibt keine Rückfrage und keine Begründung.
+3. Klicke auf den Titel (oder die Zeile), um die Details der Einreichung zu öffnen: Talk-Typ, Speaker und Co-Speaker mit Biografie, Status, Tags und Abstract. Angezeigt wird der Stand zum Zeitpunkt der Einreichung; spätere Änderungen des Speakers erscheinen hier nicht.
+4. Klicke in der Tabelle oder in den Details auf **Annehmen** oder **Ablehnen**. Die Entscheidung gilt sofort, es gibt keine Rückfrage und keine Begründung.
+
+![Details einer Einreichung](screenshots/22a-einreichung-details.png)
 
 ![Einreichungen](screenshots/22-einreichungen-uebersicht.png)
 
@@ -218,8 +221,6 @@ Der Co-Speaker erscheint sofort in der Liste **Speaker**. Gefunden werden Speake
 Eine Entscheidung kannst du korrigieren: Bei einem abgelehnten Talk steht wieder **Annehmen** zur Verfügung, bei einem angenommenen Talk **Ablehnen**.
 
 ![Alle Einreichungen entschieden](screenshots/24-einreichungen-entschieden.png)
-
-> **Einschränkung:** Die Liste zeigt weder Abstract noch Tags, Talk-Typ, Biografie oder Co-Speaker, und der Titel ist nicht anklickbar. Hole dir diese Informationen bei Bedarf beim Speaker.
 
 ### Call for Speakers schließen
 
@@ -321,7 +322,6 @@ Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status.
 
 Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Analyse** (`Gap-Analyse.md`). Wichtigste Punkte für die tägliche Arbeit:
 
-- Einreichungen zeigen dem Organizer nur Titel, Speaker und Status (Abschnitt 5).
 - Es gibt keine E-Mail-Benachrichtigung an Speaker (Abschnitt 4.5).
 - Nach dem Öffnen des Call for Speakers sind die Stammdaten gesperrt (Abschnitt 3.2).
 - Nach der Veröffentlichung passt sich das Programm nicht an spätere Änderungen an (Abschnitt 7).

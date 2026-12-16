@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor) **und G-02** (Inhalte der Einreichung für den Organizer); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -33,7 +33,7 @@ Veröffentlichung inkonsistent verhält (G-08).
 | 6 | Speaker: Profil anlegen | ✅ | Minimales Profil (G-17) |
 | 7 | Speaker: Talk anlegen, bei Konferenz einreichen | ✅ | Einreichung nach Fristende wird erst später abgelehnt (G-11) |
 | 8 | Speaker: Co-Speaker hinzufügen | ⚠️ | Erscheint nicht im Programm (G-10) |
-| 9 | Organizer: Einreichungen prüfen | ⚠️ | Keine Inhalte sichtbar (G-02) |
+| 9 | Organizer: Einreichungen prüfen | ✅ | Inhalte im Detail-Sheet sichtbar (G-02 behoben), Review-Prozess bleibt minimal (G-16) |
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
 | 11 | Speaker sieht Entscheidung | ⚠️ | Nur auf der Talk-Detailseite, nicht in der Liste, keine Mail (G-03) |
 | 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), aber keine Validierung (G-05), Tag nur im Editor sichtbar (G-06) |
@@ -72,11 +72,25 @@ Raster aus Talk-Typ-Dauer erzeugen, Umbenennen/Verschieben bestehender Slots.
 
 ### Hoch
 
-**G-02 · Organizer sieht bei der Entscheidung keine Talk-Inhalte**
+**G-02 · Organizer sieht bei der Entscheidung keine Talk-Inhalte — ✅ behoben (16.12.2026)**
 Die Einreichungsliste zeigt nur Titel, Hauptspeaker und Status (Screenshot `22-einreichungen-uebersicht.png`). Abstract,
 Tags, gewählter Talk-Typ, Speaker-Biografie und Co-Speaker sind nicht erreichbar, der Titel ist nicht klickbar. Eine
 inhaltliche Auswahl ist so nicht möglich. Außerdem erscheint der Status „Submitted“ englisch, während „Angenommen“ und
 „Abgelehnt“ deutsch sind.
+
+**Korrektur des Befunds:** Die Seite (`OrganizerProposalsPage.tsx`) hatte bereits ein Detail-Sheet mit Abstract, Tags und
+Namen; es öffnete sich aber nur über einen Klick auf die Zeile, ohne sichtbaren Hinweis (der Titel war kein Link). Es fehlten
+Talk-Typ und Biografien. Ursache für den englischen Status: Das Frontend kannte `Pending`, das Backend liefert `Submitted`.
+Dadurch fand auch der Reiter „Ausstehend“ nie eine Einreichung.
+
+**Umsetzung:** `GET /api/Conferences/{id}/talks` liefert zusätzlich `speakerBiography`, `talkTypeName` und je Co-Speaker
+`biography` (Stand zum Zeitpunkt der Einreichung, Talk-Typ-Name aus der Konferenz; leer, wenn der Talk-Typ inzwischen entfernt
+wurde). Auf der Seite ist der Titel ein Button, der das Detail-Sheet öffnet; das Sheet zeigt Talk-Typ, Speaker und Co-Speaker mit
+Biografie, Status, Tags und Abstract. Der Status „Submitted“ heißt jetzt „Ausstehend“, der gleichnamige Reiter filtert korrekt.
+Test: Gherkin-Szenario „The organizer sees what the speaker submitted“ (`ConferenceQueries.feature`).
+
+**Bewusst nicht Teil von G-02:** Bewertungen/Kommentare und weitere Reviewer (G-16), Begründung und Rückfrage bei Entscheidungen
+(G-21), Speaker-Daten wie Foto oder Firma (G-17).
 
 **G-03 · Speaker werden nicht informiert**
 Es gibt keine E-Mail- oder sonstige Benachrichtigung bei Annahme oder Ablehnung (im Backend existiert kein Mailversand).
@@ -168,7 +182,7 @@ Profil nur aus Vor-/Nachname und Biografie (kein Foto, keine Firma, keine Links)
 
 ### Niedrig
 
-**G-18 · Sprache und Fehlertexte** — einzelne Statuswerte und API-Fehlertexte erscheinen englisch (`Submitted`, 409-Meldungen).
+**G-18 · Sprache und Fehlertexte** — einzelne API-Fehlertexte erscheinen englisch (409-Meldungen). Der Status `Submitted` in der Einreichungsliste des Organizers ist seit G-02 deutsch („Ausstehend“).
 
 **G-19 · Rücksprung nach Login** — wer als Speaker eine Organizer-URL aufruft, wird zum Login geleitet und landet danach auf
 „Kein Zugriff“ (`/forbidden`, Screenshot `39-kein-zugriff.png`).
@@ -194,5 +208,5 @@ einem Klick wieder annehmen.
 
 Es wurden bewusst keine Daten zurückgesetzt. Angelegt sind: Organizer `olivia.organizer@example.com` und
 `oskar.organizer@example.com`, Speaker `sven.speaker@example.com` und `sophie.speaker@example.com`, zwei weitere Konten mit
-schwachem Passwort/ungültiger E-Mail (`schwach@example.com`, `keine-mail`), die Konferenz „DevConf Nord 2027“ sowie Talks.
+schwachem Passwort/ungültiger E-Mail (`schwach@example.com`, `keine-mail`), die Konferenzen „DevConf Nord 2027“ und „DevConf Süd 2027“ (mit fünf entschiedenen Einreichungen, Screenshots 22–24) sowie Talks.
 Alle Passwörter lauten `Test1234!`. Zurücksetzen mit `./scripts/dev-reset.sh`.
