@@ -1,5 +1,7 @@
 using ConferenceExample.Speaker.Domain.SpeakerManagement;
 using ConferenceExample.Speaker.Persistence.EventHandlers;
+using ConferenceExample.Speaker.Persistence.EventHandlers.SpeakerProfileCreated;
+using ConferenceExample.Speaker.Persistence.EventHandlers.SpeakerProfileUpdated;
 using ConferenceExample.Speaker.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,8 +29,9 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<MongoDbSpeakerReadModelRepository>()
         );
 
-        // Event Handlers
-        services.AddScoped<SpeakerEventHandler>();
+        // Event Handlers (one per event)
+        services.AddScoped<ISpeakerProfileCreatedEventHandler, SpeakerProfileCreatedEventHandler>();
+        services.AddScoped<ISpeakerProfileUpdatedEventHandler, SpeakerProfileUpdatedEventHandler>();
 
         return services;
     }

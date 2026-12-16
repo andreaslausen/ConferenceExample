@@ -2,6 +2,23 @@ using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Persistence.EventHandlers;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceCreated;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
+using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkAbstractEdited;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkAccepted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkCreated;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -50,11 +67,37 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<MongoDbConferenceReplica>()
         );
 
-        // Event Handlers
-        services.AddScoped<TalkEventHandler>();
-        services.AddScoped<TalkSubmissionEventHandler>();
-        services.AddScoped<SpeakerReplicaEventHandler>();
-        services.AddScoped<ConferenceReplicaEventHandler>();
+        // Event Handlers (one per event)
+        services.AddScoped<ITalkCreatedEventHandler, TalkCreatedEventHandler>();
+        services.AddScoped<ITalkTitleEditedEventHandler, TalkTitleEditedEventHandler>();
+        services.AddScoped<ITalkAbstractEditedEventHandler, TalkAbstractEditedEventHandler>();
+        services.AddScoped<ITalkTagAddedEventHandler, TalkTagAddedEventHandler>();
+        services.AddScoped<ITalkTagRemovedEventHandler, TalkTagRemovedEventHandler>();
+        services.AddScoped<ICoSpeakerAddedEventHandler, CoSpeakerAddedEventHandler>();
+        services.AddScoped<ICoSpeakerRemovedEventHandler, CoSpeakerRemovedEventHandler>();
+        services.AddScoped<ITalkDeletedEventHandler, TalkDeletedEventHandler>();
+        services.AddScoped<
+            ITalkSubmittedToConferenceEventHandler,
+            TalkSubmittedToConferenceEventHandler
+        >();
+        services.AddScoped<
+            ITalkSubmissionRegisteredEventHandler,
+            TalkSubmissionRegisteredEventHandler
+        >();
+        services.AddScoped<
+            ITalkSubmissionRejectedEventHandler,
+            TalkSubmissionRejectedEventHandler
+        >();
+        services.AddScoped<ITalkAcceptedEventHandler, TalkAcceptedEventHandler>();
+        services.AddScoped<ITalkRejectedEventHandler, TalkRejectedEventHandler>();
+        services.AddScoped<ISpeakerProfileCreatedEventHandler, SpeakerProfileCreatedEventHandler>();
+        services.AddScoped<IConferenceCreatedEventHandler, ConferenceCreatedEventHandler>();
+        services.AddScoped<IConferenceRenamedEventHandler, ConferenceRenamedEventHandler>();
+        services.AddScoped<
+            IConferenceDetailsUpdatedEventHandler,
+            ConferenceDetailsUpdatedEventHandler
+        >();
+        services.AddScoped<TalkSubmissionStatusUpdater>();
 
         return services;
     }

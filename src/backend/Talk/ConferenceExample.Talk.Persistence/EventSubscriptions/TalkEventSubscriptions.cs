@@ -1,12 +1,29 @@
 using ConferenceExample.EventStore;
 using ConferenceExample.Talk.Domain.TalkManagement.Events;
-using ConferenceExample.Talk.Persistence.EventHandlers;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceCreated;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
+using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkAbstractEdited;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkAccepted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkCreated;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
 
 /// <summary>
-/// Wires Talk BC read-model handlers to the in-memory event bus.
+/// Wires Talk BC read-model handlers to the in-memory event bus. Each event is dispatched to its
+/// own handler.
 ///
 /// Besides its own events, the Talk BC listens to two other contexts:
 /// the Speaker BC, to learn which speaker profile belongs to which account, and the Conference BC,
@@ -31,113 +48,113 @@ public static class TalkEventSubscriptions
     public static void Subscribe(IEventBus eventBus, IServiceScopeFactory scopeFactory)
     {
         // Talk's own events
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ITalkCreatedEventHandler>(
             eventBus,
             scopeFactory,
             nameof(TalkCreatedEvent),
-            (h, e) => h.HandleTalkCreated(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ITalkTitleEditedEventHandler>(
             eventBus,
             scopeFactory,
             nameof(TalkTitleEditedEvent),
-            (h, e) => h.HandleTalkTitleEdited(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ITalkAbstractEditedEventHandler>(
             eventBus,
             scopeFactory,
             nameof(TalkAbstractEditedEvent),
-            (h, e) => h.HandleTalkAbstractEdited(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ITalkTagAddedEventHandler>(
             eventBus,
             scopeFactory,
             nameof(TalkTagAddedEvent),
-            (h, e) => h.HandleTalkTagAdded(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ITalkTagRemovedEventHandler>(
             eventBus,
             scopeFactory,
             nameof(TalkTagRemovedEvent),
-            (h, e) => h.HandleTalkTagRemoved(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ICoSpeakerAddedEventHandler>(
             eventBus,
             scopeFactory,
             nameof(CoSpeakerAddedEvent),
-            (h, e) => h.HandleCoSpeakerAdded(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ICoSpeakerRemovedEventHandler>(
             eventBus,
             scopeFactory,
             nameof(CoSpeakerRemovedEvent),
-            (h, e) => h.HandleCoSpeakerRemoved(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ITalkDeletedEventHandler>(
             eventBus,
             scopeFactory,
             nameof(TalkDeletedEvent),
-            (h, e) => h.HandleTalkDeleted(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkEventHandler>(
+        SubscribeHandler<ITalkSubmittedToConferenceEventHandler>(
             eventBus,
             scopeFactory,
             nameof(TalkSubmittedToConferenceEvent),
-            (h, e) => h.HandleTalkSubmittedToConference(e)
+            (h, e) => h.Handle(e)
         );
 
         // Conference BC: what became of a submission
-        SubscribeHandler<TalkSubmissionEventHandler>(
+        SubscribeHandler<ITalkSubmissionRegisteredEventHandler>(
             eventBus,
             scopeFactory,
             TalkSubmissionRegisteredEventType,
-            (h, e) => h.HandleSubmissionRegistered(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkSubmissionEventHandler>(
+        SubscribeHandler<ITalkSubmissionRejectedEventHandler>(
             eventBus,
             scopeFactory,
             TalkSubmissionRejectedEventType,
-            (h, e) => h.HandleSubmissionRejected(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkSubmissionEventHandler>(
+        SubscribeHandler<ITalkAcceptedEventHandler>(
             eventBus,
             scopeFactory,
             TalkAcceptedEventType,
-            (h, e) => h.HandleTalkAccepted(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<TalkSubmissionEventHandler>(
+        SubscribeHandler<ITalkRejectedEventHandler>(
             eventBus,
             scopeFactory,
             TalkRejectedEventType,
-            (h, e) => h.HandleTalkRejected(e)
+            (h, e) => h.Handle(e)
         );
 
         // Speaker BC: which profile belongs to which account
-        SubscribeHandler<SpeakerReplicaEventHandler>(
+        SubscribeHandler<ISpeakerProfileCreatedEventHandler>(
             eventBus,
             scopeFactory,
             SpeakerProfileCreatedEventType,
-            (h, e) => h.HandleSpeakerProfileCreated(e)
+            (h, e) => h.Handle(e)
         );
 
         // Conference BC: names for the speaker's submission list
-        SubscribeHandler<ConferenceReplicaEventHandler>(
+        SubscribeHandler<IConferenceCreatedEventHandler>(
             eventBus,
             scopeFactory,
             ConferenceCreatedEventType,
-            (h, e) => h.HandleConferenceCreated(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<ConferenceReplicaEventHandler>(
+        SubscribeHandler<IConferenceRenamedEventHandler>(
             eventBus,
             scopeFactory,
             ConferenceRenamedEventType,
-            (h, e) => h.HandleConferenceRenamed(e)
+            (h, e) => h.Handle(e)
         );
-        SubscribeHandler<ConferenceReplicaEventHandler>(
+        SubscribeHandler<IConferenceDetailsUpdatedEventHandler>(
             eventBus,
             scopeFactory,
             ConferenceDetailsUpdatedEventType,
-            (h, e) => h.HandleConferenceRenamed(e)
+            (h, e) => h.Handle(e)
         );
     }
 

@@ -177,8 +177,8 @@ bus ..> conf : profile events
 | `SpeakerRepository`
 | Persists the aggregate as events in `speaker_events`; each event gets an outbox entry in the same transaction, from which the outbox dispatcher delivers it on the event bus.
 
-| `SpeakerEventHandler`
-| Projects the two profile events into `speaker_readmodels`, the single collection behind `MongoDbSpeakerReadModelRepository`.
+| `SpeakerProfileCreatedEventHandler`, `SpeakerProfileUpdatedEventHandler`
+| One event handler per profile event; they project into `speaker_readmodels`, the single collection behind `MongoDbSpeakerReadModelRepository`.
 |===
 
 *Interfaces to other contexts:* Talk consumes `SpeakerProfileCreatedEvent` to learn which profile belongs to which account. Conference consumes both events to hold the speaker's name and biography for submission snapshots.
@@ -263,13 +263,13 @@ bus ..> conf : talk submitted
 | `ISpeakerReplica`, `IConferenceReplica`
 | Minimal copies of other contexts' data: an identity index (`UserId` → `SpeakerId`) and conference names for display. Fed by events, never by a call across the boundary.
 
-| `TalkEventHandler`
-| Projects the context's own events into `talk_readmodels` and, on `TalkSubmittedToConferenceEvent`, creates the submission as `Pending` in `talk_submission_readmodels`.
+| Talk event handlers (`TalkCreatedEventHandler`, `TalkTitleEditedEventHandler`, ...)
+| One handler per event of the context's own stream; they project into `talk_readmodels`. `TalkSubmittedToConferenceEventHandler` additionally creates the submission as `Pending` in `talk_submission_readmodels`.
 
-| `TalkSubmissionEventHandler`
-| Turns the Conference's answers (`TalkSubmissionRegistered/RejectedEvent`, `TalkAccepted/RejectedEvent`) into the submission status `Submitted`, `Accepted`, `Rejected` or `Failed`.
+| Submission outcome handlers (`TalkSubmissionRegisteredEventHandler`, `TalkSubmissionRejectedEventHandler`, `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`)
+| One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted` or `Rejected` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward.
 
-| `SpeakerReplicaEventHandler`, `ConferenceReplicaEventHandler`
+| `SpeakerProfileCreatedEventHandler`, `ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `ConferenceDetailsUpdatedEventHandler`
 | Maintain `talk_speaker_replica` and `talk_conference_replica`.
 |===
 
@@ -349,14 +349,17 @@ bus ..> talk : conference and\nsubmission-outcome events
 | `Conference` aggregate
 | Consistency boundary for a whole conference. Owns its `TalkType`, `Room` and `Talk` entities and enforces the rules: whether it is accepting submissions, whether it offers the talk type, whether the talk was already submitted, and the status transitions. A talk here is the conference's *view* of a submission (status, slot, room), identified by `TalkId`; its content lives in the read model.
 
-| `TalkEventHandler`
-| The entry point for submissions. On `TalkSubmittedToConferenceEvent` it loads the `Conference` and calls `SubmitTalk`; the aggregate raises `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`. On registration it writes the snapshot, combined with the speaker details from the local replica, to `conference_talk_readmodels`. It keeps that document in step with accept, reject, schedule and room events. If the conference does not exist, it publishes a transient rejection that is not persisted.
+| `TalkSubmittedToConferenceEventHandler`
+| The entry point for submissions. It loads the `Conference` and calls `SubmitTalk`; the aggregate raises `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`. On registration it writes the snapshot, combined with the speaker details from the local replica, to `conference_talk_readmodels`. If the conference does not exist, it publishes a transient rejection that is not persisted.
 
-| `ConferenceEventHandler`
-| Projects the conference events into `conference_readmodels`.
+| `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`, `TalkScheduledEventHandler`, `TalkAssignedToRoomEventHandler`
+| Keep the talk's document in `conference_talk_readmodels` in step with the conference's own decisions, through the shared `ConferenceTalkDocumentUpdater`.
 
-| `SpeakerReplicaEventHandler`
-| Keeps `conference_speaker_replica` up to date from the Speaker events, so the speaker's name and biography can be frozen into a submission.
+| Conference event handlers (`ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `RoomAddedEventHandler`, ...)
+| One handler per conference event; they project into `conference_readmodels`.
+
+| `SpeakerProfileCreatedEventHandler`, `SpeakerProfileUpdatedEventHandler`
+| Keep `conference_speaker_replica` up to date from the Speaker events, so the speaker's name and biography can be frozen into a submission.
 |===
 
 *Interfaces to other contexts:* Conference consumes `TalkSubmittedToConferenceEvent` (Talk) and the two profile events (Speaker). It deliberately does *not* subscribe to Talk's edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (`TalkSubmissionRegisteredEvent`, `TalkSubmissionRejectedEvent`, `TalkAcceptedEvent`, `TalkRejectedEvent`), which Talk projects back to the speaker.

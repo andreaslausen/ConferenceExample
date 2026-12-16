@@ -15,12 +15,12 @@ actor Speaker
 participant "Talk API\n(command handler)" as tapi
 database "talk_events" as tes
 queue "Event bus" as bus
-participant "Talk BC\nTalkEventHandler" as tbc
+participant "Talk BC\nTalkSubmittedToConference\nEventHandler" as tbc
 database "talk_submission_\nreadmodels" as tsub
-participant "Conference BC\nTalkEventHandler" as cbc
+participant "Conference BC\nTalkSubmittedToConference\nEventHandler" as cbc
 database "conference_events" as ces
 database "conference_talk_\nreadmodels" as ctalk
-participant "Talk BC\nTalkSubmissionEventHandler" as tres
+participant "Talk BC\nTalkSubmissionRegistered/\nRejectedEventHandler" as tres
 
 Speaker -> tapi : POST /api/talks/{id}/submissions
 tapi -> tes : load Talk, check ownership,\nappend TalkSubmittedToConferenceEvent

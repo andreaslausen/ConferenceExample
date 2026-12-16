@@ -40,6 +40,10 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   use xUnit + NSubstitute. Do **not** use FluentAssertions. See `.agents/backend.md`.
 - The pre-commit hook auto-formats staged `.cs` files with CSharpier and regenerates
   architecture docs when `.adoc` files are staged — don't bypass it.
+- Handlers (command, query **and** event handlers) are small: one class and one interface
+  `I{Name}Handler` per command/query/event, with exactly one public `Handle` method. Never add a
+  second `Handle…` method to an existing handler. See "Handlers stay small" in
+  `.agents/architecture.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
   see "UI texts" in `.agents/frontend.md`.
 
@@ -54,7 +58,7 @@ triggered manually to save CI cost, not run on every PR.
 
 | Working on...                                         | Read                          |
 |--------------------------------------------------------|--------------------------------|
-| Backend architecture, bounded contexts, layers, DDD     | `.agents/architecture.md`      |
+| Backend architecture, bounded contexts, layers, DDD, handlers | `.agents/architecture.md`      |
 | Backend build/test/mutation-testing details, code style | `.agents/backend.md`           |
 | Frontend build/lint/dev, API type generation            | `.agents/frontend.md`          |
 | Event store, MongoDB, local dev infrastructure          | `.agents/infrastructure.md`    |

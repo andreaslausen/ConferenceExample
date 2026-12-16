@@ -10,12 +10,11 @@ using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 using ConferenceExample.Conference.Persistence.Projections;
 using ConferenceExample.EventStore;
 
-namespace ConferenceExample.Conference.Persistence.EventHandlers;
+namespace ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConference;
 
 /// <summary>
-/// Receives submissions from the Talk BC and keeps the Conference BC's denormalized
-/// ConferenceTalkDocument read model in step with the conference's own decisions about them
-/// (accept, reject, schedule, assign a room).
+/// Receives a submission from the Talk BC: has the conference register it and snapshots what the
+/// talk says into the Conference BC's denormalized ConferenceTalkDocument read model.
 ///
 /// What a talk says is snapshotted once, when the submission is registered — including who was
 /// involved: the owner and the co-speakers named in the submission event, each with the name and
@@ -23,18 +22,16 @@ namespace ConferenceExample.Conference.Persistence.EventHandlers;
 /// co-speaker changes) are deliberately not subscribed to: a conference reviews and schedules what
 /// was submitted, not whatever the talk has since become.
 /// </summary>
-public class TalkEventHandler(
+public class TalkSubmittedToConferenceEventHandler(
     IConferenceTalkDocumentRepository readModelRepository,
     ISpeakerDocumentRepository speakerReplica,
     IConferenceRepository conferenceRepository,
     IEventOutbox outbox
-)
+) : ITalkSubmittedToConferenceEventHandler
 {
-    public async Task HandleTalkSubmittedToConference(StoredEvent storedEvent)
+    public async Task Handle(StoredEvent storedEvent)
     {
-        var payload = JsonSerializer.Deserialize<TalkSubmittedToConferencePayload>(
-            storedEvent.Payload
-        );
+        var payload = JsonSerializer.Deserialize<Payload>(storedEvent.Payload);
         if (payload is null)
             return;
 
@@ -122,72 +119,9 @@ public class TalkEventHandler(
         await readModelRepository.Save(newReadModel);
     }
 
-    public Task HandleTalkAccepted(StoredEvent storedEvent) =>
-        UpdateTalk(storedEvent, (document, _) => document.Status = TalkStatus.Accepted.ToString());
-
-    public Task HandleTalkRejected(StoredEvent storedEvent) =>
-        UpdateTalk(storedEvent, (document, _) => document.Status = TalkStatus.Rejected.ToString());
-
-    public async Task HandleTalkScheduled(StoredEvent storedEvent)
-    {
-        var payload = JsonSerializer.Deserialize<TalkScheduledPayload>(storedEvent.Payload);
-        if (payload is null)
-            return;
-
-        await UpdateTalk(storedEvent, (document, _) =>
-        {
-            document.SlotStart = payload.TalkStart;
-            document.SlotEnd = payload.TalkEnd;
-        });
-    }
-
-    public async Task HandleTalkAssignedToRoom(StoredEvent storedEvent)
-    {
-        var payload = JsonSerializer.Deserialize<TalkAssignedToRoomPayload>(storedEvent.Payload);
-        if (payload is null)
-            return;
-
-        await UpdateTalk(storedEvent, (document, _) =>
-        {
-            document.RoomId = payload.RoomId.ToString();
-            document.RoomName = payload.RoomName;
-        });
-    }
-
-    /// <summary>
-    /// All conference-side talk events are raised on the conference's stream, so the aggregate id
-    /// identifies the conference and the payload names the talk within it.
-    /// </summary>
-    private async Task UpdateTalk(
-        StoredEvent storedEvent,
-        Action<ConferenceTalkDocument, StoredEvent> apply
-    )
-    {
-        var payload = JsonSerializer.Deserialize<TalkIdPayload>(storedEvent.Payload);
-        if (payload is null)
-            return;
-
-        var readModel = await readModelRepository.Get(storedEvent.AggregateId, payload.TalkId);
-        if (readModel is null)
-        {
-            // The talk's document is written when its submission is registered, from an event on
-            // the talk's own stream. If that has to be retried, this conference-side event can
-            // overtake it; failing here retries this delivery too, instead of dropping the update.
-            throw new InvalidOperationException(
-                $"Talk {payload.TalkId} of conference {storedEvent.AggregateId} has not been projected yet."
-            );
-        }
-
-        apply(readModel, storedEvent);
-        readModel.LastModifiedAt = storedEvent.OccurredAt;
-        readModel.Version = storedEvent.Version;
-
-        await readModelRepository.Update(readModel);
-    }
-
     // Constructs a TalkSubmissionRejectedEvent and queues it in the outbox, bypassing the event
     // store entirely — there is no Conference aggregate instance to raise it from, so nothing is
-    // (or should be) appended to a stream. Talk's TalkSubmissionEventHandler reads only
+    // (or should be) appended to a stream. Talk's TalkSubmissionRejectedEventHandler reads only
     // payload.TalkId and payload.Reason plus the aggregate id, so the version here is never
     // observed downstream. The id is derived from conference and talk: if this handler runs again
     // for the same submission, the notification is queued only once.
@@ -211,7 +145,7 @@ public class TalkEventHandler(
         return Convert.ToHexString(hash.AsSpan(0, 16)).ToGuid();
     }
 
-    private record TalkSubmittedToConferencePayload(
+    private record Payload(
         Guid ConferenceId,
         Guid TalkTypeId,
         Guid SpeakerId,
@@ -220,14 +154,4 @@ public class TalkEventHandler(
         List<string> Tags,
         List<Guid>? CoSpeakerIds
     );
-
-    private record TalkIdPayload(Guid TalkId);
-
-    private record TalkScheduledPayload(
-        Guid TalkId,
-        DateTimeOffset TalkStart,
-        DateTimeOffset TalkEnd
-    );
-
-    private record TalkAssignedToRoomPayload(Guid TalkId, Guid RoomId, string RoomName);
 }
