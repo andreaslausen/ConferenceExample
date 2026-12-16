@@ -280,7 +280,7 @@ Beachte:
   - Der Talk ist nicht angenommen. Abgelehnte Talks lassen sich nicht ziehen.
   - Der Raum wird einem Talk zugewiesen, der noch keine Zeit hat (nur über die Schnittstelle möglich; im Editor legt das Ziehen Zeit und Raum gemeinsam fest).
 - Nicht geprüft wird, ob derselbe Speaker zur gleichen Zeit in zwei Räumen auftritt.
-- Ein eingeplanter Talk lässt sich nur verschieben, nicht wieder auf „nicht eingeplant“ zurücksetzen.
+- Um einen Talk wieder auszuplanen, klicke in seiner Zelle auf **Ausplanen** oder ziehe ihn in die Spalte **Nicht eingeplant**. Der Talk verliert dabei Zeit und Raum, der Raum ist sofort wieder frei, und die Meldung „Talk ausgeplant.“ bestätigt die Änderung. Das geht auch bei einem Talk, der nach dem Einplanen abgelehnt wurde; er bleibt abgelehnt und lässt sich nicht wieder einplanen. Der Speaker sieht danach keine Zeit und keinen Raum mehr.
 - Der Speaker sieht Tag, Uhrzeit und Raum seines angenommenen Talks sofort auf der Talk-Detailseite (Abschnitt 4.5), nicht erst nach der Veröffentlichung.
 
 ![Doppelbelegung wird abgelehnt](screenshots/26-zeitplan-doppelbelegung-abgelehnt.png)

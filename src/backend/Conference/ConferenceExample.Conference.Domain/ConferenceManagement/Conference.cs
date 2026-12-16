@@ -354,6 +354,22 @@ public class Conference : AggregateRoot
         RaiseTalkAssignedToRoom(talkId, room);
     }
 
+    /// <summary>
+    /// Takes a talk out of the schedule again: it loses its time slot and its room. Works for
+    /// every talk that has a slot, also for one that was rejected after it had been scheduled.
+    /// </summary>
+    public void UnscheduleTalk(TalkId talkId)
+    {
+        var talk = FindTalk(talkId.Value);
+
+        if (talk.Slot is null)
+        {
+            throw new DomainException("The talk is not scheduled.");
+        }
+
+        RaiseEvent(new TalkUnscheduledEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
+    }
+
     private void RaiseTalkAssignedToRoom(TalkId talkId, Room room) =>
         RaiseEvent(
             new TalkAssignedToRoomEvent(
@@ -586,6 +602,9 @@ public class Conference : AggregateRoot
             case TalkAssignedToRoomEvent e:
                 FindTalk(e.TalkId)
                     .AssignRoom(new RoomId(new GuidV7(e.RoomId)), new Text(e.RoomName));
+                break;
+            case TalkUnscheduledEvent e:
+                FindTalk(e.TalkId).Unschedule();
                 break;
             case RoomAddedEvent e:
                 _rooms.Add(new Room(new RoomId(new GuidV7(e.RoomId)), new Text(e.RoomName)));

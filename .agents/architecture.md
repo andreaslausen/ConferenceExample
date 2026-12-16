@@ -40,7 +40,7 @@ rationale.
    (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkSubmissionRejected` event handlers),
    so the speaker sees `Pending` → `Submitted` → `Accepted` /
    `Rejected`, or `Failed` with a reason. It also projects the Conference BC's scheduling events
-   (`TalkScheduledEvent`, `TalkAssignedToRoomEvent`) onto the submission (time slot and room name,
+   (`TalkScheduledEvent`, `TalkAssignedToRoomEvent`, `TalkUnscheduledEvent`) onto the submission (time slot and room name,
    version-guarded in `TalkSubmissionScheduleUpdater`), so the speaker sees when and where an
    accepted talk takes place.
 
@@ -60,6 +60,8 @@ talk at a time (overlapping periods collide, touching ones don't), a room needs 
 and time slots must lie on the conference days (compared as UTC calendar days), and a slot must not
 be shorter than its talk type. `ScheduleTalk` takes an optional room so a move to another time *and*
 room is validated as one final position; don't replace that with two separate calls in clients.
+`UnscheduleTalk` takes any talk that has a slot (also a rejected one) out of the schedule again; one
+`TalkUnscheduledEvent` clears slot and room (`DELETE .../talks/{talkId}/schedule`, 409 without a slot).
 
 ### Co-speakers
 

@@ -352,7 +352,7 @@ bus ..> talk : conference and\nsubmission-outcome events
 | `TalkSubmittedToConferenceEventHandler`
 | The entry point for submissions. It loads the `Conference` and calls `SubmitTalk`; the aggregate raises `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`. On registration it writes the snapshot, combined with the speaker details from the local replica, to `conference_talk_readmodels`. If the conference does not exist, it publishes a transient rejection that is not persisted.
 
-| `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`, `TalkScheduledEventHandler`, `TalkAssignedToRoomEventHandler`
+| `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`, `TalkScheduledEventHandler`, `TalkAssignedToRoomEventHandler`, `TalkUnscheduledEventHandler`
 | Keep the talk's document in `conference_talk_readmodels` in step with the conference's own decisions, through the shared `ConferenceTalkDocumentUpdater`.
 
 | Conference event handlers (`ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `RoomAddedEventHandler`, ...)

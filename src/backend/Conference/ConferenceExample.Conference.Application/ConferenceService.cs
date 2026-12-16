@@ -21,6 +21,7 @@ using ConferenceExample.Conference.Application.RemoveTalkType;
 using ConferenceExample.Conference.Application.RemoveTimeSlot;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
+using ConferenceExample.Conference.Application.UnscheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ValueObjects;
@@ -42,6 +43,7 @@ public class ConferenceService(
     IRejectTalkCommandHandler rejectTalkCommandHandler,
     IScheduleTalkCommandHandler scheduleTalkCommandHandler,
     IAssignTalkToRoomCommandHandler assignTalkToRoomCommandHandler,
+    IUnscheduleTalkCommandHandler unscheduleTalkCommandHandler,
     IDefineTalkTypeCommandHandler defineTalkTypeCommandHandler,
     IRemoveTalkTypeCommandHandler removeTalkTypeCommandHandler,
     IGetConferenceTalkTypesQueryHandler getConferenceTalkTypesQueryHandler,
@@ -162,6 +164,12 @@ public class ConferenceService(
     {
         var command = new ScheduleTalkCommand(conferenceId, talkId, dto.Start, dto.End, dto.RoomId);
         return await scheduleTalkCommandHandler.Handle(command);
+    }
+
+    public async Task<Result> UnscheduleTalk(Guid conferenceId, Guid talkId)
+    {
+        var command = new UnscheduleTalkCommand(conferenceId, talkId);
+        return await unscheduleTalkCommandHandler.Handle(command);
     }
 
     public async Task<Result> AssignTalkToRoom(

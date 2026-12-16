@@ -3,7 +3,7 @@ Feature: Conference Scheduling
   An organizer places accepted talks in the schedule. The conference takes place on 18 and
   19 May 2027 and offers a "Session" talk type of 30 minutes. It refuses plans that cannot work:
   a room hosting two talks at once, times outside the conference days or too short for the talk,
-  and talks that were not accepted.
+  and talks that were not accepted. It also takes a talk out of the schedule again.
 
   Background:
     Given an organizer is registered
@@ -126,3 +126,63 @@ Feature: Conference Scheduling
     And the organizer tries to assign the talk to the room "Main Hall"
     Then the conference request fails with status 409
     And the talk "Second Talk" is in the schedule from "2027-05-18T09:00:00Z" to "2027-05-18T09:30:00Z" in the room "Workshop Room"
+
+  Scenario: An organizer takes a scheduled talk out of the schedule again
+    Given the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk
+    And the organizer schedules the talk from "2027-05-18T09:00:00Z" to "2027-05-18T09:30:00Z" in the room "Main Hall"
+    Then the submission eventually shows the time slot and the room "Main Hall"
+    When the organizer unschedules the talk
+    Then the talk "Introduction to DDD" is eventually taken out of the schedule
+    And the submission eventually has no time and room any more
+    And the list of the speaker's talks eventually shows the talk "Introduction to DDD" as Accepted at "Test Conference"
+
+  Scenario: The room is free again after a talk was taken out of the schedule
+    Given the speaker has a talk titled "First Talk"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk
+    And the organizer schedules the talk from "2027-05-18T09:00:00Z" to "2027-05-18T09:30:00Z" in the room "Main Hall"
+    And the organizer unschedules the talk
+    Given the speaker has a talk titled "Second Talk"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk
+    And the organizer schedules the talk from "2027-05-18T09:00:00Z" to "2027-05-18T09:30:00Z" in the room "Main Hall"
+    Then the talk "Second Talk" is in the schedule from "2027-05-18T09:00:00Z" to "2027-05-18T09:30:00Z" in the room "Main Hall"
+
+  Scenario: A talk that was rejected after it was scheduled can be taken out of the schedule
+    Given the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk
+    And the organizer schedules the talk from "2027-05-18T09:00:00Z" to "2027-05-18T09:30:00Z" in the room "Main Hall"
+    And the organizer rejects the talk
+    And the organizer unschedules the talk
+    Then the talk "Introduction to DDD" is eventually taken out of the schedule
+    And the submission eventually has no time and room any more
+
+  Scenario: A talk that is not scheduled cannot be taken out of the schedule
+    Given the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk
+    And the organizer tries to unschedule the talk
+    Then the conference request fails with status 409
+
+  Scenario: A talk that is not part of the conference cannot be taken out of the schedule
+    When the organizer tries to unschedule a talk that is not part of the conference
+    Then the conference request fails with status 404
+
+  Scenario: Another organizer cannot take a talk out of the schedule
+    Given the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk
+    And the organizer schedules the talk from "2027-05-18T09:00:00Z" to "2027-05-18T09:30:00Z" in the room "Main Hall"
+    Given another organizer is registered
+    When the other organizer tries to unschedule the talk
+    Then the conference request fails with status 404
+    And the talk "Introduction to DDD" is in the schedule from "2027-05-18T09:00:00Z" to "2027-05-18T09:30:00Z" in the room "Main Hall"

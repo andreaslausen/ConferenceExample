@@ -142,7 +142,13 @@ function TalkCard({ talk, isDragging = false }: { talk: ScheduledTalk; isDraggin
 }
 
 /* ── Draggable sidebar item ──────────────────────────────────── */
-function DraggableTalk({ talk }: { talk: ScheduledTalk }) {
+function DraggableTalk({
+  talk,
+  onUnschedule,
+}: {
+  talk: ScheduledTalk;
+  onUnschedule?: (talk: ScheduledTalk) => void;
+}) {
   // Only accepted talks can be planned; a talk rejected after it was scheduled stays where it is.
   const movable = talk.status === "Accepted";
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -161,6 +167,18 @@ function DraggableTalk({ talk }: { talk: ScheduledTalk }) {
       aria-disabled={!movable}
     >
       <TalkCard talk={talk} />
+      {onUnschedule && talk.slotStart && (
+        <button
+          type="button"
+          // Keeps the click from being taken for the start of a drag.
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => onUnschedule(talk)}
+          aria-label={`Talk ${talk.title} ausplanen`}
+          className="text-destructive mt-1 text-xs hover:opacity-70"
+        >
+          Ausplanen
+        </button>
+      )}
     </div>
   );
 }
@@ -170,10 +188,12 @@ function DropCell({
   slot,
   room,
   existing,
+  onUnschedule,
 }: {
   slot: TimeSlot;
   room: Room;
   existing: ScheduledTalk | undefined;
+  onUnschedule: (talk: ScheduledTalk) => void;
 }) {
   const dropId = `${slot.key}|${room.id}`;
   const { setNodeRef, isOver } = useDroppable({ id: dropId, data: { slot, room } });
@@ -186,11 +206,38 @@ function DropCell({
       }`}
     >
       {existing ? (
-        <DraggableTalk talk={existing} />
+        <DraggableTalk talk={existing} onUnschedule={onUnschedule} />
       ) : (
         <div className="min-h-[3.5rem]" />
       )}
     </td>
+  );
+}
+
+/* ── Drop zone for talks that are taken out of the schedule ───── */
+const UNSCHEDULED_DROP_ID = "unscheduled";
+
+function UnscheduledZone({ talks }: { talks: ScheduledTalk[] }) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: UNSCHEDULED_DROP_ID,
+    data: { unschedule: true },
+  });
+  return (
+    <aside
+      ref={setNodeRef}
+      className={`w-48 shrink-0 self-start rounded-md p-2 transition-colors ${
+        isOver ? "bg-primary/10" : ""
+      }`}
+    >
+      <p className="text-muted-foreground mb-2 text-xs font-medium uppercase tracking-wide">
+        Nicht eingeplant
+      </p>
+      <div className="min-h-[3.5rem] space-y-2">
+        {talks.map((t) => (
+          <DraggableTalk key={t.id} talk={t} />
+        ))}
+      </div>
+    </aside>
   );
 }
 
@@ -262,8 +309,16 @@ export default function OrganizerSchedulePage() {
     const talk = talks.find((t) => t.id === active.id);
     if (!talk) return;
 
-    const dropData = over.data.current as { slot: TimeSlot; room: Room } | undefined;
+    const dropData = over.data.current as
+      | { slot: TimeSlot; room: Room }
+      | { unschedule: true }
+      | undefined;
     if (!dropData) return;
+
+    if ("unschedule" in dropData) {
+      if (talk.slotStart) await handleUnschedule(talk);
+      return;
+    }
 
     const { slot, room } = dropData;
 
@@ -328,6 +383,37 @@ export default function OrganizerSchedulePage() {
       return;
     }
     toast({ title: "Talk eingeplant." });
+  }
+
+  async function handleUnschedule(talk: ScheduledTalk) {
+    if (!id) return;
+    const previous = talk;
+
+    // Optimistic update
+    setTalks((prev) =>
+      prev.map((t) =>
+        t.id === talk.id
+          ? { ...t, slotStart: null, slotEnd: null, roomId: null, roomName: null }
+          : t,
+      ),
+    );
+
+    const { error } = await apiClient.DELETE(
+      "/api/Conferences/{conferenceId}/talks/{talkId}/schedule",
+      { params: { path: { conferenceId: id, talkId: talk.id } } },
+    );
+
+    if (error) {
+      // Roll back
+      setTalks((prev) => prev.map((t) => (t.id === talk.id ? previous : t)));
+      toast({
+        title: "Ausplanen fehlgeschlagen.",
+        description: (error as { detail?: string | null }).detail ?? undefined,
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({ title: "Talk ausgeplant." });
   }
 
   async function handleAddSlot(e: FormEvent) {
@@ -503,18 +589,9 @@ export default function OrganizerSchedulePage() {
         onDragEnd={handleDragEnd}
       >
         <div className="flex gap-4">
-          {/* Sidebar: unscheduled accepted talks */}
-          {unscheduled.length > 0 && (
-            <aside className="w-48 shrink-0">
-              <p className="text-muted-foreground mb-2 text-xs font-medium uppercase tracking-wide">
-                Nicht eingeplant
-              </p>
-              <div className="space-y-2">
-                {unscheduled.map((t) => (
-                  <DraggableTalk key={t.id} talk={t} />
-                ))}
-              </div>
-            </aside>
+          {/* Sidebar: unscheduled accepted talks, also the target for taking a talk out again */}
+          {(unscheduled.length > 0 || hasScheduledTalks) && (
+            <UnscheduledZone talks={unscheduled} />
           )}
 
           {/* Grid */}
@@ -569,6 +646,7 @@ export default function OrganizerSchedulePage() {
                             slot={slot}
                             room={room}
                             existing={existing}
+                            onUnschedule={handleUnschedule}
                           />
                         );
                       })}

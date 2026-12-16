@@ -16,6 +16,7 @@ using ConferenceExample.Conference.Persistence.EventHandlers.TalkScheduled;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeDefined;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkUnscheduled;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotRemoved;
 using ConferenceExample.EventStore;
@@ -152,6 +153,12 @@ public static class ConferenceEventSubscriptions
             eventBus,
             scopeFactory,
             nameof(TalkAssignedToRoomEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkUnscheduledEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkUnscheduledEvent),
             (h, e) => h.Handle(e)
         );
     }
