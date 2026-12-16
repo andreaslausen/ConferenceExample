@@ -1,4 +1,6 @@
 using ArchUnitNET.Domain;
+using ArchUnitNET.Domain.Dependencies;
+using ArchUnitNET.Fluent.Conditions;
 using ArchUnitNET.xUnit;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -51,16 +53,51 @@ public class HandlerRules : ArchitectureTest
     [Fact]
     public void Handlers_ShouldNotCallMethodsOfOtherHandlers()
     {
-        MethodMembers()
+        // A handler is always called through its interface, and Handle is declared once, in the
+        // generic IHandler (see HandlerInterfaces_ShouldNotDeclareMembers). The call therefore
+        // targets IHandler<TInput>.Handle, a constructed generic method that is not part of the
+        // architecture's own method members, so NotCallAny(...) cannot match it. Instead the
+        // declaring type of every called method is compared.
+        Classes()
             .That()
-            .AreDeclaredIn(Handlers)
+            .Are(Handlers)
             .Should()
-            .NotCallAny(MethodMembers().That().ArePublic().And().AreDeclaredIn(Handlers))
+            .FollowCustomCondition(
+                handler =>
+                {
+                    var handlerTypes = Handlers
+                        .GetObjects(Architecture)
+                        .Cast<IType>()
+                        .Concat(HandlerInterfaces.GetObjects(Architecture))
+                        .Concat(BaseHandlerInterfaces.GetObjects(Architecture))
+                        .ToHashSet();
+
+                    var calledHandlerMethods = handler
+                        .Members.OfType<MethodMember>()
+                        .SelectMany(method =>
+                            method.MemberDependencies.OfType<MethodCallDependency>()
+                        )
+                        .Select(call => call.TargetMember)
+                        .Where(target => target.DeclaringType != handler)
+                        .Where(target => handlerTypes.Contains(target.DeclaringType))
+                        .Select(target => target.FullName)
+                        .Distinct()
+                        .ToList();
+
+                    return calledHandlerMethods.Count == 0
+                        ? new ConditionResult(handler, true)
+                        : new ConditionResult(
+                            handler,
+                            false,
+                            "calls " + string.Join(", ", calledHandlerMethods)
+                        );
+                },
+                "not call methods of other handlers"
+            )
             .Because(
                 "Handlers are independent units of behavior. "
                     + "Orchestration belongs in services, not handlers."
             )
-            .WithoutRequiringPositiveResults()
             .Check(Architecture);
     }
 
