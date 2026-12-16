@@ -28,6 +28,8 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         [nameof(TalkTypeRemovedEvent)] = typeof(TalkTypeRemovedEvent),
         [nameof(RoomAddedEvent)] = typeof(RoomAddedEvent),
         [nameof(RoomRemovedEvent)] = typeof(RoomRemovedEvent),
+        [nameof(TimeSlotAddedEvent)] = typeof(TimeSlotAddedEvent),
+        [nameof(TimeSlotRemovedEvent)] = typeof(TimeSlotRemovedEvent),
     };
 
     public async Task<Result<ConferenceAggregate>> GetById(ConferenceId id)

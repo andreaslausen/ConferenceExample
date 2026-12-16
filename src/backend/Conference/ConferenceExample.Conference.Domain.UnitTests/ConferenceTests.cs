@@ -6,6 +6,7 @@ using ConferenceExample.Conference.Domain.ConferenceManagement.Events;
 using ConferenceExample.Conference.Domain.RoomManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
 using ConferenceExample.Conference.Domain.TalkManagement.Events;
+using ConferenceExample.Conference.Domain.TimeSlotManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 using Xunit;
@@ -1659,6 +1660,221 @@ public class ConferenceTests
             "US",
             GuidV7.NewGuid(),
             status.ToString()
+        );
+
+    [Fact]
+    public void AddTimeSlot_ValidPeriod_AddsTimeSlot()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var timeSlotId = new TimeSlotId(GuidV7.NewGuid());
+        var period = NineToTen();
+
+        // Act
+        conference.AddTimeSlot(timeSlotId, period);
+
+        // Assert
+        var timeSlot = Assert.Single(conference.TimeSlots);
+        Assert.Equal(timeSlotId, timeSlot.Id);
+        Assert.Equal(period, timeSlot.Period);
+    }
+
+    [Fact]
+    public void AddTimeSlot_RaisesTimeSlotAddedEvent()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var timeSlotId = new TimeSlotId(GuidV7.NewGuid());
+        var period = NineToTen();
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.AddTimeSlot(timeSlotId, period);
+
+        // Assert
+        var raised = Assert.IsType<TimeSlotAddedEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal((Guid)conference.Id.Value, raised.AggregateId);
+        Assert.Equal((Guid)timeSlotId.Value, raised.TimeSlotId);
+        Assert.Equal(period.Start, raised.SlotStart);
+        Assert.Equal(period.End, raised.SlotEnd);
+    }
+
+    [Fact]
+    public void AddTimeSlot_EndEqualsStart_ThrowsDomainException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var start = DateTimeOffset.UtcNow.AddDays(30).AddHours(9);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.AddTimeSlot(new TimeSlotId(GuidV7.NewGuid()), new Time(start, start))
+        );
+        Assert.Contains("must end after it starts", exception.Message);
+        Assert.Empty(conference.TimeSlots);
+    }
+
+    [Fact]
+    public void AddTimeSlot_SamePeriodTwice_ThrowsDomainException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        conference.AddTimeSlot(new TimeSlotId(GuidV7.NewGuid()), NineToTen());
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.AddTimeSlot(new TimeSlotId(GuidV7.NewGuid()), NineToTen())
+        );
+        Assert.Contains("already exists", exception.Message);
+        Assert.Single(conference.TimeSlots);
+    }
+
+    [Fact]
+    public void AddTimeSlot_DifferentPeriods_AddsBoth()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var first = NineToTen();
+        var second = new Time(first.End, first.End.AddHours(1));
+        var sameStartOtherEnd = new Time(first.Start, first.End.AddMinutes(30));
+
+        // Act
+        conference.AddTimeSlot(new TimeSlotId(GuidV7.NewGuid()), first);
+        conference.AddTimeSlot(new TimeSlotId(GuidV7.NewGuid()), second);
+        conference.AddTimeSlot(new TimeSlotId(GuidV7.NewGuid()), sameStartOtherEnd);
+
+        // Assert
+        Assert.Equal(3, conference.TimeSlots.Count);
+    }
+
+    [Fact]
+    public void RemoveTimeSlot_TwoTimeSlotsRemoveSecond_RemovesCorrectTimeSlot()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var first = NineToTen();
+        var firstId = new TimeSlotId(GuidV7.NewGuid());
+        var secondId = new TimeSlotId(GuidV7.NewGuid());
+        conference.AddTimeSlot(firstId, first);
+        conference.AddTimeSlot(secondId, new Time(first.End, first.End.AddHours(1)));
+
+        // Act
+        conference.RemoveTimeSlot(secondId);
+
+        // Assert
+        var remaining = Assert.Single(conference.TimeSlots);
+        Assert.Equal(firstId, remaining.Id);
+    }
+
+    [Fact]
+    public void RemoveTimeSlot_RaisesTimeSlotRemovedEvent()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var timeSlotId = new TimeSlotId(GuidV7.NewGuid());
+        conference.AddTimeSlot(timeSlotId, NineToTen());
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.RemoveTimeSlot(timeSlotId);
+
+        // Assert
+        var raised = Assert.IsType<TimeSlotRemovedEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal((Guid)conference.Id.Value, raised.AggregateId);
+        Assert.Equal((Guid)timeSlotId.Value, raised.TimeSlotId);
+    }
+
+    [Fact]
+    public void RemoveTimeSlot_NonExistingTimeSlot_ThrowsNotPartOfConferenceException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+
+        // Act & Assert
+        var exception = Assert.Throws<NotPartOfConferenceException>(() =>
+            conference.RemoveTimeSlot(new TimeSlotId(GuidV7.NewGuid()))
+        );
+        Assert.Contains("does not exist", exception.Message);
+    }
+
+    [Fact]
+    public void RemoveTimeSlot_WithScheduledTalk_ThrowsDomainException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 60);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        var talkId = new TalkId(GuidV7.NewGuid());
+        conference.SubmitTalk(talkId, talkTypeId);
+        conference.AcceptTalk(talkId);
+        var timeSlotId = new TimeSlotId(GuidV7.NewGuid());
+        var period = NineToTen();
+        conference.AddTimeSlot(timeSlotId, period);
+        conference.ScheduleTalk(talkId, new Time(period.Start, period.End));
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => conference.RemoveTimeSlot(timeSlotId));
+        Assert.Contains("scheduled talks", exception.Message);
+        Assert.Single(conference.TimeSlots);
+    }
+
+    [Fact]
+    public void RemoveTimeSlot_WithTalkInOtherTimeSlot_RemovesTimeSlot()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 60);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        var talkId = new TalkId(GuidV7.NewGuid());
+        conference.SubmitTalk(talkId, talkTypeId);
+        conference.AcceptTalk(talkId);
+        var first = NineToTen();
+        var second = new Time(first.End, first.End.AddHours(1));
+        var firstId = new TimeSlotId(GuidV7.NewGuid());
+        var secondId = new TimeSlotId(GuidV7.NewGuid());
+        conference.AddTimeSlot(firstId, first);
+        conference.AddTimeSlot(secondId, second);
+        conference.ScheduleTalk(talkId, second);
+
+        // Act
+        conference.RemoveTimeSlot(firstId);
+
+        // Assert
+        var remaining = Assert.Single(conference.TimeSlots);
+        Assert.Equal(secondId, remaining.Id);
+    }
+
+    [Fact]
+    public void LoadFromHistory_WithTimeSlotEvents_ReconstructsCorrectly()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var keptId = new TimeSlotId(GuidV7.NewGuid());
+        var removedId = new TimeSlotId(GuidV7.NewGuid());
+        var kept = NineToTen();
+        conference.AddTimeSlot(keptId, kept);
+        conference.AddTimeSlot(removedId, new Time(kept.End, kept.End.AddHours(1)));
+        conference.RemoveTimeSlot(removedId);
+
+        // Act
+        var restored = ConferenceAggregate.LoadFromHistory(conference.GetUncommittedEvents());
+
+        // Assert
+        var timeSlot = Assert.Single(restored.TimeSlots);
+        Assert.Equal(keptId, timeSlot.Id);
+        Assert.Equal(kept, timeSlot.Period);
+    }
+
+    private static Time NineToTen() =>
+        new(
+            new DateTimeOffset(2027, 5, 18, 9, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2027, 5, 18, 10, 0, 0, TimeSpan.Zero)
         );
 
     private static ConferenceAggregate CreateValidConference()

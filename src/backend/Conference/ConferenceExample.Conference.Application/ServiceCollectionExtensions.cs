@@ -1,5 +1,6 @@
 using ConferenceExample.Conference.Application.AcceptTalk;
 using ConferenceExample.Conference.Application.AddRoom;
+using ConferenceExample.Conference.Application.AddTimeSlot;
 using ConferenceExample.Conference.Application.AssignTalkToRoom;
 using ConferenceExample.Conference.Application.ChangeConferenceStatus;
 using ConferenceExample.Conference.Application.CreateConference;
@@ -12,10 +13,12 @@ using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
 using ConferenceExample.Conference.Application.GetConferenceTalks;
 using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
+using ConferenceExample.Conference.Application.GetConferenceTimeSlots;
 using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RejectTalk;
 using ConferenceExample.Conference.Application.RemoveRoom;
 using ConferenceExample.Conference.Application.RemoveTalkType;
+using ConferenceExample.Conference.Application.RemoveTimeSlot;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
@@ -49,6 +52,8 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IAddRoomCommandHandler, AddRoomCommandHandler>();
         services.AddScoped<IRemoveRoomCommandHandler, RemoveRoomCommandHandler>();
+        services.AddScoped<IAddTimeSlotCommandHandler, AddTimeSlotCommandHandler>();
+        services.AddScoped<IRemoveTimeSlotCommandHandler, RemoveTimeSlotCommandHandler>();
 
         // Query Handlers
         services.AddScoped<IGetAllConferencesQueryHandler, GetAllConferencesQueryHandler>();
@@ -62,6 +67,10 @@ public static class ServiceCollectionExtensions
         >();
         services.AddScoped<IGetConferenceProgramQueryHandler, GetConferenceProgramQueryHandler>();
         services.AddScoped<IGetConferenceRoomsQueryHandler, GetConferenceRoomsQueryHandler>();
+        services.AddScoped<
+            IGetConferenceTimeSlotsQueryHandler,
+            GetConferenceTimeSlotsQueryHandler
+        >();
 
         // Services
         services.AddScoped<IConferenceService, ConferenceService>();

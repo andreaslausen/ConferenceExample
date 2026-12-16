@@ -29,6 +29,9 @@ public class ScenarioState(HttpClient httpClient)
     /// <summary>Ids of the rooms added to the conference, by room name.</summary>
     public Dictionary<string, Guid> RoomIds { get; } = [];
 
+    /// <summary>Ids of the time slots added to the conference, by slot start (as written in the scenario).</summary>
+    public Dictionary<string, Guid> TimeSlotIds { get; } = [];
+
     /// <summary>The most recent response, for steps that assert on the status code.</summary>
     public HttpResponseMessage LastResponse { get; set; } = null!;
 

@@ -2,6 +2,7 @@ using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
 using ConferenceExample.Conference.Application;
 using ConferenceExample.Conference.Application.AddRoom;
+using ConferenceExample.Conference.Application.AddTimeSlot;
 using ConferenceExample.Conference.Application.AssignTalkToRoom;
 using ConferenceExample.Conference.Application.ChangeConferenceStatus;
 using ConferenceExample.Conference.Application.CreateConference;
@@ -13,6 +14,7 @@ using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
 using ConferenceExample.Conference.Application.GetConferenceTalks;
 using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
+using ConferenceExample.Conference.Application.GetConferenceTimeSlots;
 using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
@@ -300,6 +302,47 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     public async Task<IActionResult> RemoveRoom(Guid conferenceId, Guid roomId)
     {
         return (await conferenceService.RemoveRoom(conferenceId, roomId)).Match(NoContent);
+    }
+
+    [HttpGet("{id:guid}/time-slots", Name = "GetConferenceTimeSlots")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType<IReadOnlyList<GetConferenceTimeSlotsDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<
+        ActionResult<IReadOnlyList<GetConferenceTimeSlotsDto>>
+    > GetConferenceTimeSlots(Guid id)
+    {
+        return (await conferenceService.GetConferenceTimeSlots(id)).Match(slots => Ok(slots));
+    }
+
+    [HttpPost("{id:guid}/time-slots", Name = "AddTimeSlot")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType<TimeSlotAddedDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<TimeSlotAddedDto>> AddTimeSlot(
+        Guid id,
+        [FromBody] AddTimeSlotDto dto
+    )
+    {
+        return (await conferenceService.AddTimeSlot(id, dto)).Match(result =>
+            Created($"/api/conferences/{id}/time-slots/{result.TimeSlotId}", result)
+        );
+    }
+
+    [HttpDelete("{conferenceId:guid}/time-slots/{timeSlotId:guid}", Name = "RemoveTimeSlot")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> RemoveTimeSlot(Guid conferenceId, Guid timeSlotId)
+    {
+        return (await conferenceService.RemoveTimeSlot(conferenceId, timeSlotId)).Match(NoContent);
     }
 
     [HttpDelete("{conferenceId:guid}/talk-types/{talkTypeId:guid}", Name = "RemoveTalkType")]

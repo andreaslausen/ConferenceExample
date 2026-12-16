@@ -1,5 +1,6 @@
 using ConferenceExample.Conference.Application.AcceptTalk;
 using ConferenceExample.Conference.Application.AddRoom;
+using ConferenceExample.Conference.Application.AddTimeSlot;
 using ConferenceExample.Conference.Application.AssignTalkToRoom;
 using ConferenceExample.Conference.Application.ChangeConferenceStatus;
 using ConferenceExample.Conference.Application.CreateConference;
@@ -12,10 +13,12 @@ using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
 using ConferenceExample.Conference.Application.GetConferenceTalks;
 using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
+using ConferenceExample.Conference.Application.GetConferenceTimeSlots;
 using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RejectTalk;
 using ConferenceExample.Conference.Application.RemoveRoom;
 using ConferenceExample.Conference.Application.RemoveTalkType;
+using ConferenceExample.Conference.Application.RemoveTimeSlot;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
@@ -45,7 +48,10 @@ public class ConferenceService(
     IGetConferenceProgramQueryHandler getConferenceProgramQueryHandler,
     IAddRoomCommandHandler addRoomCommandHandler,
     IRemoveRoomCommandHandler removeRoomCommandHandler,
-    IGetConferenceRoomsQueryHandler getConferenceRoomsQueryHandler
+    IGetConferenceRoomsQueryHandler getConferenceRoomsQueryHandler,
+    IAddTimeSlotCommandHandler addTimeSlotCommandHandler,
+    IRemoveTimeSlotCommandHandler removeTimeSlotCommandHandler,
+    IGetConferenceTimeSlotsQueryHandler getConferenceTimeSlotsQueryHandler
 ) : IConferenceService
 {
     public async Task<ConferenceCreatedDto> CreateConference(CreateConferenceDto dto)
@@ -217,5 +223,25 @@ public class ConferenceService(
     {
         var query = new GetConferenceRoomsQuery(conferenceId);
         return await getConferenceRoomsQueryHandler.Handle(query);
+    }
+
+    public async Task<Result<TimeSlotAddedDto>> AddTimeSlot(Guid conferenceId, AddTimeSlotDto dto)
+    {
+        var command = new AddTimeSlotCommand(conferenceId, dto.Start, dto.End);
+        return await addTimeSlotCommandHandler.Handle(command);
+    }
+
+    public async Task<Result> RemoveTimeSlot(Guid conferenceId, Guid timeSlotId)
+    {
+        var command = new RemoveTimeSlotCommand(conferenceId, timeSlotId);
+        return await removeTimeSlotCommandHandler.Handle(command);
+    }
+
+    public async Task<Result<IReadOnlyList<GetConferenceTimeSlotsDto>>> GetConferenceTimeSlots(
+        Guid conferenceId
+    )
+    {
+        var query = new GetConferenceTimeSlotsQuery(conferenceId);
+        return await getConferenceTimeSlotsQueryHandler.Handle(query);
     }
 }

@@ -68,7 +68,9 @@ public class MongoDbConferenceReadModelRepository
                     tt.DurationInMinutes
                 ))
                 .ToList(),
-            d.Rooms.Select(r => new ConferenceRoomReadModel(r.Id.ToGuid(), r.Name)).ToList()
+            d.Rooms.Select(r => new ConferenceRoomReadModel(r.Id.ToGuid(), r.Name)).ToList(),
+            d.TimeSlots.Select(s => new ConferenceTimeSlotReadModel(s.Id.ToGuid(), s.Start, s.End))
+                .ToList()
         );
     }
 
