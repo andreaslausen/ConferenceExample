@@ -49,10 +49,10 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 
 ## CI
 
-`backend-ci` and `frontend-ci` (`.github/workflows/`) run automatically on pull requests
-(path-filtered to `src/backend/**` / `src/frontend/**`). All other workflows
-(`backend-architecture-tests`, `backend-acceptance-tests`) are `workflow_dispatch`-only —
-triggered manually to save CI cost, not run on every PR.
+`backend-ci`, `backend-architecture-tests`, `backend-acceptance-tests` and `frontend-ci`
+(`.github/workflows/`) run automatically on pull requests (path-filtered to `src/backend/**` /
+`src/frontend/**`). The two backend test workflows can additionally be started manually
+(`workflow_dispatch`).
 
 ## Load only when relevant
 
