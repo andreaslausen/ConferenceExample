@@ -1,8 +1,6 @@
 using ConferenceExample.EventStore;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
 
-public interface ITalkDeletedEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface ITalkDeletedEventHandler : IHandler<StoredEvent>;

@@ -1,8 +1,6 @@
 using ConferenceExample.EventStore;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 
-public interface ICoSpeakerRemovedEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface ICoSpeakerRemovedEventHandler : IHandler<StoredEvent>;

@@ -1,8 +1,6 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.EventStore;
 
 namespace ConferenceExample.Conference.Persistence.EventHandlers.ConferenceCreated;
 
-public interface IConferenceCreatedEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface IConferenceCreatedEventHandler : IHandler<StoredEvent>;

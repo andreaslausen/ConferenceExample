@@ -2,7 +2,4 @@ using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Application.DeleteConference;
 
-public interface IDeleteConferenceCommandHandler
-{
-    Task<Result> Handle(DeleteConferenceCommand command);
-}
+public interface IDeleteConferenceCommandHandler : IHandler<DeleteConferenceCommand, Result>;

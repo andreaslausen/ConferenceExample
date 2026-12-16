@@ -1,8 +1,6 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.EventStore;
 
 namespace ConferenceExample.Conference.Persistence.EventHandlers.TalkScheduled;
 
-public interface ITalkScheduledEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface ITalkScheduledEventHandler : IHandler<StoredEvent>;

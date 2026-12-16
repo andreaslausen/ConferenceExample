@@ -1,8 +1,6 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.GetMyConferences;
 
 public interface IGetMyConferencesQueryHandler
-{
-    Task<(IReadOnlyList<GetMyConferencesDto> Items, int TotalCount)> Handle(
-        GetMyConferencesQuery query
-    );
-}
+    : IHandler<GetMyConferencesQuery, (IReadOnlyList<GetMyConferencesDto> Items, int TotalCount)>;

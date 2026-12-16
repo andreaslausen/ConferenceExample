@@ -1,8 +1,6 @@
 using ConferenceExample.EventStore;
+using ConferenceExample.Speaker.Domain;
 
 namespace ConferenceExample.Speaker.Persistence.EventHandlers.SpeakerProfileCreated;
 
-public interface ISpeakerProfileCreatedEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface ISpeakerProfileCreatedEventHandler : IHandler<StoredEvent>;

@@ -1,8 +1,6 @@
 using ConferenceExample.EventStore;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
 
-public interface ITalkRejectedEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface ITalkRejectedEventHandler : IHandler<StoredEvent>;

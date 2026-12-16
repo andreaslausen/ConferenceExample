@@ -1,8 +1,6 @@
 using ConferenceExample.EventStore;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 
-public interface ITalkTagAddedEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface ITalkTagAddedEventHandler : IHandler<StoredEvent>;
