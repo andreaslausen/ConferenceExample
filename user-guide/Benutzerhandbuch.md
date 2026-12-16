@@ -197,13 +197,15 @@ Der Co-Speaker erscheint sofort in der Liste **Speaker**. Gefunden werden Speake
 
 ### 4.5 Entscheidung einsehen
 
-Öffne den Talk. Unter **Einreichungen** steht der Status je Konferenz: **Wird geprüft**, **Angenommen** oder **Abgelehnt**. Eine E-Mail-Benachrichtigung gibt es nicht; schau deshalb regelmäßig nach.
+Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast, je Konferenz den Status der Einreichung: **Wird geprüft**, **Eingereicht**, **Angenommen**, **Abgelehnt** oder **Nicht möglich**.
+
+![Meine Talks nach der Entscheidung](screenshots/31-meine-talks-nach-entscheidung.png)
+
+Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls.
 
 ![Angenommener Talk aus Sicht des Speakers](screenshots/33-talk-angenommen-speaker-sicht.png)
 
-> **Einschränkung:** Die Liste **Meine Talks** zeigt nur die Zahl der Einreichungen, nicht die Entscheidung.
->
-> ![Meine Talks nach der Entscheidung](screenshots/31-meine-talks-nach-entscheidung.png)
+> **Einschränkung:** Eine E-Mail-Benachrichtigung gibt es nicht; schau deshalb regelmäßig nach. Als Co-Speaker siehst du die Einreichungen eines Talks nicht, weder in der Liste noch auf der Detailseite.
 
 ## 5. Organizer: Einreichungen entscheiden
 
@@ -273,6 +275,7 @@ Beachte:
 - In der Zeitspalte steht über den Uhrzeiten der Wochentag mit Datum. Das öffentliche Programm zeigt weiterhin nur Uhrzeiten, nicht den Tag.
 - Die Anwendung prüft nicht, ob ein Raum zur gleichen Zeit doppelt belegt ist. Eine Doppelbelegung zeigt das Raster nur mit einem der beiden Talks an. Plane deshalb pro Zelle höchstens einen Talk.
 - Ein eingeplanter Talk lässt sich nur verschieben, nicht wieder auf „nicht eingeplant“ zurücksetzen.
+- Der Speaker sieht Tag, Uhrzeit und Raum seines angenommenen Talks sofort auf der Talk-Detailseite (Abschnitt 4.5), nicht erst nach der Veröffentlichung.
 
 ![Doppelbelegung: nur ein Talk sichtbar](screenshots/26-zeitplan-doppelbuchung.png)
 
@@ -322,6 +325,6 @@ Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status.
 
 Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Analyse** (`Gap-Analyse.md`). Wichtigste Punkte für die tägliche Arbeit:
 
-- Es gibt keine E-Mail-Benachrichtigung an Speaker (Abschnitt 4.5).
+- Es gibt keine E-Mail-Benachrichtigung an Speaker; sie sehen Entscheidung, Zeit und Raum in der Anwendung (Abschnitt 4.5).
 - Nach dem Öffnen des Call for Speakers sind die Stammdaten gesperrt (Abschnitt 3.2).
 - Nach der Veröffentlichung passt sich das Programm nicht an spätere Änderungen an (Abschnitt 7).

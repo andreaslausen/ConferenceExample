@@ -52,6 +52,8 @@ public class ReadModelTests
         var talkTypeId = Guid.CreateVersion7();
         var submittedAt = DateTimeOffset.UtcNow;
         var tags = new List<string> { "tag1" };
+        var slotStart = submittedAt.AddDays(30);
+        var slotEnd = slotStart.AddMinutes(45);
 
         var readModel = new TalkSubmissionReadModel(
             talkId,
@@ -62,7 +64,10 @@ public class ReadModelTests
             submittedAt,
             "Title",
             "Abstract",
-            tags
+            tags,
+            slotStart,
+            slotEnd,
+            "Saal Elbe"
         );
 
         Assert.Equal(talkId, readModel.TalkId);
@@ -74,6 +79,9 @@ public class ReadModelTests
         Assert.Equal("Title", readModel.Title);
         Assert.Equal("Abstract", readModel.Abstract);
         Assert.Equal(tags, readModel.Tags);
+        Assert.Equal(slotStart, readModel.SlotStart);
+        Assert.Equal(slotEnd, readModel.SlotEnd);
+        Assert.Equal("Saal Elbe", readModel.RoomName);
     }
 
     [Fact]
@@ -88,7 +96,10 @@ public class ReadModelTests
             DateTimeOffset.UtcNow,
             "Title",
             "Abstract",
-            []
+            [],
+            null,
+            null,
+            null
         );
 
         Assert.Equal("Failed", readModel.Status);

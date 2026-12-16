@@ -50,4 +50,24 @@ public class TalkSubmissionDocument
 
     [BsonElement("tags")]
     public List<string> Tags { get; set; } = new();
+
+    // Where and when the conference scheduled the talk, projected from the Conference BC's
+    // scheduling events. Empty until the organizer has scheduled it.
+    [BsonElement("slotStart")]
+    [BsonRepresentation(BsonType.String)]
+    public DateTimeOffset? SlotStart { get; set; }
+
+    [BsonElement("slotEnd")]
+    [BsonRepresentation(BsonType.String)]
+    public DateTimeOffset? SlotEnd { get; set; }
+
+    [BsonElement("roomName")]
+    public string? RoomName { get; set; }
+
+    /// <summary>
+    /// Version of the Conference stream event that last set the schedule, so a repeated or late
+    /// scheduling event does not undo a newer one.
+    /// </summary>
+    [BsonElement("scheduleVersion")]
+    public long ScheduleVersion { get; set; } = -1;
 }

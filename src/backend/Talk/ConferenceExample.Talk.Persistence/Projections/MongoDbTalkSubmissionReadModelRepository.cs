@@ -45,13 +45,26 @@ public class MongoDbTalkSubmissionReadModelRepository
         return await _collection.Find(filter).FirstOrDefaultAsync();
     }
 
-    async Task<
-        IReadOnlyList<TalkSubmissionReadModel>
-    > ITalkSubmissionReadModelRepository.GetByTalkId(TalkId talkId)
+    Task<IReadOnlyList<TalkSubmissionReadModel>> ITalkSubmissionReadModelRepository.GetByTalkId(
+        TalkId talkId
+    ) => FindByTalkIds([talkId]);
+
+    Task<IReadOnlyList<TalkSubmissionReadModel>> ITalkSubmissionReadModelRepository.GetByTalkIds(
+        IReadOnlyCollection<TalkId> talkIds
+    ) => FindByTalkIds(talkIds);
+
+    private async Task<IReadOnlyList<TalkSubmissionReadModel>> FindByTalkIds(
+        IReadOnlyCollection<TalkId> talkIds
+    )
     {
-        var filter = Builders<TalkSubmissionDocument>.Filter.Eq(
+        if (talkIds.Count == 0)
+        {
+            return [];
+        }
+
+        var filter = Builders<TalkSubmissionDocument>.Filter.In(
             s => s.TalkId,
-            talkId.Value.Value.ToString()
+            talkIds.Select(id => id.Value.Value.ToString())
         );
 
         var documents = await _collection.Find(filter).SortBy(s => s.SubmittedAt).ToListAsync();
@@ -66,7 +79,10 @@ public class MongoDbTalkSubmissionReadModelRepository
                 d.SubmittedAt,
                 d.Title,
                 d.Abstract,
-                d.Tags
+                d.Tags,
+                d.SlotStart,
+                d.SlotEnd,
+                d.RoomName
             ))
             .ToList();
     }

@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor) **und G-02** (Inhalte der Einreichung für den Organizer); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer) **und G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -35,7 +35,7 @@ Veröffentlichung inkonsistent verhält (G-08).
 | 8 | Speaker: Co-Speaker hinzufügen | ⚠️ | Erscheint nicht im Programm (G-10) |
 | 9 | Organizer: Einreichungen prüfen | ✅ | Inhalte im Detail-Sheet sichtbar (G-02 behoben), Review-Prozess bleibt minimal (G-16) |
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
-| 11 | Speaker sieht Entscheidung | ⚠️ | Nur auf der Talk-Detailseite, nicht in der Liste, keine Mail (G-03) |
+| 11 | Speaker sieht Entscheidung | ✅ mit Einschränkung | Status in „Meine Talks“, Zeit und Raum auf der Detailseite (G-03 teilweise behoben); keine Mail, Co-Speaker sehen nichts |
 | 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), aber keine Validierung (G-05), Tag nur im Editor sichtbar (G-06) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert, aber Programm schon vorher sichtbar (G-04) |
 | 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
@@ -92,11 +92,24 @@ Test: Gherkin-Szenario „The organizer sees what the speaker submitted“ (`Con
 **Bewusst nicht Teil von G-02:** Bewertungen/Kommentare und weitere Reviewer (G-16), Begründung und Rückfrage bei Entscheidungen
 (G-21), Speaker-Daten wie Foto oder Firma (G-17).
 
-**G-03 · Speaker werden nicht informiert**
+**G-03 · Speaker werden nicht informiert** (teilweise behoben, 16.12.2026)
 Es gibt keine E-Mail- oder sonstige Benachrichtigung bei Annahme oder Ablehnung (im Backend existiert kein Mailversand).
 In „Meine Talks“ steht nur „1 Einreichung“ (Screenshot `31-meine-talks-nach-entscheidung.png`); die Entscheidung sieht man
 erst auf der Detailseite des Talks (`33-talk-angenommen-speaker-sicht.png`). Zeit und Raum des eigenen Talks sieht der Speaker
 nirgends außer im öffentlichen Programm.
+
+**Umsetzung:** Das Talk-BC projiziert jetzt zusätzlich die Planungs-Events der Konferenz (`TalkScheduledEvent`,
+`TalkAssignedToRoomEvent`) in sein Einreichungs-Read-Model (`TalkSubmissionDocument`: `SlotStart`, `SlotEnd`, `RoomName`; ein
+Versionsstempel schützt vor doppelt oder verspätet zugestellten Events). `GET /api/Talks/{id}/submissions` liefert dazu
+`slotStart`, `slotEnd` und `roomName`. `GET /api/Talks/my-talks` liefert je Talk die Liste `submissions` (Konferenzname, Status,
+Zeit, Raum); sie ist, wie der Einreichungsverlauf, nur für den Owner gefüllt, nicht für Co-Speaker. „Meine Talks“ zeigt je
+Konferenz ein Status-Badge, die Detailseite bei angenommenen, eingeplanten Talks Tag, Uhrzeit und Raum. Die Badge-Komponente
+ist als `SubmissionStatusBadge` geteilt. Tests: Gherkin-Feature `TalkDecision.feature` (4 Szenarien, DB und API) und Domain-Unit-Test
+für das Read Model.
+
+**Noch offen in G-03:** E-Mail- oder In-App-Benachrichtigung (kein Mailversand im Backend, daher bewusst nicht Teil dieser
+Umsetzung), Sicht der Co-Speaker auf Entscheidung und Zeit, Slots bereits vorhandener Einreichungen (nur Events nach der Umsetzung
+werden projiziert; für ältere Planungen genügt ein erneutes Einplanen).
 
 **G-04 · Programm ist vor der Veröffentlichung öffentlich**
 Die Seite `/conferences/{id}` und `GET /api/Conferences/{id}/program` liefern das Programm anonym schon im Status

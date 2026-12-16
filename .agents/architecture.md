@@ -39,7 +39,10 @@ rationale.
 3. The Talk BC projects the outcome back into its submission read model
    (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkSubmissionRejected` event handlers),
    so the speaker sees `Pending` → `Submitted` → `Accepted` /
-   `Rejected`, or `Failed` with a reason.
+   `Rejected`, or `Failed` with a reason. It also projects the Conference BC's scheduling events
+   (`TalkScheduledEvent`, `TalkAssignedToRoomEvent`) onto the submission (time slot and room name,
+   version-guarded in `TalkSubmissionScheduleUpdater`), so the speaker sees when and where an
+   accepted talk takes place.
 
 **Snapshots don't resync.** Editing a talk or a speaker profile — or adding/removing
 co-speakers — afterwards affects *future* submissions only. The Conference BC deliberately does **not** subscribe to Talk's edit events

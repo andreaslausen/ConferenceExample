@@ -10,9 +10,11 @@ using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAbstractEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAccepted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkAssignedToRoom;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
@@ -90,6 +92,8 @@ public static class ServiceCollectionExtensions
         >();
         services.AddScoped<ITalkAcceptedEventHandler, TalkAcceptedEventHandler>();
         services.AddScoped<ITalkRejectedEventHandler, TalkRejectedEventHandler>();
+        services.AddScoped<ITalkScheduledEventHandler, TalkScheduledEventHandler>();
+        services.AddScoped<ITalkAssignedToRoomEventHandler, TalkAssignedToRoomEventHandler>();
         services.AddScoped<ISpeakerProfileCreatedEventHandler, SpeakerProfileCreatedEventHandler>();
         services.AddScoped<IConferenceCreatedEventHandler, ConferenceCreatedEventHandler>();
         services.AddScoped<IConferenceRenamedEventHandler, ConferenceRenamedEventHandler>();
@@ -98,6 +102,7 @@ public static class ServiceCollectionExtensions
             ConferenceDetailsUpdatedEventHandler
         >();
         services.AddScoped<TalkSubmissionStatusUpdater>();
+        services.AddScoped<TalkSubmissionScheduleUpdater>();
 
         return services;
     }

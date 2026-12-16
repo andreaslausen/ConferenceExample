@@ -4976,7 +4976,8 @@
           "coSpeakerIds",
           "isOwner",
           "tags",
-          "submissionCount"
+          "submissionCount",
+          "submissions"
         ],
         "type": "object",
         "properties": {
@@ -5017,6 +5018,55 @@
               "string"
             ],
             "format": "int32"
+          },
+          "submissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetMyTalksSubmissionDto"
+            }
+          }
+        }
+      },
+      "GetMyTalksSubmissionDto": {
+        "required": [
+          "conferenceId",
+          "conferenceName",
+          "status",
+          "slotStart",
+          "slotEnd",
+          "roomName"
+        ],
+        "type": "object",
+        "properties": {
+          "conferenceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conferenceName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "slotStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "slotEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "roomName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5103,7 +5153,10 @@
           "submittedAt",
           "title",
           "abstract",
-          "tags"
+          "tags",
+          "slotStart",
+          "slotEnd",
+          "roomName"
         ],
         "type": "object",
         "properties": {
@@ -5142,6 +5195,26 @@
             "items": {
               "type": "string"
             }
+          },
+          "slotStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "slotEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "roomName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -76,6 +76,17 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    [When("the organizer rejects the talk")]
+    public async Task WhenTheOrganizerRejectsTheTalk()
+    {
+        state.SignInAsOrganizer();
+        var response = await httpClient.PutAsync(
+            $"/api/conferences/{state.ConferenceId}/talks/{state.TalkId}/reject",
+            content: null
+        );
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
     [When("the organizer schedules the talk in the room {string}")]
     public async Task WhenTheOrganizerSchedulesTheTalkInTheRoom(string roomName)
     {
