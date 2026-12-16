@@ -283,13 +283,7 @@ public class ConferenceTests
         conference.AddRoom(roomId, new Text("Main Hall"));
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        conference.ScheduleTalk(
-            talkId,
-            new Time(
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(9),
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(10)
-            )
-        );
+        conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
         conference.AssignTalkToRoom(talkId, room.Id);
 
@@ -369,13 +363,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        conference.ScheduleTalk(
-            talkId,
-            new Time(
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(9),
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(10)
-            )
-        );
+        conference.ScheduleTalk(talkId, NineToTen());
 
         // Act & Assert - Talk scheduled but no room assigned
         var exception = Assert.Throws<DomainException>(() =>
@@ -401,13 +389,7 @@ public class ConferenceTests
         conference.AddRoom(roomId, new Text("Main Hall"));
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        conference.ScheduleTalk(
-            talkId,
-            new Time(
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(9),
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(10)
-            )
-        );
+        conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
         conference.AssignTalkToRoom(talkId, room.Id);
         conference.ChangeStatus(ConferenceStatus.ProgramPublished);
@@ -763,7 +745,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        var slot = new Time(DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2));
+        var slot = NineToTen();
 
         // Act
         conference.ScheduleTalk(talkId, slot);
@@ -783,6 +765,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
+        conference.ScheduleTalk(talkId, NineToTen());
         var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Room A"));
         conference.AddRoom(room.Id, room.Name);
 
@@ -849,7 +832,7 @@ public class ConferenceTests
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
         conference.ClearUncommittedEvents();
-        var slot = new Time(DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2));
+        var slot = NineToTen();
 
         // Act
         conference.ScheduleTalk(talkId, slot);
@@ -871,6 +854,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
+        conference.ScheduleTalk(talkId, NineToTen());
         var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Room A"));
         conference.AddRoom(room.Id, room.Name);
         conference.ClearUncommittedEvents();
@@ -1090,13 +1074,7 @@ public class ConferenceTests
         conference.AddRoom(roomId, new Text("Main Hall"));
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        conference.ScheduleTalk(
-            talkId,
-            new Time(
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(9),
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(10)
-            )
-        );
+        conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
         conference.AssignTalkToRoom(talkId, room.Id);
 
@@ -1153,13 +1131,7 @@ public class ConferenceTests
         conference.AddRoom(roomId, new Text("Main Hall"));
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        conference.ScheduleTalk(
-            talkId,
-            new Time(
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(9),
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(10)
-            )
-        );
+        conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
         conference.AssignTalkToRoom(talkId, room.Id);
 
@@ -1235,13 +1207,7 @@ public class ConferenceTests
         conference.AddRoom(roomId, new Text("Main Hall"));
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        conference.ScheduleTalk(
-            talkId,
-            new Time(
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(9),
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(10)
-            )
-        );
+        conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
         conference.AssignTalkToRoom(talkId, room.Id);
 
@@ -1340,13 +1306,7 @@ public class ConferenceTests
         conference.AddRoom(roomId, new Text("Main Hall"));
         conference.SubmitTalk(talkId, talkTypeId);
         conference.AcceptTalk(talkId);
-        conference.ScheduleTalk(
-            talkId,
-            new Time(
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(9),
-                DateTimeOffset.UtcNow.AddDays(30).AddHours(10)
-            )
-        );
+        conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
         conference.AssignTalkToRoom(talkId, room.Id);
         conference.ChangeStatus(ConferenceStatus.ProgramPublished);
@@ -1706,7 +1666,7 @@ public class ConferenceTests
     {
         // Arrange
         var conference = CreateValidConference();
-        var start = DateTimeOffset.UtcNow.AddDays(30).AddHours(9);
+        var start = NineToTen().Start;
 
         // Act & Assert
         var exception = Assert.Throws<DomainException>(() =>
@@ -1871,6 +1831,551 @@ public class ConferenceTests
         Assert.Equal(kept, timeSlot.Period);
     }
 
+    // ── Planning rules: which talks may be scheduled where ──────────────────────────────────────
+
+    [Fact]
+    public void ScheduleTalk_SubmittedTalk_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1, accept: false);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[0], NineToTen())
+        );
+        Assert.Contains("Only accepted talks", exception.Message);
+        Assert.Contains("'Submitted'", exception.Message);
+        Assert.Null(conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_RejectedTalk_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+        conference.RejectTalk(talkIds[0]);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[0], NineToTen())
+        );
+        Assert.Contains("'Rejected'", exception.Message);
+    }
+
+    [Fact]
+    public void ScheduleTalk_UnknownTalk_ThrowsNotPartOfConferenceException()
+    {
+        // Arrange
+        var (conference, _, _) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        Assert.Throws<NotPartOfConferenceException>(() =>
+            conference.ScheduleTalk(new TalkId(GuidV7.NewGuid()), NineToTen())
+        );
+    }
+
+    [Fact]
+    public void ScheduleTalk_OnTheLastConferenceDay_Succeeds()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+        var slot = new Time(At(19, 9), At(19, 10));
+
+        // Act
+        conference.ScheduleTalk(talkIds[0], slot);
+
+        // Assert
+        Assert.Equal(slot, conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_TheDayBeforeTheConference_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[0], new Time(At(17, 9), At(17, 10)))
+        );
+        Assert.Contains("within the days of the conference", exception.Message);
+        Assert.Null(conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_TheDayAfterTheConference_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[0], new Time(At(20, 9), At(20, 10)))
+        );
+    }
+
+    [Fact]
+    public void ScheduleTalk_StartingBeforeTheConference_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[0], new Time(At(17, 23), At(18, 1)))
+        );
+    }
+
+    [Fact]
+    public void ScheduleTalk_EndingAfterTheConference_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[0], new Time(At(19, 23), At(20, 1)))
+        );
+    }
+
+    [Fact]
+    public void ScheduleTalk_ConferenceDaysAreUtcDays_NotTheDaysOfTheGivenOffset()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+        var twoHoursBehind = TimeSpan.FromHours(-2);
+        // 17 May 23:00 – 18 May 00:00 at UTC-2, i.e. 18 May 01:00 – 02:00 UTC.
+        var slot = new Time(
+            new DateTimeOffset(2027, 5, 17, 23, 0, 0, twoHoursBehind),
+            new DateTimeOffset(2027, 5, 18, 0, 0, 0, twoHoursBehind)
+        );
+
+        // Act
+        conference.ScheduleTalk(talkIds[0], slot);
+
+        // Assert
+        Assert.Equal(slot, conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_ShorterThanTheTalkType_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1, talkTypeMinutes: 45);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[0], new Time(At(18, 9), At(18, 9, 30)))
+        );
+        Assert.Contains("30 minutes long", exception.Message);
+        Assert.Contains("'Talk'", exception.Message);
+        Assert.Contains("45 minutes", exception.Message);
+        Assert.Null(conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_ExactlyAsLongAsTheTalkType_Succeeds()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1, talkTypeMinutes: 45);
+        var slot = new Time(At(18, 9), At(18, 9, 45));
+
+        // Act
+        conference.ScheduleTalk(talkIds[0], slot);
+
+        // Assert
+        Assert.Equal(slot, conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_LongerThanTheTalkType_Succeeds()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1, talkTypeMinutes: 45);
+        var slot = new Time(At(18, 9), At(18, 11));
+
+        // Act
+        conference.ScheduleTalk(talkIds[0], slot);
+
+        // Assert
+        Assert.Equal(slot, conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_WithRoom_SchedulesAndAssignsInOneStep()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+
+        // Assert
+        var talk = Assert.Single(conference.Talks);
+        Assert.Equal(NineToTen(), talk.Slot);
+        Assert.Equal(roomIds[0], talk.Room!.Id);
+        var events = conference.GetUncommittedEvents();
+        Assert.Collection(
+            events,
+            e => Assert.IsType<TalkScheduledEvent>(e),
+            e => Assert.IsType<TalkAssignedToRoomEvent>(e)
+        );
+    }
+
+    [Fact]
+    public void ScheduleTalk_WithoutRoom_KeepsTheRoomTheTalkHas()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ClearUncommittedEvents();
+        var later = new Time(At(18, 11), At(18, 12));
+
+        // Act
+        conference.ScheduleTalk(talkIds[0], later);
+
+        // Assert
+        var talk = Assert.Single(conference.Talks);
+        Assert.Equal(later, talk.Slot);
+        Assert.Equal(roomIds[0], talk.Room!.Id);
+        Assert.IsType<TalkScheduledEvent>(Assert.Single(conference.GetUncommittedEvents()));
+    }
+
+    [Fact]
+    public void ScheduleTalk_WithUnknownRoom_ThrowsNotPartOfConferenceException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        Assert.Throws<NotPartOfConferenceException>(() =>
+            conference.ScheduleTalk(talkIds[0], NineToTen(), new RoomId(GuidV7.NewGuid()))
+        );
+        Assert.Null(conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_InARoomThatIsTakenAtThatTime_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ClearUncommittedEvents();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[1], NineToTen(), roomIds[0])
+        );
+        Assert.Contains("'Room 1'", exception.Message);
+        Assert.Contains("already taken", exception.Message);
+        Assert.Null(conference.Talks[1].Slot);
+        Assert.Null(conference.Talks[1].Room);
+        Assert.Empty(conference.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void ScheduleTalk_InARoomThatIsPartlyTaken_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2, talkTypeMinutes: 30);
+        conference.ScheduleTalk(talkIds[0], new Time(At(18, 9), At(18, 10)), roomIds[0]);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[1], new Time(At(18, 9, 30), At(18, 10, 30)), roomIds[0])
+        );
+        Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[1], new Time(At(18, 8, 30), At(18, 9, 30)), roomIds[0])
+        );
+    }
+
+    [Fact]
+    public void ScheduleTalk_InARoomRightAfterAnotherTalk_Succeeds()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        var after = new Time(At(18, 10), At(18, 11));
+        var before = new Time(At(18, 8), At(18, 9));
+
+        // Act
+        conference.ScheduleTalk(talkIds[1], after, roomIds[0]);
+        conference.ScheduleTalk(talkIds[1], before, roomIds[0]);
+
+        // Assert
+        Assert.Equal(before, conference.Talks[1].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_AtTheSameTimeInAnotherRoom_Succeeds()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+
+        // Act
+        conference.ScheduleTalk(talkIds[1], NineToTen(), roomIds[1]);
+
+        // Assert
+        Assert.Equal(roomIds[1], conference.Talks[1].Room!.Id);
+    }
+
+    [Fact]
+    public void ScheduleTalk_TheSameTalkAgainInItsOwnRoom_IsNotBlockedByItself()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        var overlapping = new Time(At(18, 9, 30), At(18, 10, 30));
+
+        // Act
+        conference.ScheduleTalk(talkIds[0], overlapping);
+
+        // Assert
+        Assert.Equal(overlapping, conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_WithoutRoomIntoASlotTheTalksRoomIsTakenAt_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        var second = new Time(At(18, 10), At(18, 11));
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ScheduleTalk(talkIds[1], second, roomIds[0]);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => conference.ScheduleTalk(talkIds[1], NineToTen()));
+        Assert.Equal(second, conference.Talks[1].Slot);
+    }
+
+    [Fact]
+    public void ScheduleTalk_MovingToTheSlotAndRoomAnotherTalkLeaves_ChecksTheFinalPosition()
+    {
+        // Arrange - the second talk sits in room 1 at 10:00; the first moves to 10:00 in room 2.
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        var second = new Time(At(18, 10), At(18, 11));
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ScheduleTalk(talkIds[1], second, roomIds[0]);
+
+        // Act
+        conference.ScheduleTalk(talkIds[0], second, roomIds[1]);
+
+        // Assert
+        Assert.Equal(second, conference.Talks[0].Slot);
+        Assert.Equal(roomIds[1], conference.Talks[0].Room!.Id);
+    }
+
+    [Fact]
+    public void ScheduleTalk_InARoomOnlyARejectedTalkHolds_Succeeds()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.RejectTalk(talkIds[0]);
+
+        // Act
+        conference.ScheduleTalk(talkIds[1], NineToTen(), roomIds[0]);
+
+        // Assert
+        Assert.Equal(roomIds[0], conference.Talks[1].Room!.Id);
+    }
+
+    [Fact]
+    public void ScheduleTalk_InARoomWhoseOtherTalkHasNoSlot_Succeeds()
+    {
+        // Arrange - history that predates the rule: a room was assigned before a slot existed.
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        var restored = ConferenceAggregate.LoadFromHistory(
+            conference
+                .GetUncommittedEvents()
+                .Append(
+                    new TalkAssignedToRoomEvent(
+                        conference.Id.Value,
+                        DateTimeOffset.UtcNow,
+                        talkIds[0].Value,
+                        roomIds[0].Value,
+                        "Room 1"
+                    )
+                )
+        );
+
+        // Act
+        restored.ScheduleTalk(talkIds[1], NineToTen(), roomIds[0]);
+
+        // Assert
+        Assert.Equal(roomIds[0], restored.Talks[1].Room!.Id);
+    }
+
+    [Fact]
+    public void AssignTalkToRoom_TalkWithoutSlot_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.AssignTalkToRoom(talkIds[0], roomIds[0])
+        );
+        Assert.Contains("no time slot yet", exception.Message);
+        Assert.Null(conference.Talks[0].Room);
+    }
+
+    [Fact]
+    public void AssignTalkToRoom_SubmittedTalk_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1, accept: false);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.AssignTalkToRoom(talkIds[0], roomIds[0])
+        );
+        Assert.Contains("Only accepted talks", exception.Message);
+    }
+
+    [Fact]
+    public void AssignTalkToRoom_TalkRejectedAfterScheduling_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen());
+        conference.RejectTalk(talkIds[0]);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => conference.AssignTalkToRoom(talkIds[0], roomIds[0]));
+    }
+
+    [Fact]
+    public void AssignTalkToRoom_UnknownTalk_ThrowsNotPartOfConferenceException()
+    {
+        // Arrange
+        var (conference, _, roomIds) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        Assert.Throws<NotPartOfConferenceException>(() =>
+            conference.AssignTalkToRoom(new TalkId(GuidV7.NewGuid()), roomIds[0])
+        );
+    }
+
+    [Fact]
+    public void AssignTalkToRoom_RoomTakenByAnotherTalkAtThatTime_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ScheduleTalk(talkIds[1], NineToTen(), roomIds[1]);
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.AssignTalkToRoom(talkIds[1], roomIds[0])
+        );
+        Assert.Contains("already taken", exception.Message);
+        Assert.Equal(roomIds[1], conference.Talks[1].Room!.Id);
+    }
+
+    [Fact]
+    public void AssignTalkToRoom_FreeRoomAtThatTime_MovesTheTalk()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ScheduleTalk(talkIds[1], new Time(At(18, 10), At(18, 11)), roomIds[1]);
+
+        // Act
+        conference.AssignTalkToRoom(talkIds[1], roomIds[0]);
+
+        // Assert
+        Assert.Equal(roomIds[0], conference.Talks[1].Room!.Id);
+    }
+
+    [Fact]
+    public void AddTimeSlot_OutsideTheConferenceDays_ThrowsDomainException()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.AddTimeSlot(
+                new TimeSlotId(GuidV7.NewGuid()),
+                new Time(At(20, 9), At(20, 10))
+            )
+        );
+        Assert.Contains("within the days of the conference", exception.Message);
+        Assert.Empty(conference.TimeSlots);
+    }
+
+    [Fact]
+    public void AddTimeSlot_OnTheLastConferenceDay_AddsTimeSlot()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+
+        // Act
+        conference.AddTimeSlot(new TimeSlotId(GuidV7.NewGuid()), new Time(At(19, 9), At(19, 10)));
+
+        // Assert
+        Assert.Single(conference.TimeSlots);
+    }
+
+    [Fact]
+    public void AddTimeSlot_ConferenceWithoutDates_ThrowsDomainException()
+    {
+        // Arrange
+        var conference = ConferenceAggregate.Create(
+            new ConferenceId(GuidV7.NewGuid()),
+            new Text("Undated Conference"),
+            null,
+            new Location(null, new Address(null, null, null, null, null)),
+            new OrganizerId(GuidV7.NewGuid())
+        );
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.AddTimeSlot(new TimeSlotId(GuidV7.NewGuid()), NineToTen())
+        );
+        Assert.Contains("no dates yet", exception.Message);
+    }
+
+    /// <summary>
+    /// A conference on 18 and 19 May 2027 in call-for-speakers status, with the given number of
+    /// submitted (and by default accepted) talks of one talk type, and two rooms.
+    /// </summary>
+    private static (
+        ConferenceAggregate Conference,
+        TalkId[] TalkIds,
+        RoomId[] RoomIds
+    ) CreateConferenceWithTalks(int talks, bool accept = true, int talkTypeMinutes = 45)
+    {
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), talkTypeMinutes);
+        var roomIds = new[] { new RoomId(GuidV7.NewGuid()), new RoomId(GuidV7.NewGuid()) };
+        conference.AddRoom(roomIds[0], new Text("Room 1"));
+        conference.AddRoom(roomIds[1], new Text("Room 2"));
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+
+        var talkIds = Enumerable
+            .Range(0, talks)
+            .Select(_ => new TalkId(GuidV7.NewGuid()))
+            .ToArray();
+        foreach (var talkId in talkIds)
+        {
+            conference.SubmitTalk(talkId, talkTypeId);
+            if (accept)
+            {
+                conference.AcceptTalk(talkId);
+            }
+        }
+
+        return (conference, talkIds, roomIds);
+    }
+
+    private static DateTimeOffset At(int dayOfMay, int hour, int minute = 0) =>
+        new(2027, 5, dayOfMay, hour, minute, 0, TimeSpan.Zero);
+
     private static Time NineToTen() =>
         new(
             new DateTimeOffset(2027, 5, 18, 9, 0, 0, TimeSpan.Zero),
@@ -1881,7 +2386,10 @@ public class ConferenceTests
     {
         var id = new ConferenceId(GuidV7.NewGuid());
         var name = new Text("Test Conference");
-        var time = new Time(DateTimeOffset.UtcNow.AddDays(30), DateTimeOffset.UtcNow.AddDays(32));
+        var time = new Time(
+            new DateTimeOffset(2027, 5, 18, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2027, 5, 19, 0, 0, 0, TimeSpan.Zero)
+        );
         var location = new Location(
             new Text("Test Venue"),
             new Address("123 Main St", "Springfield", "IL", "62701", "US")

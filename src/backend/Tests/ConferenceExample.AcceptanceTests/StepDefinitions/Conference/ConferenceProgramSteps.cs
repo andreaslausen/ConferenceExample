@@ -41,7 +41,8 @@ public class ConferenceProgramSteps(HttpClient httpClient, ScenarioState state)
         var accepted = await httpClient.PutAsync($"{conference}/talks/{state.TalkId}/accept", null);
         Assert.Equal(HttpStatusCode.NoContent, accepted.StatusCode);
 
-        var start = DateTimeOffset.UtcNow.AddMonths(1).AddHours(1);
+        // The first of the two days the test conference takes place on.
+        var start = new DateTimeOffset(2027, 5, 18, 9, 0, 0, TimeSpan.Zero);
         var scheduled = await httpClient.PutAsJsonAsync(
             $"{conference}/talks/{state.TalkId}/schedule",
             new ScheduleTalkDto { Start = start, End = start.AddMinutes(30) }

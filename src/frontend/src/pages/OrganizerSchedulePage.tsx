@@ -143,18 +143,22 @@ function TalkCard({ talk, isDragging = false }: { talk: ScheduledTalk; isDraggin
 
 /* ── Draggable sidebar item ──────────────────────────────────── */
 function DraggableTalk({ talk }: { talk: ScheduledTalk }) {
+  // Only accepted talks can be planned; a talk rejected after it was scheduled stays where it is.
+  const movable = talk.status === "Accepted";
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: talk.id,
     data: { talk },
+    disabled: !movable,
   });
   return (
     <div
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={`cursor-grab active:cursor-grabbing ${isDragging ? "opacity-40" : ""}`}
+      className={`${movable ? "cursor-grab active:cursor-grabbing" : ""} ${isDragging ? "opacity-40" : ""}`}
       role="button"
       aria-label={`Talk ${talk.title} verschieben`}
+      aria-disabled={!movable}
     >
       <TalkCard talk={talk} />
     </div>
@@ -266,6 +270,7 @@ export default function OrganizerSchedulePage() {
     const prevSlotStart = talk.slotStart;
     const prevSlotEnd = talk.slotEnd;
     const prevRoomId = talk.roomId;
+    const prevRoomName = talk.roomName;
 
     const slotChanged =
       !talk.slotStart ||
@@ -284,39 +289,45 @@ export default function OrganizerSchedulePage() {
       ),
     );
 
-    try {
-      if (slotChanged) {
-        const { error } = await apiClient.PUT(
-          "/api/Conferences/{conferenceId}/talks/{talkId}/schedule",
-          {
-            params: { path: { conferenceId: id, talkId: talk.id } },
-            body: { start: slot.start, end: slot.end },
+    // A new time and a new room are sent together, so the backend checks the final position
+    // and not a half-moved talk.
+    const { error } = slotChanged
+      ? await apiClient.PUT("/api/Conferences/{conferenceId}/talks/{talkId}/schedule", {
+          params: { path: { conferenceId: id, talkId: talk.id } },
+          body: {
+            start: slot.start,
+            end: slot.end,
+            roomId: roomChanged ? room.id : undefined,
           },
-        );
-        if (error) throw new Error("schedule");
-      }
-      if (roomChanged) {
-        const { error } = await apiClient.PUT(
-          "/api/Conferences/{conferenceId}/talks/{talkId}/room",
-          {
-            params: { path: { conferenceId: id, talkId: talk.id } },
-            body: { roomId: room.id },
-          },
-        );
-        if (error) throw new Error("room");
-      }
-      toast({ title: "Talk eingeplant." });
-    } catch {
+        })
+      : await apiClient.PUT("/api/Conferences/{conferenceId}/talks/{talkId}/room", {
+          params: { path: { conferenceId: id, talkId: talk.id } },
+          body: { roomId: room.id },
+        });
+
+    if (error) {
       // Roll back
       setTalks((prev) =>
         prev.map((t) =>
           t.id === talk.id
-            ? { ...t, slotStart: prevSlotStart, slotEnd: prevSlotEnd, roomId: prevRoomId }
+            ? {
+                ...t,
+                slotStart: prevSlotStart,
+                slotEnd: prevSlotEnd,
+                roomId: prevRoomId,
+                roomName: prevRoomName,
+              }
             : t,
         ),
       );
-      toast({ title: "Einplanen fehlgeschlagen.", variant: "destructive" });
+      toast({
+        title: "Einplanen fehlgeschlagen.",
+        description: (error as { detail?: string | null }).detail ?? undefined,
+        variant: "destructive",
+      });
+      return;
     }
+    toast({ title: "Talk eingeplant." });
   }
 
   async function handleAddSlot(e: FormEvent) {
@@ -331,7 +342,11 @@ export default function OrganizerSchedulePage() {
     });
     setAddingSlot(false);
     if (error || !data) {
-      toast({ title: "Zeitslot konnte nicht angelegt werden.", variant: "destructive" });
+      toast({
+        title: "Zeitslot konnte nicht angelegt werden.",
+        description: (error as { detail?: string | null } | undefined)?.detail ?? undefined,
+        variant: "destructive",
+      });
       return;
     }
     setTimeSlots((prev) => [

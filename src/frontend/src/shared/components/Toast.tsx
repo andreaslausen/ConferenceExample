@@ -58,7 +58,11 @@ function ToastViewport({
           <div className="flex-1">
             <p className="text-sm font-medium">{t.title}</p>
             {t.description && (
-              <p className="text-muted-foreground mt-1 text-xs">
+              <p
+                className={`mt-1 text-xs ${
+                  t.variant === "destructive" ? "opacity-90" : "text-muted-foreground"
+                }`}
+              >
                 {t.description}
               </p>
             )}

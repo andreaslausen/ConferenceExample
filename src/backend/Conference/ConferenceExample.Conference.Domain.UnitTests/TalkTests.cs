@@ -69,9 +69,10 @@ public class TalkTests
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
         conference.SubmitTalk(talkId, talkTypeId);
+        conference.AcceptTalk(talkId);
         var slot = new Time(
-            DateTimeOffset.UtcNow.AddDays(30).AddHours(9),
-            DateTimeOffset.UtcNow.AddDays(30).AddHours(10)
+            new DateTimeOffset(2027, 5, 18, 9, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2027, 5, 18, 10, 0, 0, TimeSpan.Zero)
         );
 
         // Act
@@ -88,6 +89,14 @@ public class TalkTests
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
         conference.SubmitTalk(talkId, talkTypeId);
+        conference.AcceptTalk(talkId);
+        conference.ScheduleTalk(
+            talkId,
+            new Time(
+                new DateTimeOffset(2027, 5, 18, 9, 0, 0, TimeSpan.Zero),
+                new DateTimeOffset(2027, 5, 18, 10, 0, 0, TimeSpan.Zero)
+            )
+        );
         var roomId = new RoomId(GuidV7.NewGuid());
         conference.AddRoom(roomId, new Text("Main Hall"));
 
@@ -109,7 +118,10 @@ public class TalkTests
         var conference = ConferenceAggregate.Create(
             new ConferenceId(GuidV7.NewGuid()),
             new Text("Test Conference"),
-            new Time(DateTimeOffset.UtcNow.AddDays(30), DateTimeOffset.UtcNow.AddDays(32)),
+            new Time(
+                new DateTimeOffset(2027, 5, 18, 0, 0, 0, TimeSpan.Zero),
+                new DateTimeOffset(2027, 5, 19, 0, 0, 0, TimeSpan.Zero)
+            ),
             new Location(
                 new Text("Test Venue"),
                 new Address("Main Street 1", "Berlin", "Berlin", "10115", "Germany")

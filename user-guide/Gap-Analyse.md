@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand) **und G-04** (Programm erst nach der Veröffentlichung öffentlich); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich) **und G-05** (Validierung der Planung); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -17,8 +17,8 @@ Damit ist der Ablauf von der Konferenzanlage bis zum veröffentlichten Programm 
 Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht komplett neu durchgespielt; geprüft wurden Anlegen,
 Entfernen, Neuladen und Drag & Drop im Editor.
 
-Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf verhindern oder gefährden, vor allem fehlende
-Planungs-Validierung (G-05) und ein Programm, das sich nach der Veröffentlichung inkonsistent verhält (G-08).
+Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden, vor allem ein Programm, das sich nach der
+Veröffentlichung inkonsistent verhält (G-08). Die Planung wird seit G-05 validiert.
 
 ## Status je Prozessschritt
 
@@ -35,7 +35,7 @@ Planungs-Validierung (G-05) und ein Programm, das sich nach der Veröffentlichun
 | 9 | Organizer: Einreichungen prüfen | ✅ | Inhalte im Detail-Sheet sichtbar (G-02 behoben), Review-Prozess bleibt minimal (G-16) |
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
 | 11 | Speaker sieht Entscheidung | ✅ mit Einschränkung | Status in „Meine Talks“, Zeit und Raum auf der Detailseite (G-03 teilweise behoben); keine Mail, Co-Speaker sehen nichts |
-| 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), aber keine Validierung (G-05), Tag nur im Editor sichtbar (G-06) |
+| 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Tag nur im Editor sichtbar (G-06) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
 | 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
 | 15 | Änderungen nach Veröffentlichung | ❌ | Programm wird inkonsistent (G-08) |
@@ -65,8 +65,7 @@ bleiben sichtbar). Regeln im Backend: Ende nach Beginn (sonst `409`), derselbe Z
 Talk nicht entfernbar (`409`), fremde Konferenzen `404`. Tests: Domain-Unit-Tests (Mutation-Score 100 %), 7 Gherkin-Szenarien
 (`ConferenceTimeSlots.feature`).
 
-**Bewusst nicht Teil von G-01** (bleibt bei den jeweiligen Findings): Prüfung gegen Konferenztage und Talk-Typ-Dauer (G-05, das Formular
-begrenzt den Tag nur im UI), Tag im öffentlichen Programm (G-06), Sperre nach Veröffentlichung (G-08), Pausen und Rahmenprogramm,
+**Bewusst nicht Teil von G-01** (bleibt bei den jeweiligen Findings): Prüfung gegen Konferenztage und Talk-Typ-Dauer (seit G-05 behoben), Tag im öffentlichen Programm (G-06), Sperre nach Veröffentlichung (G-08), Pausen und Rahmenprogramm,
 Raster aus Talk-Typ-Dauer erzeugen, Umbenennen/Verschieben bestehender Slots.
 
 ### Hoch
@@ -127,7 +126,7 @@ Programm bereits „Für diese Konferenz ist noch kein Programm veröffentlicht.
 **Bewusst nicht Teil von G-04:** Vorschau des Programms für den Organizer vor der Veröffentlichung (er plant im Zeitplan-Editor),
 Talks ohne Raum in einem bereits veröffentlichten Programm (G-08).
 
-**G-05 · Keine Validierung bei der Planung (Backend)**
+**G-05 · Keine Validierung bei der Planung (Backend) — ✅ behoben (16.12.2026)**
 Alle Fälle wurden per API geprüft und mit `204 No Content` akzeptiert:
 - Raum doppelt belegt (zwei Talks, Saal Elbe, 09:00)
 - Slot außerhalb der Konferenztage (1. Juni bei einer Konferenz am 18./19. Mai)
@@ -138,6 +137,28 @@ Alle Fälle wurden per API geprüft und mit `204 No Content` akzeptiert:
 Nur „Ende vor Beginn“ liefert `400`. (Seit G-01 gilt das auch für Zeitslots; dort ist zusätzlich `Ende = Beginn` und ein doppelter Zeitraum abgelehnt.) Das UI zeigt bei einer Doppelbelegung nur einen der beiden Talks, der andere
 verschwindet aus der Ansicht (Screenshot `26-zeitplan-doppelbuchung.png`). Nicht geprüft: derselbe Speaker in zwei Räumen
 zur selben Zeit.
+
+**Umsetzung:** Die Regeln liegen im Conference-Aggregat (`Conference.ScheduleTalk`, `AssignTalkToRoom`, `AddTimeSlot`) und liefern
+bei einem Verstoß `409` mit einer (englischen) Begründung:
+- Nur angenommene Talks lassen sich einplanen oder einem Raum zuweisen (ein Talk, der nach dem Einplanen abgelehnt wurde, ebenfalls nicht mehr).
+- Ein Raum nimmt zu einer Zeit nur einen Talk auf. Überschneidungen zählen als belegt, aneinandergrenzende Zeiten nicht. Nur angenommene
+  Talks belegen einen Raum; ein abgelehnter Talk mit altem Slot blockiert ihn nicht.
+- Ein Raum lässt sich erst zuweisen, wenn der Talk eine Zeit hat.
+- Die Zeit (auch die eines neuen Zeitslots) muss auf den Konferenztagen liegen. Verglichen werden UTC-Kalendertage, so wie die Konferenzdaten
+  gespeichert sind; ohne Konferenzdaten sind weder Slots noch Einplanung möglich.
+- Der Slot darf nicht kürzer als die Dauer des Talk-Typs sein (länger ist erlaubt).
+
+`PUT .../talks/{talkId}/schedule` nimmt zusätzlich ein optionales `roomId` an. Der Zeitplan-Editor sendet beim Verschieben auf eine
+andere Zeit Zeit und Raum damit in einem Schritt, sonst würde ein Zug in einen Slot, den ein anderer Talk gerade verlässt, an dem
+Zwischenzustand scheitern (neue Zeit, alter Raum). Der Editor zeigt die Begründung des Servers in der Fehlermeldung, der Talk springt
+an seine alte Stelle zurück, und abgelehnte Talks sind nicht mehr ziehbar. Tests: Domain-Unit-Tests (Mutation-Score 100 %) und die
+Gherkin-Szenarien in `ConferenceScheduling.feature` sowie ein Szenario in `ConferenceTimeSlots.feature`; die Testkonferenz liegt dafür
+jetzt fest am 18./19.05.2027 statt relativ zum heutigen Datum.
+
+**Bewusst nicht Teil von G-05:** Derselbe Speaker in zwei Räumen zur selben Zeit (der Speaker eines Talks steht nur im Read Model der
+Einreichung, nicht im Conference-Aggregat), die Bindung der Einplanung an definierte Zeitslots (ein Talk kann weiterhin in einen
+beliebigen Zeitraum auf den Konferenztagen gelegt werden), Zeitzonen der Konferenz (ein Slot am späten Abend kann in anderen Zeitzonen
+als UTC auf einem anderen Kalendertag liegen), Sperre nach der Veröffentlichung (G-08), englische Fehlertexte (G-18).
 
 **G-06 · Kein Tageskonzept bei mehrtägigen Konferenzen** (teilweise behoben)
 Seit G-01 zeigt die Zeitspalte im Editor den Wochentag mit Datum, und neue Slots werden pro Tag angelegt. Das öffentliche Programm

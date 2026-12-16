@@ -52,6 +52,15 @@ those subscriptions.
 **Deleting a talk** removes it from the speaker's list only; conferences keep the submissions
 they already registered.
 
+### Planning rules
+
+The Conference aggregate guards the schedule (`ScheduleTalk`, `AssignTalkToRoom`, `AddTimeSlot`;
+violations are `DomainException`s → 409): only accepted talks are planned, a room hosts one accepted
+talk at a time (overlapping periods collide, touching ones don't), a room needs a time first, times
+and time slots must lie on the conference days (compared as UTC calendar days), and a slot must not
+be shorter than its talk type. `ScheduleTalk` takes an optional room so a move to another time *and*
+room is validated as one final position; don't replace that with two separate calls in clients.
+
 ### Co-speakers
 
 The owner (and only the owner) manages a talk's co-speakers via `Talk.AddCoSpeaker` /

@@ -289,8 +289,33 @@ public class Conference : AggregateRoot
         RaiseEvent(new TalkRejectedEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
     }
 
-    public void ScheduleTalk(TalkId talkId, Time slot)
+    /// <summary>
+    /// Places an accepted talk in a time slot, optionally in a room as well. The slot must lie on
+    /// the conference days, must not be shorter than the talk's talk type, and the room (the given
+    /// one, else the one the talk already has) must be free at that time. Room and slot are
+    /// validated together, so moving a talk to another slot and room in one go never collides with
+    /// the position it is leaving.
+    /// </summary>
+    public void ScheduleTalk(TalkId talkId, Time slot, RoomId? roomId = null)
     {
+        var talk = FindTalk(talkId.Value);
+        EnsureTalkCanBePlanned(talk);
+        EnsureWithinConferenceDays(slot);
+
+        var talkType = FindTalkType(talk.TalkTypeId.Value);
+        if (slot.Duration < TimeSpan.FromMinutes(talkType.DurationInMinutes))
+        {
+            throw new DomainException(
+                $"The slot is {slot.Duration.TotalMinutes:0} minutes long, but the talk type '{talkType.Name.Value}' needs {talkType.DurationInMinutes} minutes."
+            );
+        }
+
+        var room = roomId is null ? talk.Room : FindRoom(roomId);
+        if (room is not null)
+        {
+            EnsureRoomIsFree(talk, room, slot);
+        }
+
         RaiseEvent(
             new TalkScheduledEvent(
                 Id.Value,
@@ -300,15 +325,36 @@ public class Conference : AggregateRoot
                 slot.End
             )
         );
+
+        if (roomId is not null)
+        {
+            RaiseTalkAssignedToRoom(talkId, room!);
+        }
     }
 
+    /// <summary>
+    /// Puts a scheduled talk into a room. The talk needs its time slot first, because a room is
+    /// only free or taken for a given period.
+    /// </summary>
     public void AssignTalkToRoom(TalkId talkId, RoomId roomId)
     {
-        var room = _rooms.FirstOrDefault(r => r.Id == roomId)
-            ?? throw new NotPartOfConferenceException(
-                $"Room with id '{roomId.Value}' does not exist for this conference."
-            );
+        var room = FindRoom(roomId);
+        var talk = FindTalk(talkId.Value);
+        EnsureTalkCanBePlanned(talk);
 
+        if (talk.Slot is not { } slot)
+        {
+            throw new DomainException(
+                "The talk has no time slot yet. Schedule the talk before assigning it to a room."
+            );
+        }
+
+        EnsureRoomIsFree(talk, room, slot);
+
+        RaiseTalkAssignedToRoom(talkId, room);
+    }
+
+    private void RaiseTalkAssignedToRoom(TalkId talkId, Room room) =>
         RaiseEvent(
             new TalkAssignedToRoomEvent(
                 Id.Value,
@@ -318,6 +364,68 @@ public class Conference : AggregateRoot
                 room.Name.Value
             )
         );
+
+    private Room FindRoom(RoomId roomId) =>
+        _rooms.FirstOrDefault(r => r.Id == roomId)
+        ?? throw new NotPartOfConferenceException(
+            $"Room with id '{roomId.Value}' does not exist for this conference."
+        );
+
+    private static void EnsureTalkCanBePlanned(Talk talk)
+    {
+        if (talk.Status != TalkStatus.Accepted)
+        {
+            throw new DomainException(
+                $"Only accepted talks can be scheduled. The talk's status is '{talk.Status}'."
+            );
+        }
+    }
+
+    /// <summary>
+    /// A room hosts one talk at a time. Only accepted talks occupy a room: a talk that was
+    /// rejected after it had been scheduled does not block it.
+    /// </summary>
+    private void EnsureRoomIsFree(Talk talk, Room room, Time slot)
+    {
+        var isOccupied = _talks.Any(other =>
+            other.Id != talk.Id
+            && other.Status == TalkStatus.Accepted
+            && other.Room?.Id == room.Id
+            && other.Slot is { } otherSlot
+            && otherSlot.Overlaps(slot)
+        );
+
+        if (isOccupied)
+        {
+            throw new DomainException(
+                $"The room '{room.Name.Value}' is already taken by another talk at this time."
+            );
+        }
+    }
+
+    /// <summary>
+    /// A period belongs to the conference when it starts and ends on the conference's days. Days
+    /// are compared as UTC calendar days, the way the conference dates are stored.
+    /// </summary>
+    private void EnsureWithinConferenceDays(Time period)
+    {
+        if (ConferenceTime is not { } days)
+        {
+            throw new DomainException(
+                "The conference has no dates yet. Set the conference dates first."
+            );
+        }
+
+        if (DayOf(period.Start) < DayOf(days.Start) || DayOf(period.End) > DayOf(days.End))
+        {
+            throw new DomainException("The time must lie within the days of the conference.");
+        }
+    }
+
+    private static DateTimeOffset DayOf(DateTimeOffset moment)
+    {
+        var utc = moment.ToUniversalTime();
+        return utc - utc.TimeOfDay;
     }
 
     public void AddRoom(RoomId roomId, Text name)
@@ -350,6 +458,8 @@ public class Conference : AggregateRoot
         {
             throw new DomainException("A time slot must end after it starts.");
         }
+
+        EnsureWithinConferenceDays(period);
 
         if (_timeSlots.Any(s => s.Period == period))
         {

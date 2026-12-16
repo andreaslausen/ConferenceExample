@@ -55,3 +55,10 @@ Feature: Conference Time Slots
     When the other organizer tries to add the time slot from "2027-05-18T09:00:00Z" to "2027-05-18T10:00:00Z" to the conference
     Then the conference request fails with status 404
     And the conference has no time slots
+
+  Scenario: A time slot must lie on the days of the conference
+    Given an organizer is registered
+    And a conference exists
+    When the organizer adds the time slot from "2027-06-01T09:00:00Z" to "2027-06-01T10:00:00Z" to the conference
+    Then the conference request fails with status 409
+    And the conference has no time slots

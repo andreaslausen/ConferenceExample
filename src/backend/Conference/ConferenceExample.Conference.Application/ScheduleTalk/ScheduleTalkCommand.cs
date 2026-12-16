@@ -4,5 +4,6 @@ public record ScheduleTalkCommand(
     Guid ConferenceId,
     Guid TalkId,
     DateTimeOffset Start,
-    DateTimeOffset End
+    DateTimeOffset End,
+    Guid? RoomId = null
 );

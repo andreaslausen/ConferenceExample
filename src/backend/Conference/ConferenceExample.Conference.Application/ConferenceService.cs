@@ -160,7 +160,7 @@ public class ConferenceService(
 
     public async Task<Result> ScheduleTalk(Guid conferenceId, Guid talkId, ScheduleTalkDto dto)
     {
-        var command = new ScheduleTalkCommand(conferenceId, talkId, dto.Start, dto.End);
+        var command = new ScheduleTalkCommand(conferenceId, talkId, dto.Start, dto.End, dto.RoomId);
         return await scheduleTalkCommandHandler.Handle(command);
     }
 
