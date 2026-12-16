@@ -4,5 +4,5 @@ public interface IConferenceDocumentRepository
 {
     Task Save(ConferenceDocument document);
     Task UpdateName(Guid conferenceId, string name, long version);
-    Task MarkProgramPublished(Guid conferenceId, long version);
+    Task UpdateStatus(Guid conferenceId, string status, bool programPublished, long version);
 }

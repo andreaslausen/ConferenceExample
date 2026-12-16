@@ -7,16 +7,18 @@ namespace ConferenceExample.Talk.Application.SubmitTalkToConference;
 
 public class SubmitTalkToConferenceCommandHandler(
     ITalkRepository talkRepository,
-    ICurrentSpeakerProvider currentSpeakerProvider
+    ICurrentSpeakerProvider currentSpeakerProvider,
+    ISubmissionWindowReplica submissionWindow
 ) : ISubmitTalkToConferenceCommandHandler
 {
     public async Task<Result> Handle(SubmitTalkToConferenceCommand command)
     {
         // Whether the conference exists, is accepting submissions, and knows the requested talk
-        // type are all the conference's own concerns — the Talk BC keeps no copy of that state to
-        // check synchronously. Conference decides asynchronously once this talk's
+        // type are the conference's own concerns. It decides asynchronously once this talk's
         // TalkSubmittedToConferenceEvent reaches it, and reports back with either
-        // TalkSubmissionRegisteredEvent or TalkSubmissionRejectedEvent.
+        // TalkSubmissionRegisteredEvent or TalkSubmissionRejectedEvent. The one thing the Talk BC
+        // can tell right away is that a conference is known to be past its call for speakers; that
+        // is refused here so the speaker hears it from the request instead of from a late status.
         var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
         if (talkResult.IsFailure)
         {
@@ -39,10 +41,16 @@ public class SubmitTalkToConferenceCommandHandler(
             return ownershipError;
         }
 
-        talk.SubmitToConference(
-            new ConferenceId(new GuidV7(command.ConferenceId)),
-            new TalkTypeId(new GuidV7(command.TalkTypeId))
-        );
+        var conferenceId = new ConferenceId(new GuidV7(command.ConferenceId));
+
+        if (await submissionWindow.IsClosedForSubmissions(conferenceId))
+        {
+            return Error.Conflict(
+                $"Conference {command.ConferenceId} is no longer accepting talk submissions."
+            );
+        }
+
+        talk.SubmitToConference(conferenceId, new TalkTypeId(new GuidV7(command.TalkTypeId)));
 
         await talkRepository.Save(talk);
 

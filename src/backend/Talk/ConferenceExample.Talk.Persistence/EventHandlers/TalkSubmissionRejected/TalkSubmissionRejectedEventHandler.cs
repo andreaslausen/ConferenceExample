@@ -19,8 +19,13 @@ public class TalkSubmissionRejectedEventHandler(TalkSubmissionStatusUpdater stat
         if (payload is null)
             return;
 
-        await statusUpdater.Apply(storedEvent, SubmissionStatus.Failed, payload.Reason);
+        await statusUpdater.Apply(
+            storedEvent,
+            SubmissionStatus.Failed,
+            payload.Reason,
+            payload.ReasonCode
+        );
     }
 
-    private record Payload(Guid TalkId, string Reason);
+    private record Payload(Guid TalkId, string Reason, string? ReasonCode);
 }

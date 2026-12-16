@@ -20,6 +20,7 @@ using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -33,12 +34,14 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [HttpGet(Name = "GetAllConferences")]
     [AllowAnonymous]
     [ProducesResponseType<PagedResult<GetAllConferencesDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<GetAllConferencesDto>>> GetAll(
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20
+        [FromQuery] int pageSize = 20,
+        [FromQuery] ConferenceStatus? status = null
     )
     {
-        var (items, totalCount) = await conferenceService.GetAllConferences(page, pageSize);
+        var (items, totalCount) = await conferenceService.GetAllConferences(page, pageSize, status);
         return Ok(new PagedResult<GetAllConferencesDto>(items, totalCount, page, pageSize));
     }
 

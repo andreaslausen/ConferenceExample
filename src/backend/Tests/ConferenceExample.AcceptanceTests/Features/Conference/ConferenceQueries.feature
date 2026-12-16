@@ -25,6 +25,18 @@ Feature: Conference Queries
     When an anonymous visitor requests the program of the conference
     Then the conference request fails with status 404
 
+  Scenario: The conference list can be limited to the conferences that accept submissions
+    Given an organizer is registered
+    And a conference exists
+    And the organizer closes the call for speakers
+    And another conference named "Open Conference" exists that is accepting submissions
+    When an anonymous visitor lists the conferences with the status CallForSpeakers
+    Then the conference list eventually shows exactly "Open Conference"
+
+  Scenario: A status that does not exist is refused in the conference list
+    When an anonymous visitor lists the conferences with the status Nonsense
+    Then the conference request fails with status 400
+
   Scenario Outline: A conference that does not exist is not found
     Given an organizer is registered
     When the organizer requests "<resource>" of a conference that does not exist

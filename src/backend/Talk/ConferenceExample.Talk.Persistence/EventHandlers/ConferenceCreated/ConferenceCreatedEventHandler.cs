@@ -5,8 +5,9 @@ using ConferenceExample.Talk.Persistence.Projections;
 namespace ConferenceExample.Talk.Persistence.EventHandlers.ConferenceCreated;
 
 /// <summary>
-/// Keeps the conference's name available for a speaker's submission list. Display data only — see
-/// <see cref="ConferenceExample.Talk.Domain.ConferenceManagement.IConferenceReplica"/>.
+/// Keeps the conference's name available for a speaker's submission list (display data only — see
+/// <see cref="ConferenceExample.Talk.Domain.ConferenceManagement.IConferenceReplica"/>) and notes the
+/// status it starts out with.
 /// </summary>
 public class ConferenceCreatedEventHandler(IConferenceDocumentRepository repository)
     : IConferenceCreatedEventHandler
@@ -22,10 +23,11 @@ public class ConferenceCreatedEventHandler(IConferenceDocumentRepository reposit
             {
                 Id = storedEvent.AggregateId.ToString(),
                 Name = payload.Name,
+                Status = payload.Status ?? string.Empty,
                 Version = storedEvent.Version,
             }
         );
     }
 
-    private record Payload(string Name);
+    private record Payload(string Name, string? Status);
 }

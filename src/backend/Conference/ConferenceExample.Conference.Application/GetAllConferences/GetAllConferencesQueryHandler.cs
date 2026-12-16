@@ -11,7 +11,8 @@ public class GetAllConferencesQueryHandler(
     )
     {
         var (conferences, totalCount) = await conferenceReadModelRepository.GetAll(
-            query.PageRequest
+            query.PageRequest,
+            query.Status
         );
 
         var items = conferences

@@ -7,6 +7,7 @@ using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
 using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
+using ConferenceExample.Talk.Application.WithdrawTalkSubmission;
 using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.ValueObjects;
 
@@ -19,6 +20,7 @@ public class TalkService(
     IAddCoSpeakerCommandHandler addCoSpeakerCommandHandler,
     IRemoveCoSpeakerCommandHandler removeCoSpeakerCommandHandler,
     ISubmitTalkToConferenceCommandHandler submitTalkToConferenceCommandHandler,
+    IWithdrawTalkSubmissionCommandHandler withdrawTalkSubmissionCommandHandler,
     IGetMyTalksQueryHandler getMyTalksQueryHandler,
     IGetTalkByIdQueryHandler getTalkByIdQueryHandler,
     IGetTalkSubmissionsQueryHandler getTalkSubmissionsQueryHandler
@@ -93,6 +95,13 @@ public class TalkService(
         );
 
         return await submitTalkToConferenceCommandHandler.Handle(command);
+    }
+
+    public async Task<Result> WithdrawTalkSubmission(Guid talkId, Guid conferenceId)
+    {
+        return await withdrawTalkSubmissionCommandHandler.Handle(
+            new WithdrawTalkSubmissionCommand(talkId, conferenceId)
+        );
     }
 
     public async Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> GetTalkSubmissions(Guid talkId)

@@ -5,7 +5,10 @@ using MongoDB.Driver;
 
 namespace ConferenceExample.Talk.Persistence.Projections;
 
-public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferenceReplica
+public class MongoDbConferenceReplica
+    : IConferenceDocumentRepository,
+        IConferenceReplica,
+        ISubmissionWindowReplica
 {
     private readonly IMongoCollection<ConferenceDocument> _collection;
 
@@ -36,18 +39,42 @@ public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferen
         await _collection.UpdateOneAsync(filter, update);
     }
 
-    public async Task MarkProgramPublished(Guid conferenceId, long version)
+    public async Task UpdateStatus(
+        Guid conferenceId,
+        string status,
+        bool programPublished,
+        long version
+    )
     {
         // Same guard as for the name: a repeated or late event changes nothing. Publishing cannot
-        // be undone, so there is no counterpart that clears the flag.
+        // be undone, so the flag is only ever set, never cleared.
         var filter = Builders<ConferenceDocument>.Filter.And(
             Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
             Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
         );
         var update = Builders<ConferenceDocument>
-            .Update.Set(d => d.ProgramPublished, true)
+            .Update.Set(d => d.Status, status)
             .Set(d => d.Version, version);
+        if (programPublished)
+        {
+            update = update.Set(d => d.ProgramPublished, true);
+        }
+
         await _collection.UpdateOneAsync(filter, update);
+    }
+
+    public async Task<bool> IsClosedForSubmissions(ConferenceId conferenceId)
+    {
+        var id = conferenceId.Value.Value.ToString();
+        var closed = new[]
+        {
+            ConferenceStatusNames.CallForSpeakersClosed,
+            ConferenceStatusNames.ProgramPublished,
+        };
+
+        return await _collection
+            .Find(d => d.Id == id && (d.ProgramPublished || closed.Contains(d.Status)))
+            .AnyAsync();
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetConferenceNames(

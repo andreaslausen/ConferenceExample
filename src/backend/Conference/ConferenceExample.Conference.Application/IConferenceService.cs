@@ -22,6 +22,7 @@ using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
 using ConferenceExample.Conference.Domain;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
 
 namespace ConferenceExample.Conference.Application;
 
@@ -34,7 +35,8 @@ public interface IConferenceService
     Task<Result> ChangeConferenceStatus(Guid id, ChangeConferenceStatusDto dto);
     Task<(IReadOnlyList<GetAllConferencesDto> Items, int TotalCount)> GetAllConferences(
         int page,
-        int pageSize
+        int pageSize,
+        ConferenceStatus? status = null
     );
     Task<(IReadOnlyList<GetMyConferencesDto> Items, int TotalCount)> GetMyConferences(
         int page,

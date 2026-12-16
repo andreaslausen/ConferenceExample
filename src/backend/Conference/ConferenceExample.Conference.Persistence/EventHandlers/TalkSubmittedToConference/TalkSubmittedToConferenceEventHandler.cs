@@ -48,7 +48,8 @@ public class TalkSubmittedToConferenceEventHandler(
             await EnqueueSubmissionRejected(
                 payload.ConferenceId,
                 talkId,
-                $"Conference {payload.ConferenceId} does not exist."
+                $"Conference {payload.ConferenceId} does not exist.",
+                nameof(SubmissionRejectionReason.ConferenceNotFound)
             );
             return;
         }
@@ -122,16 +123,28 @@ public class TalkSubmittedToConferenceEventHandler(
     // Constructs a TalkSubmissionRejectedEvent and queues it in the outbox, bypassing the event
     // store entirely — there is no Conference aggregate instance to raise it from, so nothing is
     // (or should be) appended to a stream. Talk's TalkSubmissionRejectedEventHandler reads only
-    // payload.TalkId and payload.Reason plus the aggregate id, so the version here is never
-    // observed downstream. The id is derived from conference and talk: if this handler runs again
+    // payload.TalkId, payload.Reason and payload.ReasonCode plus the aggregate id, so the version
+    // here is never observed downstream. The id is derived from conference and talk: if this handler runs again
     // for the same submission, the notification is queued only once.
-    private Task EnqueueSubmissionRejected(Guid conferenceId, Guid talkId, string reason) =>
+    private Task EnqueueSubmissionRejected(
+        Guid conferenceId,
+        Guid talkId,
+        string reason,
+        string reasonCode
+    ) =>
         outbox.Enqueue(
             new StoredEvent(
                 DeterministicId(conferenceId, talkId),
                 conferenceId,
                 nameof(TalkSubmissionRejectedEvent),
-                JsonSerializer.Serialize(new { TalkId = talkId, Reason = reason }),
+                JsonSerializer.Serialize(
+                    new
+                    {
+                        TalkId = talkId,
+                        Reason = reason,
+                        ReasonCode = reasonCode,
+                    }
+                ),
                 DateTimeOffset.UtcNow,
                 -1
             )

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.API.Controllers;
+using ConferenceExample.Conference.Application.GetAllConferences;
 using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
@@ -65,6 +66,13 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         );
     }
 
+    [When("an anonymous visitor lists the conferences with the status {word}")]
+    public async Task WhenAnAnonymousVisitorListsTheConferencesWithTheStatus(string status)
+    {
+        state.SignOut();
+        state.LastResponse = await httpClient.GetAsync($"/api/conferences?status={status}");
+    }
+
     [When("the other organizer requests {string} of the conference")]
     public async Task WhenTheOtherOrganizerRequestsOfTheConference(string resource)
     {
@@ -115,6 +123,34 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
             new { RoomId = state.RoomIds[roomName] }
         );
         Assert.Equal(HttpStatusCode.NoContent, roomResponse.StatusCode);
+    }
+
+    [Then("the conference list eventually shows exactly {string}")]
+    public async Task ThenTheConferenceListEventuallyShowsExactly(string expectedNames)
+    {
+        var expected = expectedNames.Split(", ").Order().ToList();
+
+        // The list is read from the read model, which the conferences reach asynchronously.
+        var names = await Eventually.Succeeds(
+            async () =>
+            {
+                state.SignOut();
+                var response = await httpClient.GetAsync(
+                    state.LastResponse.RequestMessage!.RequestUri!.PathAndQuery
+                );
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var page = await response.Content.ReadFromJsonAsync<
+                    PagedResult<GetAllConferencesDto>
+                >(ResponseJsonOptions);
+                var listed = page!.Items.Select(c => c.Name).Order().ToList();
+                return listed.SequenceEqual(expected) ? listed : null;
+            },
+            $"GET {state.LastResponse.RequestMessage!.RequestUri!.PathAndQuery} listing exactly {expectedNames}"
+        );
+
+        Assert.Equal(expected, names);
     }
 
     [Then("the conference request fails with status {int}")]

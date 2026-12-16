@@ -49,6 +49,23 @@ public class TalkSubmissionDocument
     [BsonElement("reason")]
     public string? Reason { get; set; }
 
+    /// <summary>
+    /// Names why the conference turned the submission away (its <c>SubmissionRejectionReason</c>),
+    /// so the speaker's side can show a message of its own. Empty for submissions that were refused
+    /// before the code existed.
+    /// </summary>
+    [BsonElement("reasonCode")]
+    public string? ReasonCode { get; set; }
+
+    /// <summary>
+    /// The speaker took the submission back. The document stays as a marker so that conference
+    /// events still on their way for this submission find it and are dropped, instead of being
+    /// retried as "not projected yet". It is not listed any more, and a new submission of the talk
+    /// to the same conference replaces it.
+    /// </summary>
+    [BsonElement("withdrawn")]
+    public bool Withdrawn { get; set; }
+
     [BsonElement("submittedAt")]
     public DateTimeOffset SubmittedAt { get; set; }
 

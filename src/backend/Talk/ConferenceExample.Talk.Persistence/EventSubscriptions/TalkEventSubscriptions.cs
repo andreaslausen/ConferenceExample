@@ -21,6 +21,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
@@ -110,6 +111,12 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             nameof(TalkSubmittedToConferenceEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkWithdrawnFromConferenceEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkWithdrawnFromConferenceEvent),
             (h, e) => h.Handle(e)
         );
 

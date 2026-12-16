@@ -7,6 +7,7 @@ using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
 using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
+using ConferenceExample.Talk.Application.WithdrawTalkSubmission;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ConferenceExample.Talk.Application;
@@ -24,6 +25,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<
             ISubmitTalkToConferenceCommandHandler,
             SubmitTalkToConferenceCommandHandler
+        >();
+        services.AddScoped<
+            IWithdrawTalkSubmissionCommandHandler,
+            WithdrawTalkSubmissionCommandHandler
         >();
 
         // Query Handlers

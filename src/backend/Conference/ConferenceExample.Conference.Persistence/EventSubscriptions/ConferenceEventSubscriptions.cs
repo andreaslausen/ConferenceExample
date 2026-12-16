@@ -17,6 +17,7 @@ using ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConf
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeDefined;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkUnscheduled;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotRemoved;
 using ConferenceExample.EventStore;
@@ -35,6 +36,7 @@ public static class ConferenceEventSubscriptions
     // ConferenceDependencyRules). These constants mirror the external event class names so the
     // subscription below is at least a named constant rather than an inline magic string.
     private const string TalkSubmittedToConferenceEventType = "TalkSubmittedToConferenceEvent";
+    private const string TalkWithdrawnFromConferenceEventType = "TalkWithdrawnFromConferenceEvent";
     private const string SpeakerProfileCreatedEventType = "SpeakerProfileCreatedEvent";
     private const string SpeakerProfileUpdatedEventType = "SpeakerProfileUpdatedEvent";
 
@@ -113,6 +115,14 @@ public static class ConferenceEventSubscriptions
             eventBus,
             scopeFactory,
             TalkSubmittedToConferenceEventType,
+            (h, e) => h.Handle(e)
+        );
+
+        // Talk BC: a speaker takes a submission back, which the conference has to drop
+        SubscribeHandler<ITalkWithdrawnFromConferenceEventHandler>(
+            eventBus,
+            scopeFactory,
+            TalkWithdrawnFromConferenceEventType,
             (h, e) => h.Handle(e)
         );
 

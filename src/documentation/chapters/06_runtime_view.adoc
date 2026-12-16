@@ -57,7 +57,7 @@ tapi --> Speaker : Pending -> Submitted / Failed
 | Phase | What happens
 
 | Talk: write side
-| The command handler loads the `Talk` aggregate from `talk_events`, verifies that the signed-in speaker owns it, and calls `SubmitToConference`. The aggregate raises `TalkSubmittedToConferenceEvent` carrying a snapshot of title, abstract and tags. The event is appended with the expected version and the request returns `202 Accepted` — not `201`/`204`, because the outcome is not known yet.
+| The command handler loads the `Talk` aggregate from `talk_events`, verifies that the signed-in speaker owns it, and calls `SubmitToConference` (a conference that the Talk context knows to be past its call for speakers is refused beforehand with `409`). The aggregate raises `TalkSubmittedToConferenceEvent` carrying a snapshot of title, abstract and tags. The event is appended with the expected version and the request returns `202 Accepted` — not `201`/`204`, because the outcome is not known yet.
 
 | Talk: read side
 | The event reaches Talk's own projection, which records the submission as `Pending` and increments the talk's submission count.
@@ -76,6 +76,8 @@ tapi --> Speaker : Pending -> Submitted / Failed
 |===
 
 Later, the conference's own decision (`TalkAcceptedEvent` / `TalkRejectedEvent`) follows the same route back to the speaker's submission list.
+
+A speaker can take a submission back until the conference has accepted the talk: `TalkWithdrawnFromConferenceEvent` travels the opposite way. The Talk context hides the submission, the Conference context lets the aggregate drop the talk (`TalkSubmissionWithdrawnEvent`) and deletes its read model entry, so the organizer's list and the program lose it.
 
 [[runtime-edit-talk]]
 == Editing a Talk

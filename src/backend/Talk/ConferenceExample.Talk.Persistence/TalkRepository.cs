@@ -20,6 +20,7 @@ public class TalkRepository(ITalkEventStore eventStore) : ITalkRepository
         [nameof(CoSpeakerRemovedEvent)] = typeof(CoSpeakerRemovedEvent),
         [nameof(TalkDeletedEvent)] = typeof(TalkDeletedEvent),
         [nameof(TalkSubmittedToConferenceEvent)] = typeof(TalkSubmittedToConferenceEvent),
+        [nameof(TalkWithdrawnFromConferenceEvent)] = typeof(TalkWithdrawnFromConferenceEvent),
     };
 
     public async Task<Result<Domain.TalkManagement.Talk>> GetById(TalkId id)

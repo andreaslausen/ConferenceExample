@@ -34,6 +34,20 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         state.SignOut();
     }
 
+    [Given("another conference named {string} exists that is accepting submissions")]
+    public async Task GivenAnotherConferenceExistsThatIsAcceptingSubmissions(string name)
+    {
+        await CreateConferenceWithTalkType(name);
+
+        var statusResponse = await httpClient.PutAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/status",
+            new ChangeConferenceStatusDto { Status = ConferenceStatus.CallForSpeakers }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, statusResponse.StatusCode);
+
+        state.SignOut();
+    }
+
     [Given("a conference exists that is not yet accepting submissions")]
     public async Task GivenAConferenceExistsThatIsNotYetAcceptingSubmissions()
     {
@@ -135,6 +149,18 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    [Given("the organizer closes the call for speakers")]
+    [When("the organizer closes the call for speakers")]
+    public async Task WhenTheOrganizerClosesTheCallForSpeakers()
+    {
+        state.SignInAsOrganizer();
+        state.LastResponse = await httpClient.PutAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/status",
+            new ChangeConferenceStatusDto { Status = ConferenceStatus.CallForSpeakersClosed }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
+    }
+
     [When("the organizer opens the call for speakers")]
     public async Task WhenTheOrganizerOpensTheCallForSpeakers()
     {
@@ -174,7 +200,7 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         }
     }
 
-    private async Task CreateConferenceWithTalkType()
+    private async Task CreateConferenceWithTalkType(string name = "Test Conference")
     {
         state.SignInAsOrganizer();
 
@@ -182,7 +208,7 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
             "/api/conferences",
             new CreateConferenceDto
             {
-                Name = "Test Conference",
+                Name = name,
                 Start = new DateTimeOffset(2027, 5, 18, 0, 0, 0, TimeSpan.Zero),
                 End = new DateTimeOffset(2027, 5, 19, 0, 0, 0, TimeSpan.Zero),
                 LocationName = "Test Location",

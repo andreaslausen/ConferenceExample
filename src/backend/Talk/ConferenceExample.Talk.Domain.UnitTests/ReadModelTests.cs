@@ -61,6 +61,7 @@ public class ReadModelTests
             talkTypeId,
             nameof(SubmissionStatus.Accepted),
             null,
+            null,
             submittedAt,
             "Title",
             "Abstract",
@@ -75,6 +76,7 @@ public class ReadModelTests
         Assert.Equal(talkTypeId, readModel.TalkTypeId);
         Assert.Equal("Accepted", readModel.Status);
         Assert.Null(readModel.Reason);
+        Assert.Null(readModel.ReasonCode);
         Assert.Equal(submittedAt, readModel.SubmittedAt);
         Assert.Equal("Title", readModel.Title);
         Assert.Equal("Abstract", readModel.Abstract);
@@ -93,6 +95,7 @@ public class ReadModelTests
             Guid.CreateVersion7(),
             nameof(SubmissionStatus.Failed),
             "Conference is not accepting talk submissions.",
+            "NotAcceptingSubmissions",
             DateTimeOffset.UtcNow,
             "Title",
             "Abstract",
@@ -104,5 +107,6 @@ public class ReadModelTests
 
         Assert.Equal("Failed", readModel.Status);
         Assert.Equal("Conference is not accepting talk submissions.", readModel.Reason);
+        Assert.Equal("NotAcceptingSubmissions", readModel.ReasonCode);
     }
 }

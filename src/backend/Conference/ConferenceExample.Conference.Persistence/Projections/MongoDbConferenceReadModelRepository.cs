@@ -77,12 +77,16 @@ public class MongoDbConferenceReadModelRepository
     async Task<(
         IReadOnlyList<ConferenceReadModel> Items,
         int TotalCount
-    )> IConferenceReadModelRepository.GetAll(PageRequest pageRequest)
+    )> IConferenceReadModelRepository.GetAll(PageRequest pageRequest, ConferenceStatus? status)
     {
         var filter = Builders<ConferenceDocument>.Filter.In(
             c => c.Status,
             PublicConferenceStatuses
         );
+        if (status is { } requested)
+        {
+            filter &= Builders<ConferenceDocument>.Filter.Eq(c => c.Status, requested.ToString());
+        }
 
         var countTask = _collection.CountDocumentsAsync(filter);
         var documentsTask = _collection

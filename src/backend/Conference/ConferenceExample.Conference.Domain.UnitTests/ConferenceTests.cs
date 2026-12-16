@@ -601,6 +601,21 @@ public class ConferenceTests
         var rejectedEvent = Assert.IsType<TalkSubmissionRejectedEvent>(Assert.Single(events));
         Assert.Equal(talkId.Value.Value, rejectedEvent.TalkId);
         Assert.Contains("Draft", rejectedEvent.Reason);
+        Assert.Equal("NotAcceptingSubmissions", rejectedEvent.ReasonCode);
+    }
+
+    [Fact]
+    public void TalkSubmissionRejectedEvent_StoredWithoutReasonCode_HasNone()
+    {
+        // Events stored before the code existed carry only the explanation.
+        var rejected = new TalkSubmissionRejectedEvent(
+            Guid.CreateVersion7(),
+            DateTimeOffset.UtcNow,
+            Guid.CreateVersion7(),
+            "Conference is not accepting talk submissions."
+        );
+
+        Assert.Null(rejected.ReasonCode);
     }
 
     [Fact]
@@ -625,6 +640,7 @@ public class ConferenceTests
         );
         Assert.Equal(talkId.Value.Value, rejectedEvent.TalkId);
         Assert.Contains("not offered", rejectedEvent.Reason);
+        Assert.Equal("TalkTypeNotOffered", rejectedEvent.ReasonCode);
         Assert.Empty(conference.Talks);
     }
 
@@ -648,6 +664,7 @@ public class ConferenceTests
             Assert.Single(conference.GetUncommittedEvents())
         );
         Assert.Contains("already been submitted", rejectedEvent.Reason);
+        Assert.Equal("AlreadySubmitted", rejectedEvent.ReasonCode);
         Assert.Single(conference.Talks);
     }
 
@@ -2506,6 +2523,146 @@ public class ConferenceTests
         Assert.Contains("program has been published", exception.Message);
         Assert.Empty(conference.GetUncommittedEvents());
         Assert.NotNull(conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void WithdrawTalk_RemovesTheTalkAndRaisesTalkSubmissionWithdrawnEvent()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(2, accept: false);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.WithdrawTalk(talkIds[0]);
+
+        // Assert
+        Assert.Equal(talkIds[1], Assert.Single(conference.Talks).Id);
+        var withdrawn = Assert.IsType<TalkSubmissionWithdrawnEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal(conference.Id.Value.Value, withdrawn.AggregateId);
+        Assert.Equal(talkIds[0].Value.Value, withdrawn.TalkId);
+    }
+
+    [Fact]
+    public void WithdrawTalk_ARejectedTalk_RemovesIt()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1, accept: false);
+        conference.RejectTalk(talkIds[0]);
+
+        // Act
+        conference.WithdrawTalk(talkIds[0]);
+
+        // Assert
+        Assert.Empty(conference.Talks);
+    }
+
+    [Fact]
+    public void WithdrawTalk_AScheduledTalk_FreesItsRoomAndSlot()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+
+        // Act
+        conference.WithdrawTalk(talkIds[0]);
+
+        // Assert
+        conference.ScheduleTalk(talkIds[1], NineToTen(), roomIds[0]);
+        Assert.Equal(roomIds[0], Assert.Single(conference.Talks).Room!.Id);
+        conference.RemoveRoom(roomIds[1]);
+    }
+
+    [Fact]
+    public void WithdrawTalk_ATalkThatIsNotRegistered_RaisesNothing()
+    {
+        // Arrange - a submission the conference turned away never became a talk of the conference
+        var (conference, _, _) = CreateConferenceWithTalks(1, accept: false);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.WithdrawTalk(new TalkId(GuidV7.NewGuid()));
+
+        // Assert
+        Assert.Single(conference.Talks);
+        Assert.Empty(conference.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void WithdrawTalk_TwiceForTheSameTalk_RaisesTheEventOnlyOnce()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1, accept: false);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.WithdrawTalk(talkIds[0]);
+        conference.WithdrawTalk(talkIds[0]);
+
+        // Assert
+        Assert.Single(conference.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void WithdrawTalk_ATalkInThePublishedProgram_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds) = CreateConferenceWithPublishedProgram();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => conference.WithdrawTalk(talkIds[0]));
+        Assert.Contains("program has been published", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Equal(3, conference.Talks.Count);
+    }
+
+    [Fact]
+    public void WithdrawTalk_ARejectedTalkWhenProgramIsPublished_RemovesIt()
+    {
+        // Arrange - the published program does not show a rejected talk
+        var (conference, talkIds) = CreateConferenceWithPublishedProgram();
+
+        // Act
+        conference.WithdrawTalk(talkIds[2]);
+
+        // Assert
+        Assert.Equal(2, conference.Talks.Count);
+        Assert.IsType<TalkSubmissionWithdrawnEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+    }
+
+    [Fact]
+    public void WithdrawTalk_ATalkAcceptedBeforeThePublication_RemovesIt()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+
+        // Act
+        conference.WithdrawTalk(talkIds[0]);
+
+        // Assert
+        Assert.Empty(conference.Talks);
+    }
+
+    [Fact]
+    public void SubmitTalk_AfterWithdrawal_RegistersTheTalkAgain()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1, accept: false);
+        var talkTypeId = conference.TalkTypes[0].Id;
+        conference.WithdrawTalk(talkIds[0]);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.SubmitTalk(talkIds[0], talkTypeId);
+
+        // Assert
+        Assert.IsType<TalkSubmissionRegisteredEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal(TalkStatus.Submitted, Assert.Single(conference.Talks).Status);
     }
 
     [Fact]

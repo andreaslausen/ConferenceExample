@@ -64,9 +64,13 @@ public class MongoDbTalkSubmissionReadModelRepository
             return [];
         }
 
-        var filter = Builders<TalkSubmissionDocument>.Filter.In(
-            s => s.TalkId,
-            talkIds.Select(id => id.Value.Value.ToString())
+        // Withdrawn submissions are only markers; documents without the field predate it.
+        var filter = Builders<TalkSubmissionDocument>.Filter.And(
+            Builders<TalkSubmissionDocument>.Filter.In(
+                s => s.TalkId,
+                talkIds.Select(id => id.Value.Value.ToString())
+            ),
+            Builders<TalkSubmissionDocument>.Filter.Ne(s => s.Withdrawn, true)
         );
 
         var documents = await _collection.Find(filter).SortBy(s => s.SubmittedAt).ToListAsync();
@@ -78,6 +82,7 @@ public class MongoDbTalkSubmissionReadModelRepository
                 d.TalkTypeId.ToGuid(),
                 d.Status,
                 d.Reason,
+                d.ReasonCode,
                 d.SubmittedAt,
                 d.Title,
                 d.Abstract,

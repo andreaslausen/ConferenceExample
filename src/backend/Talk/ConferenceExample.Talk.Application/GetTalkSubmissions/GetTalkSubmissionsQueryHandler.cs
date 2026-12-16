@@ -57,6 +57,7 @@ public class GetTalkSubmissionsQueryHandler(
                 submission.TalkTypeId,
                 submission.Status,
                 submission.Reason,
+                submission.ReasonCode,
                 submission.SubmittedAt,
                 submission.Title,
                 submission.Abstract,

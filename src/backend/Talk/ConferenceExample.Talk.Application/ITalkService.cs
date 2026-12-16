@@ -22,5 +22,6 @@ public interface ITalkService
     Task<Result> AddCoSpeaker(Guid talkId, AddCoSpeakerDto addCoSpeakerDto);
     Task<Result> RemoveCoSpeaker(Guid talkId, Guid coSpeakerId);
     Task<Result> SubmitTalkToConference(Guid talkId, SubmitTalkToConferenceDto submitTalkDto);
+    Task<Result> WithdrawTalkSubmission(Guid talkId, Guid conferenceId);
     Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> GetTalkSubmissions(Guid talkId);
 }

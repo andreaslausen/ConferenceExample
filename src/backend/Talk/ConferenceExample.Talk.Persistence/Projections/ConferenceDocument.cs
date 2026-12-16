@@ -20,6 +20,14 @@ public class ConferenceDocument
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
+    /// The conference's status as of <see cref="Version"/>, kept as the name the Conference BC uses.
+    /// Empty for copies written before the status was replicated: such a conference is simply not
+    /// known to be past its call for speakers.
+    /// </summary>
+    [BsonElement("status")]
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary>
     /// Whether the conference has published its program, which can no longer be undone. A talk
     /// accepted by such a conference is part of that program.
     /// </summary>

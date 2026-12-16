@@ -6,6 +6,7 @@ public record TalkSubmissionReadModel(
     Guid TalkTypeId,
     string Status,
     string? Reason,
+    string? ReasonCode,
     DateTimeOffset SubmittedAt,
     string Title,
     string Abstract,

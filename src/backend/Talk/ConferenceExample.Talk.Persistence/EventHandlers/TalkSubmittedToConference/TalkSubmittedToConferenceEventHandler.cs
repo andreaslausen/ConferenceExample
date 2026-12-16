@@ -20,21 +20,33 @@ public class TalkSubmittedToConferenceEventHandler(
         if (payload is null)
             return;
 
-        await submissionRepository.Save(
-            new TalkSubmissionDocument
-            {
-                Id = TalkSubmissionDocument.BuildId(storedEvent.AggregateId, payload.ConferenceId),
-                TalkId = storedEvent.AggregateId.ToString(),
-                ConferenceId = payload.ConferenceId.ToString(),
-                TalkTypeId = payload.TalkTypeId.ToString(),
-                SpeakerId = payload.SpeakerId.ToString(),
-                Status = SubmissionStatus.Pending.ToString(),
-                SubmittedAt = storedEvent.OccurredAt,
-                Title = payload.Title,
-                Abstract = payload.Abstract,
-                Tags = payload.Tags,
-            }
+        var document = new TalkSubmissionDocument
+        {
+            Id = TalkSubmissionDocument.BuildId(storedEvent.AggregateId, payload.ConferenceId),
+            TalkId = storedEvent.AggregateId.ToString(),
+            ConferenceId = payload.ConferenceId.ToString(),
+            TalkTypeId = payload.TalkTypeId.ToString(),
+            SpeakerId = payload.SpeakerId.ToString(),
+            Status = SubmissionStatus.Pending.ToString(),
+            SubmittedAt = storedEvent.OccurredAt,
+            Title = payload.Title,
+            Abstract = payload.Abstract,
+            Tags = payload.Tags,
+        };
+
+        // A talk that is submitted again after it was withdrawn starts over with a fresh document.
+        var existing = await submissionRepository.Get(
+            storedEvent.AggregateId,
+            payload.ConferenceId
         );
+        if (existing is { Withdrawn: true })
+        {
+            await submissionRepository.Update(document);
+        }
+        else
+        {
+            await submissionRepository.Save(document);
+        }
 
         var readModel = await readModelRepository.GetById(storedEvent.AggregateId);
         if (readModel is null)

@@ -44,6 +44,28 @@ rationale.
    version-guarded in `TalkSubmissionScheduleUpdater`), so the speaker sees when and where an
    accepted talk takes place.
 
+A conference that is known to be past its call for speakers is refused earlier: `SubmitTalkToConferenceCommandHandler` asks
+`ISubmissionWindowReplica` (see below) and returns `Error.Conflict` (409) before any event is raised, so the speaker
+hears it from the request. That replica only answers "known to be closed" (status `CallForSpeakersClosed` or a
+published program); an unknown or still-draft conference is left to the Conference aggregate, so a replica that lags
+a moment behind never refuses a valid submission. The aggregate stays the authority and still rejects asynchronously;
+its `TalkSubmissionRejectedEvent` carries a machine-readable `ReasonCode` (`SubmissionRejectionReason`) next to the English
+`Reason`, which the Talk BC stores and exposes (`GetTalkSubmissionsDto.ReasonCode`) so the UI can show its own German text.
+
+**Withdrawing a submission.** The owner takes one submission back with `DELETE /api/talks/{id}/submissions/{conferenceId}`
+(`WithdrawTalkSubmissionCommandHandler`): `Talk.WithdrawFromConference` raises `TalkWithdrawnFromConferenceEvent` and forgets that
+submission (so the talk can be submitted there again). The handler asks `ISubmissionOutcomeReplica` (a `*Replica`: command handlers must not read read models) for the Conference BC's
+answer and refuses (409) an `Accepted` submission (with the published-program message if the program is published, see below)
+and one that is still `Pending` (the conference has not confirmed receipt; withdrawing now could cross its answer). `Submitted`,
+`Rejected` and `Failed` can be withdrawn. The Conference BC handles the event (`TalkWithdrawnFromConferenceEventHandler`):
+`Conference.WithdrawTalk` raises `TalkSubmissionWithdrawnEvent` (and is a no-op for a talk the conference never registered), and the
+handler deletes the `ConferenceTalkDocument` in the same step, so the organizer's list and the program lose the talk and a
+resubmission right afterwards is registered after the cleanup. The Talk BC's projection keeps the submission document as a
+`withdrawn` marker (not listed any more) so Conference events still on their way for that submission are dropped instead of retried
+as "not projected yet"; a new submission to the same conference replaces the marker. The Conference BC does the same on its side: when
+`ConferenceTalkDocumentUpdater` finds no document for a talk, it checks the aggregate and drops the update if the talk is no longer part of
+the conference (instead of retrying for ever).
+
 **Snapshots don't resync.** Editing a talk or a speaker profile — or adding/removing
 co-speakers — afterwards affects *future* submissions only. The Conference BC deliberately does **not** subscribe to Talk's edit events
 — a conference reviews and publishes what was actually submitted. Don't "fix" this by adding
@@ -102,6 +124,9 @@ domain events — never a synchronous call or a shared model across the boundary
   `*ReadModelRepository` and not covered by the CQRS rule below.
 - `Talk.Domain.ConferenceManagement.IConferenceReplica` — conference names, so a speaker's
   submission list reads as names rather than ids. Display data only.
+- `Talk.Domain.ConferenceManagement.ISubmissionWindowReplica` — "is this conference known to be past its call for speakers?".
+  Backed by the conference replica's `status` (kept current by `ConferenceStatusChangedEventHandler`, version-guarded). A hint for
+  the submit handler, not the decision; a `*Replica`, not a `*ReadModelRepository`.
 - `Talk.Domain.ConferenceManagement.IPublishedProgramReplica` — "is this talk part of a published program?". Combines the
   submission read model (status `Accepted`, set by the Conference BC's decisions) with the conference replica's
   `programPublished` flag (set by `ConferenceStatusChangedEventHandler`) at read time, so it doesn't depend on the order in

@@ -167,12 +167,12 @@ Der Talk erscheint in **Meine Talks** mit dem Hinweis „Noch nicht eingereicht�
 ### 4.3 Talk bei einer Konferenz einreichen
 
 1. Klicke in **Meine Talks** beim Talk auf **Einreichen**.
-2. Wähle die **Konferenz**. Danach wird die Liste der **Talk-Typen** dieser Konferenz geladen.
+2. Wähle die **Konferenz**. Die Liste enthält nur Konferenzen, die gerade Einreichungen annehmen (Call for Speakers geöffnet). Danach wird die Liste der **Talk-Typen** dieser Konferenz geladen.
 3. Wähle den **Talk-Typ** und klicke auf **Einreichen**.
 
 ![Talk einreichen](screenshots/16-talk-einreichen.png)
 
-Du siehst die Detailseite des Talks. Unter **Einreichungen** steht die Konferenz mit dem Status **Wird geprüft**.
+Die Anwendung wartet kurz auf die Antwort der Konferenz und zeigt dann die Detailseite des Talks. Unter **Einreichungen** steht die Konferenz mit dem Status **Eingereicht** (oder noch **Wird geprüft**, falls die Konferenz nicht gleich geantwortet hat).
 
 ![Nach der Einreichung](screenshots/17-nach-einreichung.png)
 
@@ -180,9 +180,15 @@ Du kannst denselben Talk bei mehreren Konferenzen einreichen. In **Meine Talks**
 
 ![Meine Talks mit eingereichten Talks](screenshots/18-meine-talks-eingereicht.png)
 
-> **Einschränkung:** Die Konferenzliste beim Einreichen enthält auch Konferenzen, deren Call for Speakers schon geschlossen ist. Die Meldung „Talk eingereicht“ erscheint trotzdem zuerst. Erst nach wenigen Sekunden steht in der Detailseite beim Eintrag **Nicht möglich** mit einer Begründung. Prüfe die Einreichung deshalb nach dem Absenden.
->
-> ![Einreichung nach Ende des Call for Speakers](screenshots/32-einreichen-nach-cfs-ende.png)
+Nimmt die Konferenz die Einreichung nicht an, sagt dir das eine rote Meldung sofort, zum Beispiel „Die Konferenz nimmt keine Einreichungen an.“ Ist der Call for Speakers inzwischen geschlossen, lehnt die Anwendung die Einreichung schon beim Absenden ab. Die Meldung „Talk eingereicht“ erscheint nur, wenn die Konferenz die Einreichung angenommen hat. Eine abgelehnte Einreichung bleibt mit dem Status **Nicht möglich** und der Begründung in der Detailseite stehen.
+
+Sind gerade keine Einreichungen möglich, steht statt des Formulars der Hinweis „Zurzeit nimmt keine Konferenz Einreichungen an.“
+
+#### Einreichung zurückziehen
+
+Unter **Einreichungen** in der Detailseite des Talks steht bei jeder Einreichung, die noch nicht angenommen wurde, die Schaltfläche **Zurückziehen**. Nach einer Rückfrage verschwindet die Einreichung beim Speaker und beim Organizer (Liste **Einreichungen** und Programm). Der Talk selbst bleibt erhalten, und du kannst ihn bei dieser Konferenz später erneut einreichen, solange sie Einreichungen annimmt.
+
+Zurückziehen lässt sich eine Einreichung mit dem Status **Eingereicht**, **Abgelehnt** oder **Nicht möglich**. Ein angenommener Talk bleibt bei der Konferenz, auch vor der Veröffentlichung des Programms, und eine Einreichung mit dem Status **Wird geprüft** erst, wenn die Konferenz sie bestätigt hat. Nur der Owner des Talks kann zurückziehen, nicht ein Co-Speaker.
 
 ### 4.4 Co-Speaker hinzufügen
 
@@ -206,7 +212,7 @@ Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast, j
 
 Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls. Auch eine geänderte Entscheidung (erst angenommen, dann abgelehnt oder umgekehrt) siehst du hier.
 
-Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort angenommener Talk nicht mehr bearbeiten oder löschen; eine rote Meldung nennt den Grund. Das Programm zeigt den Talk so, wie er angenommen wurde.
+Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort angenommener Talk nicht mehr bearbeiten, löschen oder zurückziehen; eine rote Meldung nennt den Grund. Das Programm zeigt den Talk so, wie er angenommen wurde.
 
 ![Angenommener Talk aus Sicht des Speakers](screenshots/33-talk-angenommen-speaker-sicht.png)
 
@@ -216,7 +222,7 @@ Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort ange
 
 1. Öffne die Konferenz und klicke auf die Kachel **Einreichungen**.
 2. Die Tabelle zeigt alle Einreichungen mit Titel, Speaker und Status. Die Reiter **Alle**, **Ausstehend**, **Angenommen** und **Abgelehnt** filtern die Liste.
-3. Klicke auf den Titel (oder die Zeile), um die Details der Einreichung zu öffnen: Talk-Typ, Speaker und Co-Speaker mit Biografie, Status, Tags und Abstract. Angezeigt wird der Stand zum Zeitpunkt der Einreichung; spätere Änderungen des Speakers erscheinen hier nicht.
+3. Klicke auf den Titel (oder die Zeile), um die Details der Einreichung zu öffnen: Talk-Typ, Speaker und Co-Speaker mit Biografie, Status, Tags und Abstract. Angezeigt wird der Stand zum Zeitpunkt der Einreichung; spätere Änderungen des Speakers erscheinen hier nicht. Zieht ein Speaker seine Einreichung zurück, verschwindet sie aus dieser Tabelle.
 4. Klicke in der Tabelle oder in den Details auf **Annehmen** oder **Ablehnen**. Die Entscheidung gilt sofort, es gibt keine Rückfrage und keine Begründung.
 
 ![Details einer Einreichung](screenshots/22a-einreichung-details.png)
