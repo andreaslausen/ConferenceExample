@@ -4,6 +4,7 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout } from "../shared/components/Layout";
+import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadge";
 import { useToast } from "../shared/components/useToast";
 
 type MyTalk = components["schemas"]["GetMyTalksDto"];
@@ -121,6 +122,21 @@ export default function MyTalksPage() {
                     ` · ${talk.coSpeakerIds.length} Co-Speaker`}
                   {talk.tags.length > 0 && ` · ${talk.tags.join(", ")}`}
                 </p>
+                {talk.submissions.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    {talk.submissions.map((submission) => (
+                      <li
+                        key={submission.conferenceId}
+                        className="flex items-center gap-1.5 text-xs"
+                      >
+                        <span className="text-muted-foreground">
+                          {submission.conferenceName || submission.conferenceId}
+                        </span>
+                        <SubmissionStatusBadge status={submission.status} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               {talk.isOwner && (
                 <div className="ml-4 flex items-center gap-2">

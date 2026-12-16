@@ -697,6 +697,18 @@ export interface components {
             tags: string[];
             /** Format: int32 */
             submissionCount: number | string;
+            submissions: components["schemas"]["GetMyTalksSubmissionDto"][];
+        };
+        GetMyTalksSubmissionDto: {
+            /** Format: uuid */
+            conferenceId: string;
+            conferenceName: string;
+            status: string;
+            /** Format: date-time */
+            slotStart: null | string;
+            /** Format: date-time */
+            slotEnd: null | string;
+            roomName: null | string;
         };
         GetSpeakerByIdDto: {
             /** Format: uuid */
@@ -730,6 +742,11 @@ export interface components {
             title: string;
             abstract: string;
             tags: string[];
+            /** Format: date-time */
+            slotStart: null | string;
+            /** Format: date-time */
+            slotEnd: null | string;
+            roomName: null | string;
         };
         LoginRequestDto: {
             email: string;

@@ -4,6 +4,7 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
+import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadge";
 import { useToast } from "../shared/components/useToast";
 
 type Talk = components["schemas"]["GetTalkByIdDto"];
@@ -19,38 +20,28 @@ const MAX_CO_SPEAKERS = 3;
 const MIN_SEARCH_LENGTH = 3;
 const SEARCH_DEBOUNCE_MS = 300;
 
-const STATUS_LABELS: Record<string, string> = {
-  Pending: "Wird geprüft",
-  Submitted: "Eingereicht",
-  Accepted: "Angenommen",
-  Rejected: "Abgelehnt",
-  Failed: "Nicht möglich",
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  Pending: "bg-muted text-muted-foreground",
-  Submitted: "bg-secondary text-secondary-foreground",
-  Accepted: "bg-primary/10 text-primary",
-  Rejected: "bg-destructive/10 text-destructive",
-  Failed: "bg-destructive/10 text-destructive",
-};
-
-function StatusBadge({ status }: { status: string }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[status] ?? "bg-muted text-muted-foreground"}`}
-    >
-      {STATUS_LABELS[status] ?? status}
-    </span>
-  );
-}
-
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString("de-DE", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   });
+}
+
+/** E.g. "Mo., 18.05.2027, 09:00–09:45 Uhr · Saal Elbe"; the room is left out until one is assigned. */
+function formatSchedule(submission: Submission): string | null {
+  if (!submission.slotStart || !submission.slotEnd) return null;
+
+  const day = new Intl.DateTimeFormat("de-DE", {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(submission.slotStart));
+  const time = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const range = `${time.format(new Date(submission.slotStart))}–${time.format(new Date(submission.slotEnd))} Uhr`;
+
+  return [`${day}, ${range}`, submission.roomName].filter(Boolean).join(" · ");
 }
 
 /**
@@ -458,8 +449,11 @@ export default function TalkDetailPage() {
                     Eingereicht am {formatDate(submission.submittedAt)} als „{submission.title}“
                   </p>
                 </div>
-                <StatusBadge status={submission.status} />
+                <SubmissionStatusBadge status={submission.status} />
               </div>
+              {submission.status === "Accepted" && formatSchedule(submission) && (
+                <p className="mt-2 text-sm font-medium">{formatSchedule(submission)}</p>
+              )}
               {submission.reason && (
                 <p className="text-muted-foreground mt-2 text-xs">{submission.reason}</p>
               )}

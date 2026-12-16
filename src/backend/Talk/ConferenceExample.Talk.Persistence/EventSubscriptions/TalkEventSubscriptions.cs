@@ -8,9 +8,11 @@ using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAbstractEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAccepted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkAssignedToRoom;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
@@ -27,7 +29,8 @@ namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
 ///
 /// Besides its own events, the Talk BC listens to two other contexts:
 /// the Speaker BC, to learn which speaker profile belongs to which account, and the Conference BC,
-/// to learn what became of a submission (registered, accepted, rejected, or refused outright).
+/// to learn what became of a submission (registered, accepted, rejected, or refused outright) and
+/// when and where an accepted talk takes place.
 /// It keeps no other copy of their state.
 /// </summary>
 public static class TalkEventSubscriptions
@@ -40,6 +43,8 @@ public static class TalkEventSubscriptions
     private const string TalkSubmissionRejectedEventType = "TalkSubmissionRejectedEvent";
     private const string TalkAcceptedEventType = "TalkAcceptedEvent";
     private const string TalkRejectedEventType = "TalkRejectedEvent";
+    private const string TalkScheduledEventType = "TalkScheduledEvent";
+    private const string TalkAssignedToRoomEventType = "TalkAssignedToRoomEvent";
     private const string SpeakerProfileCreatedEventType = "SpeakerProfileCreatedEvent";
     private const string ConferenceCreatedEventType = "ConferenceCreatedEvent";
     private const string ConferenceRenamedEventType = "ConferenceRenamedEvent";
@@ -126,6 +131,20 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             TalkRejectedEventType,
+            (h, e) => h.Handle(e)
+        );
+
+        // Conference BC: when and where the talk takes place
+        SubscribeHandler<ITalkScheduledEventHandler>(
+            eventBus,
+            scopeFactory,
+            TalkScheduledEventType,
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkAssignedToRoomEventHandler>(
+            eventBus,
+            scopeFactory,
+            TalkAssignedToRoomEventType,
             (h, e) => h.Handle(e)
         );
 
