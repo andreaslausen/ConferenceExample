@@ -1,8 +1,6 @@
 using ConferenceExample.EventStore;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
 
-public interface IConferenceRenamedEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface IConferenceRenamedEventHandler : IHandler<StoredEvent>;

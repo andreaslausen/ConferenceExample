@@ -114,7 +114,7 @@ API  ──►  Application  ──►  Domain
 
 Each Domain project (and `ConferenceExample.Authentication`) has its own copy of the same
 small set of technical building blocks: `AggregateRoot`, `DomainException`,
-`Result`/`Result<T>`/`Error`/`ErrorType`, `IDomainEvent`, `GuidV7`, `Text`, `GuidExtensions`/`StringExtensions`,
+`Result`/`Result<T>`/`Error`/`ErrorType`, `IDomainEvent`, `IHandler`, `GuidV7`, `Text`, `GuidExtensions`/`StringExtensions`,
 and a couple of generic value objects (`PageRequest`, `Time`). These used to live in a
 `SharedKernel` folder/namespace per context, which was misleading — nothing there was
 actually shared, each context held a byte-for-byte copy under its own namespace. That folder
@@ -218,7 +218,10 @@ each following a fixed shape:
 
 This holds for **all** handlers — command, query and event handlers alike: one handler class per
 command, query or event, behind its own interface `I{Name}Handler`, with exactly one public method
-`Handle(...)`.
+`Handle(...)`. That method is prescribed by the generic `IHandler<TInput, TOutput>` (or
+`IHandler<TInput>` for handlers without a result, i.e. event handlers) in each Domain project root:
+`I{Name}Handler` only extends it and declares nothing itself, e.g.
+`interface IAcceptTalkCommandHandler : IHandler<AcceptTalkCommand, Result>;`.
 
 - A handler never reacts to more than one event (or answers more than one command or query). Two
   events that need the same projection change still get two handlers; if they genuinely share
@@ -230,8 +233,9 @@ command, query or event, behind its own interface `I{Name}Handler`, with exactly
 - Register each handler as `services.AddScoped<IFooEventHandler, FooEventHandler>()` in the
   Persistence project's `ServiceCollectionExtensions`, and subscribe the **interface** in
   `*EventSubscriptions` with `(h, e) => h.Handle(e)`.
-- `ConferenceExample.ArchitectureTests` (`HandlerRules`) enforces the shape: every `*Handler`
-  class implements its own `I{Name}` interface and declares exactly one public method, `Handle`.
+- `ConferenceExample.ArchitectureTests` (`HandlerRules`) enforces the shape: every `I*Handler`
+  extends `IHandler`, declares no members of its own, and every `*Handler` class implements its own
+  `I{Name}` interface and exposes no public method but `Handle`.
 
 Follow this shape for new use cases rather than improvising a different one. For the
 rationale (why CQRS, why event sourcing) see ADR-2 in

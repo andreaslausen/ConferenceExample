@@ -41,7 +41,8 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 - The pre-commit hook auto-formats staged `.cs` files with CSharpier and regenerates
   architecture docs when `.adoc` files are staged — don't bypass it.
 - Handlers (command, query **and** event handlers) are small: one class and one interface
-  `I{Name}Handler` per command/query/event, with exactly one public `Handle` method. Never add a
+  `I{Name}Handler` per command/query/event, with exactly one public `Handle` method (declared by the generic `IHandler<TInput, TOutput>`
+  that every `I{Name}Handler` extends). Never add a
   second `Handle…` method to an existing handler. See "Handlers stay small" in
   `.agents/architecture.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;

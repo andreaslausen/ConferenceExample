@@ -163,7 +163,7 @@ protected override void ApplyEvent(IDomainEvent @event)  // 3. apply: the ONLY p
 
 Because the aggregate is a pure function of its events, it is trivially testable: the domain unit tests need no database, only events in and events out.
 
-Each Domain project carries its own small copy of `AggregateRoot` and `IDomainEvent`. This duplication is deliberate: a shared assembly would couple the release cadence of all bounded contexts.
+Each Domain project carries its own small copy of `AggregateRoot`, `IDomainEvent` and `IHandler`. This duplication is deliberate: a shared assembly would couple the release cadence of all bounded contexts.
 
 [[concept-event-store]]
 ==== Event Store
@@ -255,7 +255,7 @@ Every command is one folder in the Application project, for example `EditTalk/`:
 | Immutable input record.
 
 | `IEditTalkCommandHandler` / `EditTalkCommandHandler`
-| The use case. Orchestrates; contains no business rules of its own.
+| The use case. Orchestrates; contains no business rules of its own. `IEditTalkCommandHandler` extends the generic `IHandler<EditTalkCommand, Result>`, which prescribes the single `Handle` method.
 
 | `EditTalkDto`
 | The HTTP request body, mapped to the command by the application service (`ITalkService`).
@@ -316,7 +316,7 @@ Every query is also one folder, e.g. `GetTalkById/`: a `GetTalkByIdQuery`, a `Ge
 
 A *projection* has three parts:
 
-* *Event handlers* (`*.Persistence/EventHandlers`) subscribed via `*EventSubscriptions`. Like command and query handlers they are as small as possible: one handler class per event (`TalkTitleEditedEventHandler`) behind its own interface (`ITalkTitleEditedEventHandler`) with a single `Handle` method, in a folder named after the event. Logic that several handlers share lives in a small collaborator that is not a handler. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta* to the stored document: `TalkTitleEditedEvent` sets `Title`, `TalkTagAddedEvent` adds to `Tags`, `TalkDeletedEvent` deletes the document.
+* *Event handlers* (`*.Persistence/EventHandlers`) subscribed via `*EventSubscriptions`. Like command and query handlers they are as small as possible: one handler class per event (`TalkTitleEditedEventHandler`) behind its own interface (`ITalkTitleEditedEventHandler`, an `IHandler<StoredEvent>`) with a single `Handle` method, in a folder named after the event. Logic that several handlers share lives in a small collaborator that is not a handler. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta* to the stored document: `TalkTitleEditedEvent` sets `Title`, `TalkTagAddedEvent` adds to `Tags`, `TalkDeletedEvent` deletes the document.
 * *Documents* (`TalkDocument`, `TalkSubmissionDocument`, `ConferenceTalkDocument`, ...) stored in collections such as `talk_readmodels`. A document is shaped for its consumer, not for the domain: e.g. `TalkDocument` carries a `SubmissionCount` so the talk list needs no join.
 * *Repositories.* One MongoDB class typically implements up to three narrow, consumer-specific interfaces over the same collection:
 

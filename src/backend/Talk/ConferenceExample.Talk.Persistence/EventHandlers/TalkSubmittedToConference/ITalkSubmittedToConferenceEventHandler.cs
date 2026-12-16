@@ -1,8 +1,6 @@
 using ConferenceExample.EventStore;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
 
-public interface ITalkSubmittedToConferenceEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface ITalkSubmittedToConferenceEventHandler : IHandler<StoredEvent>;

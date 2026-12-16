@@ -1,6 +1,6 @@
+using ConferenceExample.Conference.Domain;
+
 namespace ConferenceExample.Conference.Application.CreateConference;
 
 public interface ICreateConferenceCommandHandler
-{
-    Task<ConferenceCreatedDto> Handle(CreateConferenceCommand command);
-}
+    : IHandler<CreateConferenceCommand, ConferenceCreatedDto>;

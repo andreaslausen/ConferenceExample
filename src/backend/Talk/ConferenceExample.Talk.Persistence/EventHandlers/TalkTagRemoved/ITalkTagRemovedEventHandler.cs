@@ -1,8 +1,6 @@
 using ConferenceExample.EventStore;
+using ConferenceExample.Talk.Domain;
 
 namespace ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 
-public interface ITalkTagRemovedEventHandler
-{
-    Task Handle(StoredEvent storedEvent);
-}
+public interface ITalkTagRemovedEventHandler : IHandler<StoredEvent>;

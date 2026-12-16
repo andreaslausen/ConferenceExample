@@ -1541,7 +1541,7 @@ protected override void ApplyEvent(IDomainEvent @event)  // 3. apply: the ONLY p
 <p>Because the aggregate is a pure function of its events, it is trivially testable: the domain unit tests need no database, only events in and events out.</p>
 </div>
 <div class="paragraph">
-<p>Each Domain project carries its own small copy of <code>AggregateRoot</code> and <code>IDomainEvent</code>. This duplication is deliberate: a shared assembly would couple the release cadence of all bounded contexts.</p>
+<p>Each Domain project carries its own small copy of <code>AggregateRoot</code>, <code>IDomainEvent</code> and <code>IHandler</code>. This duplication is deliberate: a shared assembly would couple the release cadence of all bounded contexts.</p>
 </div>
 </div>
 <div class="sect4">
@@ -1694,7 +1694,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>IEditTalkCommandHandler</code> / <code>EditTalkCommandHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The use case. Orchestrates; contains no business rules of its own.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The use case. Orchestrates; contains no business rules of its own. <code>IEditTalkCommandHandler</code> extends the generic <code>IHandler&lt;EditTalkCommand, Result&gt;</code>, which prescribes the single <code>Handle</code> method.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>EditTalkDto</code></p></td>
@@ -1741,7 +1741,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p><strong>Event handlers</strong> (<code><strong>.Persistence/EventHandlers</code>) subscribed via <code>*EventSubscriptions</code>. Like command and query handlers they are as small as possible: one handler class per event (<code>TalkTitleEditedEventHandler</code>) behind its own interface (<code>ITalkTitleEditedEventHandler</code>) with a single <code>Handle</code> method, in a folder named after the event. Logic that several handlers share lives in a small collaborator that is not a handler. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta</strong> to the stored document: <code>TalkTitleEditedEvent</code> sets <code>Title</code>, <code>TalkTagAddedEvent</code> adds to <code>Tags</code>, <code>TalkDeletedEvent</code> deletes the document.</p>
+<p><strong>Event handlers</strong> (<code><strong>.Persistence/EventHandlers</code>) subscribed via <code>*EventSubscriptions</code>. Like command and query handlers they are as small as possible: one handler class per event (<code>TalkTitleEditedEventHandler</code>) behind its own interface (<code>ITalkTitleEditedEventHandler</code>, an <code>IHandler&lt;StoredEvent&gt;</code>) with a single <code>Handle</code> method, in a folder named after the event. Logic that several handlers share lives in a small collaborator that is not a handler. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta</strong> to the stored document: <code>TalkTitleEditedEvent</code> sets <code>Title</code>, <code>TalkTagAddedEvent</code> adds to <code>Tags</code>, <code>TalkDeletedEvent</code> deletes the document.</p>
 </li>
 <li>
 <p><strong>Documents</strong> (<code>TalkDocument</code>, <code>TalkSubmissionDocument</code>, <code>ConferenceTalkDocument</code>, &#8230;&#8203;) stored in collections such as <code>talk_readmodels</code>. A document is shaped for its consumer, not for the domain: e.g. <code>TalkDocument</code> carries a <code>SubmissionCount</code> so the talk list needs no join.</p>
@@ -2769,7 +2769,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-16 07:28:23 UTC
+Last updated 2026-12-16 07:44:56 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>
