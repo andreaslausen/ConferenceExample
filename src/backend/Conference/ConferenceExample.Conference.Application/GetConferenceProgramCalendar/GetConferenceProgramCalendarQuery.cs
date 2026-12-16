@@ -1,0 +1,3 @@
+namespace ConferenceExample.Conference.Application.GetConferenceProgramCalendar;
+
+public record GetConferenceProgramCalendarQuery(Guid ConferenceId);

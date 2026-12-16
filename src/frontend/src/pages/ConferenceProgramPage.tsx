@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
+import { Sheet } from "../shared/components/Dialog";
 import { Skeleton } from "../shared/components/Skeleton";
 import {
   DATES_PENDING,
@@ -25,6 +26,11 @@ interface TimeSlot {
 interface Room {
   id: string;
   name: string;
+}
+
+interface ProgramFilter {
+  talkTypeId: string;
+  tag: string;
 }
 
 function formatTime(iso: string): string {
@@ -52,6 +58,105 @@ function groupByDay(entries: ProgramEntry[]): ProgramDay[] {
     days.set(key, day);
   }
   return [...days.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/** The entries that match the chosen talk type and tag; an empty choice matches everything. */
+function applyFilter(entries: ProgramEntry[], filter: ProgramFilter): ProgramEntry[] {
+  return entries.filter(
+    (e) =>
+      (filter.talkTypeId === "" || e.talkTypeId === filter.talkTypeId) &&
+      (filter.tag === "" || e.tags.includes(filter.tag)),
+  );
+}
+
+function FilterSelect({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="border-input bg-background focus-visible:ring-ring h-9 min-w-0 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+      >
+        <option value="">Alle</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function TagList({ tags }: { tags: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {tags.map((tag) => (
+        <span
+          key={tag}
+          className="bg-secondary text-secondary-foreground rounded-full px-2.5 py-0.5 text-xs"
+        >
+          {tag}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function EntryDetails({ entry }: { entry: ProgramEntry }) {
+  const label = "text-muted-foreground text-xs font-medium uppercase tracking-wide";
+  return (
+    <div className="space-y-4">
+      {entry.slotStart && entry.slotEnd && (
+        <div>
+          <p className={label}>Zeit und Ort</p>
+          <p className="mt-1 text-sm">
+            {formatDayLong(entry.slotStart)}, {formatTime(entry.slotStart)} –{" "}
+            {formatTime(entry.slotEnd)}
+            {entry.roomName && ` · ${entry.roomName}`}
+          </p>
+        </div>
+      )}
+      {entry.talkTypeName && (
+        <div>
+          <p className={label}>Talk-Typ</p>
+          <p className="mt-1 text-sm">{entry.talkTypeName}</p>
+        </div>
+      )}
+      <div>
+        <p className={label}>Speaker</p>
+        <p className="mt-1 text-sm">{[entry.speakerName, ...entry.coSpeakerNames].join(", ")}</p>
+      </div>
+      {entry.tags.length > 0 && (
+        <div>
+          <p className={label}>Tags</p>
+          <div className="mt-1">
+            <TagList tags={entry.tags} />
+          </div>
+        </div>
+      )}
+      <div>
+        <p className={label}>Abstract</p>
+        <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{entry.abstract}</p>
+      </div>
+    </div>
+  );
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -116,9 +221,7 @@ function buildGrid(entries: ProgramEntry[]): {
   rooms: Room[];
   lookup: Map<string, ProgramEntry>;
 } {
-  const scheduled = entries.filter(
-    (e) => e.slotStart !== null && e.roomId !== null,
-  );
+  const scheduled = entries.filter((e) => e.slotStart !== null && e.roomId !== null);
 
   const slotMap = new Map<string, TimeSlot>();
   const roomMap = new Map<string, Room>();
@@ -136,9 +239,7 @@ function buildGrid(entries: ProgramEntry[]): {
   const slots = [...slotMap.values()].sort(
     (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime(),
   );
-  const rooms = [...roomMap.values()].sort((a, b) =>
-    a.name.localeCompare(b.name),
-  );
+  const rooms = [...roomMap.values()].sort((a, b) => a.name.localeCompare(b.name));
 
   const lookup = new Map<string, ProgramEntry>();
   for (const e of scheduled) {
@@ -149,7 +250,13 @@ function buildGrid(entries: ProgramEntry[]): {
   return { slots, rooms, lookup };
 }
 
-function ProgramGrid({ entries }: { entries: ProgramEntry[] }) {
+function ProgramGrid({
+  entries,
+  onSelect,
+}: {
+  entries: ProgramEntry[];
+  onSelect: (entry: ProgramEntry) => void;
+}) {
   const { slots, rooms, lookup } = buildGrid(entries);
   return (
     <div className="overflow-x-auto">
@@ -182,14 +289,21 @@ function ProgramGrid({ entries }: { entries: ProgramEntry[] }) {
                 return (
                   <td key={room.id} className="align-top">
                     {entry ? (
-                      <div className="bg-card border-border block h-full rounded-md border p-3">
-                        <p className="text-sm font-medium leading-snug">
+                      <button
+                        type="button"
+                        onClick={() => onSelect(entry)}
+                        className="bg-card border-border hover:bg-accent focus-visible:ring-ring block h-full w-full rounded-md border p-3 text-left focus-visible:ring-2 focus-visible:outline-none"
+                      >
+                        <p className="text-sm font-medium leading-snug break-words">
                           {entry.talkTitle}
                         </p>
-                        <p className="text-muted-foreground mt-1 text-xs">
+                        <p className="text-muted-foreground mt-1 text-xs break-words">
                           {[entry.speakerName, ...entry.coSpeakerNames].join(", ")}
                         </p>
-                      </div>
+                        {entry.talkTypeName && (
+                          <p className="text-muted-foreground mt-1 text-xs">{entry.talkTypeName}</p>
+                        )}
+                      </button>
                     ) : (
                       <div className="bg-muted/30 h-full min-h-[4rem] rounded-md" />
                     )}
@@ -211,6 +325,11 @@ export default function ConferenceProgramPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [filter, setFilter] = useState<ProgramFilter>({
+    talkTypeId: "",
+    tag: "",
+  });
+  const [openEntry, setOpenEntry] = useState<ProgramEntry | null>(null);
 
   // Reset to the loading state during render when the conference changes (not inside the effect).
   const [loadedId, setLoadedId] = useState(id);
@@ -265,8 +384,16 @@ export default function ConferenceProgramPage() {
     );
   }
 
-  const days = groupByDay(program);
-  const hasScheduled = days.length > 0;
+  const hasScheduled = groupByDay(program).length > 0;
+  const talkTypes = [
+    ...new Map(program.filter((e) => e.talkTypeName).map((e) => [e.talkTypeId, e.talkTypeName])),
+  ]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const tags = [...new Set(program.flatMap((e) => e.tags))]
+    .sort((a, b) => a.localeCompare(b))
+    .map((tag) => ({ value: tag, label: tag }));
+  const days = groupByDay(applyFilter(program, filter));
   const todayKey = dayKey(new Date().toISOString());
   // Show the first day, or today while the conference is running.
   const selectedDay =
@@ -289,7 +416,18 @@ export default function ConferenceProgramPage() {
         </p>
       </div>
 
-      <h2 className="mb-4 text-lg font-medium">Programm</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-lg font-medium">Programm</h2>
+        {hasScheduled && (
+          <a
+            href={`/api/Conferences/${conference.id}/program.ics`}
+            download="program.ics"
+            className="border-input hover:bg-accent inline-flex h-9 items-center rounded-md border px-3 text-sm"
+          >
+            Kalender (.ics)
+          </a>
+        )}
+      </div>
 
       {!hasScheduled ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -299,43 +437,83 @@ export default function ConferenceProgramPage() {
         </div>
       ) : (
         <>
-          {days.length > 1 && (
-            <div
-              className="mb-4 flex gap-1 overflow-x-auto border-b"
-              role="tablist"
-              aria-label="Konferenztage"
-            >
-              {days.map((day) => (
-                <button
-                  key={day.key}
-                  id={`day-tab-${day.key}`}
-                  role="tab"
-                  aria-selected={day.key === selectedDay.key}
-                  aria-controls="day-panel"
-                  onClick={() => setSelectedKey(day.key)}
-                  className={`shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium transition-colors ${
-                    day.key === selectedDay.key
-                      ? "border-b-2 border-primary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {formatDayShort(day.sample)}
-                </button>
-              ))}
+          {(talkTypes.length > 1 || tags.length > 0) && (
+            <div className="mb-4 flex flex-wrap gap-x-4 gap-y-2">
+              {talkTypes.length > 1 && (
+                <FilterSelect
+                  id="filter-talk-type"
+                  label="Talk-Typ"
+                  value={filter.talkTypeId}
+                  onChange={(talkTypeId) => setFilter({ ...filter, talkTypeId })}
+                  options={talkTypes}
+                />
+              )}
+              {tags.length > 0 && (
+                <FilterSelect
+                  id="filter-tag"
+                  label="Tag"
+                  value={filter.tag}
+                  onChange={(tag) => setFilter({ ...filter, tag })}
+                  options={tags}
+                />
+              )}
             </div>
           )}
-          <div
-            id="day-panel"
-            role={days.length > 1 ? "tabpanel" : undefined}
-            aria-labelledby={days.length > 1 ? `day-tab-${selectedDay.key}` : undefined}
-          >
-            {days.length > 1 && (
-              <h3 className="mb-3 text-base font-medium">{formatDayLong(selectedDay.sample)}</h3>
-            )}
-            <ProgramGrid entries={selectedDay.entries} />
-          </div>
+          {days.length === 0 ? (
+            <p className="text-muted-foreground py-8 text-center text-sm">
+              Keine Talks für diese Auswahl.
+            </p>
+          ) : (
+            <>
+              {days.length > 1 && (
+                <div
+                  className="mb-4 flex gap-1 overflow-x-auto border-b"
+                  role="tablist"
+                  aria-label="Konferenztage"
+                >
+                  {days.map((day) => (
+                    <button
+                      key={day.key}
+                      id={`day-tab-${day.key}`}
+                      role="tab"
+                      aria-selected={day.key === selectedDay.key}
+                      aria-controls="day-panel"
+                      onClick={() => setSelectedKey(day.key)}
+                      className={`shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium transition-colors ${
+                        day.key === selectedDay.key
+                          ? "border-b-2 border-primary text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {formatDayShort(day.sample)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div
+                id="day-panel"
+                role={days.length > 1 ? "tabpanel" : undefined}
+                aria-labelledby={days.length > 1 ? `day-tab-${selectedDay.key}` : undefined}
+              >
+                {days.length > 1 && (
+                  <h3 className="mb-3 text-base font-medium">
+                    {formatDayLong(selectedDay.sample)}
+                  </h3>
+                )}
+                <ProgramGrid entries={selectedDay.entries} onSelect={setOpenEntry} />
+              </div>
+            </>
+          )}
         </>
       )}
+
+      <Sheet
+        open={openEntry !== null}
+        onClose={() => setOpenEntry(null)}
+        title={openEntry?.talkTitle ?? ""}
+      >
+        {openEntry && <EntryDetails entry={openEntry} />}
+      </Sheet>
     </div>
   );
 }

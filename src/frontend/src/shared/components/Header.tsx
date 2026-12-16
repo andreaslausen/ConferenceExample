@@ -62,7 +62,7 @@ export function Header() {
       style={{ background: "var(--header-gradient)" }}
       className="shadow-md"
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5">
         <Link
           to="/"
           className="text-lg font-bold tracking-tight text-white drop-shadow-sm"
@@ -71,7 +71,7 @@ export function Header() {
         </Link>
 
         <nav
-          className="flex items-center gap-4 text-sm"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm sm:gap-x-4"
           aria-label="Hauptnavigation"
         >
           <Link

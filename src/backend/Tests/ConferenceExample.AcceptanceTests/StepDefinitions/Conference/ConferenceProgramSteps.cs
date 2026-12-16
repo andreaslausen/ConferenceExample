@@ -151,6 +151,23 @@ public class ConferenceProgramSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(coSpeakers.Split(", "), entry.CoSpeakerNames);
     }
 
+    [Then(
+        "the public program shows the talk {string} of type {string} with abstract {string} and the tags {string}"
+    )]
+    public async Task ThenTheProgramShowsTheTalkDetails(
+        string title,
+        string talkType,
+        string @abstract,
+        string tags
+    )
+    {
+        var entry = await WaitForProgramEntry(title);
+
+        Assert.Equal(talkType, entry.TalkTypeName);
+        Assert.Equal(@abstract, entry.Abstract);
+        Assert.Equal(tags.Split(", "), entry.Tags);
+    }
+
     [Then("the public program lists the talk {string} by {string} without co-speakers")]
     public async Task ThenTheProgramListsTheTalkWithoutCoSpeakers(string title, string speaker)
     {

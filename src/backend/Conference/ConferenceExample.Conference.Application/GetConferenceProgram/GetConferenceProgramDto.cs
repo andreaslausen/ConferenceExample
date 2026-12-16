@@ -8,5 +8,9 @@ public record GetConferenceProgramDto(
     DateTimeOffset? SlotStart,
     DateTimeOffset? SlotEnd,
     Guid? RoomId,
-    string? RoomName
+    string? RoomName,
+    string Abstract,
+    Guid TalkTypeId,
+    string TalkTypeName,
+    IReadOnlyList<string> Tags
 );

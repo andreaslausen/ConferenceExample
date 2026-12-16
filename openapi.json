@@ -2103,6 +2103,47 @@
         }
       }
     },
+    "/api/Conferences/{id}/program.ics": {
+      "get": {
+        "tags": [
+          "Conferences"
+        ],
+        "operationId": "GetConferenceProgramCalendar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Conferences/{id}/rooms": {
       "get": {
         "tags": [
@@ -4907,7 +4948,11 @@
           "slotStart",
           "slotEnd",
           "roomId",
-          "roomName"
+          "roomName",
+          "abstract",
+          "talkTypeId",
+          "talkTypeName",
+          "tags"
         ],
         "type": "object",
         "properties": {
@@ -4953,6 +4998,22 @@
               "null",
               "string"
             ]
+          },
+          "abstract": {
+            "type": "string"
+          },
+          "talkTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "talkTypeName": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

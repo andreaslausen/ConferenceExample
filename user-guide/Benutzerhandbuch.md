@@ -192,6 +192,8 @@ Du kannst denselben Talk bei mehreren Konferenzen einreichen. In **Meine Talks**
 
 Der Co-Speaker erscheint sofort in der Liste **Speaker**. Gefunden werden Speaker, die ein Profil angelegt haben.
 
+Im Programm einer Konferenz stehen die Co-Speaker, die beim Einreichen des Talks eingetragen waren. Wer erst nach dem Einreichen hinzugefügt oder entfernt wird, erreicht eine bereits eingereichte Einreichung nicht mehr.
+
 ![Co-Speaker suchen](screenshots/20-co-speaker-suche.png)
 
 ![Co-Speaker hinzugefügt](screenshots/21-co-speaker-hinzugefuegt.png)
@@ -319,8 +321,11 @@ Besucher brauchen kein Konto.
 
 1. Öffne die Startseite. Die Liste **Konferenzen** zeigt alle Konferenzen, die den Entwurfsstatus verlassen haben, mit Zeitraum, Ort und Status.
 2. Klicke auf eine Konferenz.
-3. Die Seite zeigt Name, Zeitraum, Ort und unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen. Solange der Organizer das Programm nicht veröffentlicht hat, steht dort „Für diese Konferenz ist noch kein Programm veröffentlicht.“
+3. Die Seite zeigt Name, Zeitraum, Ort und unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen (Speaker und Co-Speaker) und Talk-Typ. Solange der Organizer das Programm nicht veröffentlicht hat, steht dort „Für diese Konferenz ist noch kein Programm veröffentlicht.“
 4. Liegt das Programm auf mehreren Tagen, steht über der Tabelle je Tag ein Reiter mit Wochentag und Datum (z. B. „Di., 18.05.“). Ein Klick darauf zeigt die Talks dieses Tages unter der Überschrift mit ausgeschriebenem Wochentag („Dienstag, 18.05.2027“). Geöffnet ist zuerst der erste Tag, während der Konferenz der heutige. Bei einem Programm an nur einem Tag gibt es keine Reiter.
+5. Ein Klick auf einen Talk öffnet die Details: Tag, Uhrzeit und Raum, Talk-Typ, Speaker und Co-Speaker, Tags und Abstract. Mit **✕** schließt du sie wieder.
+6. Mit den Auswahlfeldern **Talk-Typ** und **Tag** über der Tabelle zeigst du nur die passenden Talks. **Alle** hebt die Auswahl wieder auf. Das Feld **Talk-Typ** erscheint erst, wenn die Konferenz mehr als einen Talk-Typ im Programm hat, das Feld **Tag**, sobald ein Talk Tags hat.
+7. **Kalender (.ics)** neben der Überschrift **Programm** lädt das gesamte Programm als iCalendar-Datei herunter (`program.ics`), die sich in gängige Kalenderprogramme importieren lässt. Jeder Talk ist ein Termin mit Raum als Ort sowie Talk-Typ, Speakern und Abstract als Beschreibung. Zeiten stehen in UTC, das Kalenderprogramm rechnet sie in die eigene Zeitzone um.
 
 ![Konferenzliste mit veröffentlichter Konferenz](screenshots/36-oeffentliche-liste-veroeffentlicht.png)
 
