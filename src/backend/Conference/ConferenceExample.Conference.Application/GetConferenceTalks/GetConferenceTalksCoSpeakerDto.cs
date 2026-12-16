@@ -1,3 +1,3 @@
 namespace ConferenceExample.Conference.Application.GetConferenceTalks;
 
-public record GetConferenceTalksCoSpeakerDto(Guid SpeakerId, string SpeakerName);
+public record GetConferenceTalksCoSpeakerDto(Guid SpeakerId, string SpeakerName, string Biography);

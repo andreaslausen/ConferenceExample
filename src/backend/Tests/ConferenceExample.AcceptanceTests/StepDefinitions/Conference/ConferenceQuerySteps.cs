@@ -388,6 +388,48 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(state.TalkId, talk.Id);
     }
 
+    [Then(
+        "the conference talks show the talk {string} of type {string} with abstract {string} by the speaker with biography {string}"
+    )]
+    public async Task ThenTheConferenceTalksShowTheTalk(
+        string title,
+        string talkTypeName,
+        string @abstract,
+        string speakerBiography
+    )
+    {
+        var talk = await GetConferenceTalk(title);
+
+        Assert.Equal(@abstract, talk.Abstract);
+        Assert.Equal(talkTypeName, talk.TalkTypeName);
+        Assert.Equal(state.TalkTypeId, talk.TalkTypeId);
+        Assert.Equal(speakerBiography, talk.SpeakerBiography);
+    }
+
+    [Then("the conference talks show the co-speaker {string} with biography {string}")]
+    public async Task ThenTheConferenceTalksShowTheCoSpeaker(string name, string biography)
+    {
+        var talk = await GetConferenceTalk(null);
+
+        var coSpeaker = Assert.Single(talk.CoSpeakers);
+        Assert.Equal(state.OtherSpeakerId, coSpeaker.SpeakerId);
+        Assert.Equal(name, coSpeaker.SpeakerName);
+        Assert.Equal(biography, coSpeaker.Biography);
+    }
+
+    private async Task<GetConferenceTalksDto> GetConferenceTalk(string? title)
+    {
+        state.SignInAsOrganizer();
+        var response = await httpClient.GetAsync($"/api/conferences/{state.ConferenceId}/talks");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<GetConferenceTalksDto>>(
+            ResponseJsonOptions
+        );
+        Assert.NotNull(page);
+        return Assert.Single(page.Items, t => title is null || t.Title == title);
+    }
+
     /// <summary>
     /// A conference that was only just created has not necessarily reached the read model yet;
     /// asking for it earlier would answer 404 for a conference that does exist.

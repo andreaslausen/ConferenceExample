@@ -79,3 +79,17 @@ Feature: Conference Queries
     And the conference schedule shows the talk "Introduction to DDD" as Accepted in the room "Main Hall"
     And the conference talks list the talk "Introduction to DDD" by "Jane Doe"
     And the conference details eventually show 1 talk of which 1 are accepted and 0 are unscheduled
+
+  Scenario: The organizer sees what the speaker submitted
+    Given an organizer is registered
+    And a conference exists
+    And a speaker is registered
+    And the speaker has a profile
+    And another speaker is registered
+    And the other speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    And the speaker has added the other speaker as co-speaker
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    And the conference talks show the talk "Introduction to DDD" of type "Session" with abstract "An overview of Domain-Driven Design" by the speaker with biography "Test speaker biography."
+    And the conference talks show the co-speaker "John Smith" with biography "Another speaker biography."

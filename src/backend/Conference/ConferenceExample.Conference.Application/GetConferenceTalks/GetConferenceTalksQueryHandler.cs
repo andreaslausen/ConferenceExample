@@ -39,6 +39,8 @@ public class GetConferenceTalksQueryHandler(
             query.PageRequest
         );
 
+        var talkTypeNames = conference.TalkTypes.ToDictionary(t => t.Id, t => t.Name);
+
         var items = talks
             .Select(talk => new GetConferenceTalksDto(
                 talk.Id,
@@ -46,14 +48,18 @@ public class GetConferenceTalksQueryHandler(
                 talk.Abstract,
                 talk.SpeakerId,
                 $"{talk.SpeakerFirstName} {talk.SpeakerLastName}".Trim(),
+                talk.SpeakerBiography,
                 talk.CoSpeakers.Select(c => new GetConferenceTalksCoSpeakerDto(
                         c.SpeakerId,
-                        $"{c.FirstName} {c.LastName}".Trim()
+                        $"{c.FirstName} {c.LastName}".Trim(),
+                        c.Biography
                     ))
                     .ToList(),
                 talk.Status,
                 talk.Tags.ToList(),
-                talk.TalkTypeId
+                talk.TalkTypeId,
+                // A talk type removed after the submission has no name any more.
+                talkTypeNames.GetValueOrDefault(talk.TalkTypeId, string.Empty)
             ))
             .ToList();
 

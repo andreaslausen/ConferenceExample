@@ -631,6 +631,7 @@ export interface components {
             /** Format: uuid */
             speakerId: string;
             speakerName: string;
+            biography: string;
         };
         GetConferenceTalksDto: {
             /** Format: uuid */
@@ -640,11 +641,13 @@ export interface components {
             /** Format: uuid */
             speakerId: string;
             speakerName: string;
+            speakerBiography: string;
             coSpeakers: components["schemas"]["GetConferenceTalksCoSpeakerDto"][];
             status: string;
             tags: string[];
             /** Format: uuid */
             talkTypeId: string;
+            talkTypeName: string;
         };
         GetConferenceTalkTypesDto: {
             /** Format: uuid */

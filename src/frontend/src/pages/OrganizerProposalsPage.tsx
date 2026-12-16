@@ -12,16 +12,16 @@ type Talk = components["schemas"]["GetConferenceTalksDto"];
 
 const PAGE_SIZE = 15;
 
-type StatusFilter = "All" | "Pending" | "Accepted" | "Rejected";
+type StatusFilter = "All" | "Submitted" | "Accepted" | "Rejected";
 
 const STATUS_LABELS: Record<string, string> = {
-  Pending: "Ausstehend",
+  Submitted: "Ausstehend",
   Accepted: "Angenommen",
   Rejected: "Abgelehnt",
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  Pending: "bg-muted text-muted-foreground",
+  Submitted: "bg-muted text-muted-foreground",
   Accepted: "bg-primary/10 text-primary",
   Rejected: "bg-destructive/10 text-destructive",
 };
@@ -128,7 +128,7 @@ export default function OrganizerProposalsPage() {
 
   const FILTER_TABS: { value: StatusFilter; label: string }[] = [
     { value: "All", label: "Alle" },
-    { value: "Pending", label: "Ausstehend" },
+    { value: "Submitted", label: "Ausstehend" },
     { value: "Accepted", label: "Angenommen" },
     { value: "Rejected", label: "Abgelehnt" },
   ];
@@ -201,7 +201,16 @@ export default function OrganizerProposalsPage() {
                   onClick={() => setSelectedTalk(talk)}
                 >
                   <td className="max-w-xs truncate px-4 py-3 font-medium">
-                    {talk.title}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTalk(talk);
+                      }}
+                      className="hover:text-primary max-w-full truncate text-left underline-offset-2 hover:underline"
+                    >
+                      {talk.title}
+                    </button>
                   </td>
                   <td className="text-muted-foreground px-4 py-3">
                     {speakerNames(talk)}
@@ -273,11 +282,25 @@ export default function OrganizerProposalsPage() {
       >
         {selectedTalk && (
           <div className="space-y-4">
+            {selectedTalk.talkTypeName && (
+              <div>
+                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+                  Talk-Typ
+                </p>
+                <p className="mt-1 text-sm">{selectedTalk.talkTypeName}</p>
+              </div>
+            )}
+
             <div>
               <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
                 Speaker
               </p>
-              <p className="mt-1 text-sm">{selectedTalk.speakerName}</p>
+              <p className="mt-1 text-sm font-medium">{selectedTalk.speakerName}</p>
+              {selectedTalk.speakerBiography && (
+                <p className="text-muted-foreground mt-1 text-sm leading-relaxed whitespace-pre-wrap">
+                  {selectedTalk.speakerBiography}
+                </p>
+              )}
             </div>
 
             {selectedTalk.coSpeakers.length > 0 && (
@@ -285,9 +308,18 @@ export default function OrganizerProposalsPage() {
                 <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
                   Co-Speaker
                 </p>
-                <p className="mt-1 text-sm">
-                  {selectedTalk.coSpeakers.map((c) => c.speakerName).join(", ")}
-                </p>
+                <ul className="mt-1 space-y-2">
+                  {selectedTalk.coSpeakers.map((c) => (
+                    <li key={c.speakerId} className="text-sm">
+                      <p className="font-medium">{c.speakerName}</p>
+                      {c.biography && (
+                        <p className="text-muted-foreground mt-0.5 leading-relaxed whitespace-pre-wrap">
+                          {c.biography}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 

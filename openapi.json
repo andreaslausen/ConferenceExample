@@ -4755,7 +4755,8 @@
       "GetConferenceTalksCoSpeakerDto": {
         "required": [
           "speakerId",
-          "speakerName"
+          "speakerName",
+          "biography"
         ],
         "type": "object",
         "properties": {
@@ -4764,6 +4765,9 @@
             "format": "uuid"
           },
           "speakerName": {
+            "type": "string"
+          },
+          "biography": {
             "type": "string"
           }
         }
@@ -4775,10 +4779,12 @@
           "abstract",
           "speakerId",
           "speakerName",
+          "speakerBiography",
           "coSpeakers",
           "status",
           "tags",
-          "talkTypeId"
+          "talkTypeId",
+          "talkTypeName"
         ],
         "type": "object",
         "properties": {
@@ -4799,6 +4805,9 @@
           "speakerName": {
             "type": "string"
           },
+          "speakerBiography": {
+            "type": "string"
+          },
           "coSpeakers": {
             "type": "array",
             "items": {
@@ -4817,6 +4826,9 @@
           "talkTypeId": {
             "type": "string",
             "format": "uuid"
+          },
+          "talkTypeName": {
+            "type": "string"
           }
         }
       },
