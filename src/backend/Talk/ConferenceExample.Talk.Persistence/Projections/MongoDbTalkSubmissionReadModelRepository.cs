@@ -13,7 +13,9 @@ public class MongoDbTalkSubmissionReadModelRepository
 
     public MongoDbTalkSubmissionReadModelRepository(IMongoDatabase database)
     {
-        _collection = database.GetCollection<TalkSubmissionDocument>("talk_submission_readmodels");
+        _collection = database.GetCollection<TalkSubmissionDocument>(
+            TalkSubmissionDocument.CollectionName
+        );
         CreateIndexes();
     }
 

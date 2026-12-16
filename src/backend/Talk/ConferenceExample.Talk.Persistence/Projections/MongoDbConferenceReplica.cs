@@ -11,7 +11,7 @@ public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferen
 
     public MongoDbConferenceReplica(IMongoDatabase database)
     {
-        _collection = database.GetCollection<ConferenceDocument>("talk_conference_replica");
+        _collection = database.GetCollection<ConferenceDocument>(ConferenceDocument.CollectionName);
     }
 
     public async Task Save(ConferenceDocument document)
@@ -32,6 +32,20 @@ public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferen
         );
         var update = Builders<ConferenceDocument>
             .Update.Set(d => d.Name, name)
+            .Set(d => d.Version, version);
+        await _collection.UpdateOneAsync(filter, update);
+    }
+
+    public async Task MarkProgramPublished(Guid conferenceId, long version)
+    {
+        // Same guard as for the name: a repeated or late event changes nothing. Publishing cannot
+        // be undone, so there is no counterpart that clears the flag.
+        var filter = Builders<ConferenceDocument>.Filter.And(
+            Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
+            Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
+        );
+        var update = Builders<ConferenceDocument>
+            .Update.Set(d => d.ProgramPublished, true)
             .Set(d => d.Version, version);
         await _collection.UpdateOneAsync(filter, update);
     }

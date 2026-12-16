@@ -52,6 +52,20 @@ export default function OrganizerProposalsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedTalk, setSelectedTalk] = useState<Talk | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [programPublished, setProgramPublished] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    apiClient
+      .GET("/api/Conferences/{id}", { params: { path: { id } } })
+      .then(({ data }) => {
+        if (!cancelled) setProgramPublished(data?.status === "ProgramPublished");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   // Reset to the loading state during render when the query changes (not inside the effect).
   const requestKey = `${id}:${page}`;
@@ -93,7 +107,11 @@ export default function OrganizerProposalsPage() {
     );
     setActionLoading(null);
     if (error) {
-      toast({ title: "Annehmen fehlgeschlagen.", variant: "destructive" });
+      toast({
+        title: "Annehmen fehlgeschlagen.",
+        description: (error as { detail?: string | null }).detail ?? undefined,
+        variant: "destructive",
+      });
       return;
     }
     setTalks((prev) =>
@@ -114,7 +132,11 @@ export default function OrganizerProposalsPage() {
     );
     setActionLoading(null);
     if (error) {
-      toast({ title: "Ablehnen fehlgeschlagen.", variant: "destructive" });
+      toast({
+        title: "Ablehnen fehlgeschlagen.",
+        description: (error as { detail?: string | null }).detail ?? undefined,
+        variant: "destructive",
+      });
       return;
     }
     setTalks((prev) =>
@@ -143,6 +165,13 @@ export default function OrganizerProposalsPage() {
         ]}
       />
       <h1 className="mb-4 text-2xl font-semibold">Einreichungen</h1>
+
+      {programPublished && (
+        <p className="text-muted-foreground mb-4 text-sm">
+          Das Programm ist veröffentlicht. Einreichungen lassen sich nicht mehr annehmen oder
+          ablehnen.
+        </p>
+      )}
 
       {/* Filter tabs */}
       <div
@@ -226,7 +255,7 @@ export default function OrganizerProposalsPage() {
                       {talk.status !== "Accepted" && (
                         <button
                           onClick={() => accept(talk)}
-                          disabled={actionLoading === talk.id}
+                          disabled={programPublished || actionLoading === talk.id}
                           aria-label={`${talk.title} annehmen`}
                           className="inline-flex h-7 items-center rounded-md bg-primary/10 px-2 text-xs font-medium text-primary hover:bg-primary/20 disabled:opacity-50"
                         >
@@ -236,7 +265,7 @@ export default function OrganizerProposalsPage() {
                       {talk.status !== "Rejected" && (
                         <button
                           onClick={() => reject(talk)}
-                          disabled={actionLoading === talk.id}
+                          disabled={programPublished || actionLoading === talk.id}
                           aria-label={`${talk.title} ablehnen`}
                           className="text-destructive inline-flex h-7 items-center rounded-md bg-destructive/10 px-2 text-xs font-medium hover:bg-destructive/20 disabled:opacity-50"
                         >
@@ -363,7 +392,7 @@ export default function OrganizerProposalsPage() {
               {selectedTalk.status !== "Accepted" && (
                 <button
                   onClick={() => accept(selectedTalk)}
-                  disabled={actionLoading === selectedTalk.id}
+                  disabled={programPublished || actionLoading === selectedTalk.id}
                   className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium disabled:opacity-50"
                 >
                   Annehmen
@@ -372,7 +401,7 @@ export default function OrganizerProposalsPage() {
               {selectedTalk.status !== "Rejected" && (
                 <button
                   onClick={() => reject(selectedTalk)}
-                  disabled={actionLoading === selectedTalk.id}
+                  disabled={programPublished || actionLoading === selectedTalk.id}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium disabled:opacity-50"
                 >
                   Ablehnen

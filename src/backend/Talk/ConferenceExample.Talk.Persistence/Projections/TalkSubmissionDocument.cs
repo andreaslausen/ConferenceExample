@@ -10,6 +10,8 @@ namespace ConferenceExample.Talk.Persistence.Projections;
 /// </summary>
 public class TalkSubmissionDocument
 {
+    public const string CollectionName = "talk_submission_readmodels";
+
     public static string BuildId(Guid talkId, Guid conferenceId) => $"{talkId}_{conferenceId}";
 
     [BsonId]
@@ -35,6 +37,14 @@ public class TalkSubmissionDocument
 
     [BsonElement("status")]
     public string Status { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Version of the Conference stream event that last decided on the submission (accepted or
+    /// rejected), so a repeated or late decision does not undo a newer one. The organizer may change
+    /// their mind until the program is published.
+    /// </summary>
+    [BsonElement("decisionVersion")]
+    public long DecisionVersion { get; set; } = -1;
 
     [BsonElement("reason")]
     public string? Reason { get; set; }

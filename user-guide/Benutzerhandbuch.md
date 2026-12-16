@@ -32,7 +32,7 @@ Die Rolle wird bei der Registrierung gewählt. In der Oberfläche gibt es keine 
 | Entwurf | Konferenz wird vorbereitet | Alle Stammdaten bearbeiten, Konferenz löschen. Nicht in der öffentlichen Liste. |
 | Call for Speakers | Speaker können einreichen | Einreichungen entscheiden, Räume und Talk-Typen pflegen. Stammdaten sind gesperrt. |
 | Call for Speakers geschlossen | Es werden keine Einreichungen mehr angenommen | Entscheiden, planen, wieder öffnen. |
-| Programm veröffentlicht | Programm ist abgeschlossen | Der Status lässt sich nicht mehr zurücksetzen. |
+| Programm veröffentlicht | Programm ist abgeschlossen | Der Status lässt sich nicht mehr zurücksetzen. Entscheidungen und Zeitplan sind gesperrt (Abschnitt 7). |
 
 Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **Weiter zu …** und **Zurück zu …** gewechselt.
 
@@ -118,6 +118,7 @@ Mindestens ein Talk-Typ ist nötig, damit du den Call for Speakers öffnen kanns
 1. Klicke auf die Kachel **Räume**.
 2. Gib den Raumnamen ein, zum Beispiel „Saal Elbe“, und klicke auf **Hinzufügen** (oder drücke die Eingabetaste).
 3. Wiederhole das für alle Räume. Raumnamen müssen pro Konferenz eindeutig sein.
+4. Mit **Löschen** entfernst du einen Raum wieder. Ein Raum, in dem noch ein Talk eingeplant ist, lässt sich nicht löschen: Eine rote Meldung nennt den Grund (der Text ist derzeit englisch). Plane die Talks zuerst aus (Abschnitt 6).
 
 ![Räume](screenshots/07-raeume.png)
 
@@ -201,7 +202,9 @@ Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast, j
 
 ![Meine Talks nach der Entscheidung](screenshots/31-meine-talks-nach-entscheidung.png)
 
-Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls.
+Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls. Auch eine geänderte Entscheidung (erst angenommen, dann abgelehnt oder umgekehrt) siehst du hier.
+
+Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort angenommener Talk nicht mehr bearbeiten oder löschen; eine rote Meldung nennt den Grund. Das Programm zeigt den Talk so, wie er angenommen wurde.
 
 ![Angenommener Talk aus Sicht des Speakers](screenshots/33-talk-angenommen-speaker-sicht.png)
 
@@ -220,7 +223,7 @@ Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast, j
 
 ![Nach dem Ablehnen](screenshots/23-einreichung-ablehnen.png)
 
-Eine Entscheidung kannst du korrigieren: Bei einem abgelehnten Talk steht wieder **Annehmen** zur Verfügung, bei einem angenommenen Talk **Ablehnen**.
+Eine Entscheidung kannst du korrigieren, solange das Programm nicht veröffentlicht ist: Bei einem abgelehnten Talk steht wieder **Annehmen** zur Verfügung, bei einem angenommenen Talk **Ablehnen**. Nach der Veröffentlichung (Abschnitt 7) sind beide Schaltflächen deaktiviert.
 
 ![Alle Einreichungen entschieden](screenshots/24-einreichungen-entschieden.png)
 
@@ -301,7 +304,14 @@ Danach steht der Status auf **Programm veröffentlicht**. Er lässt sich nicht m
 
 Erst mit der Veröffentlichung wird das Programm für Besucher sichtbar. Bis dahin sehen sie auf der Konferenzseite nur den Hinweis, dass noch kein Programm veröffentlicht ist, auch wenn bereits Talks angenommen und eingeplant sind. Du selbst planst und prüfst im Zeitplan-Editor (Abschnitt 6). Das Programm enthält ausschließlich angenommene Talks.
 
-> **Einschränkung:** Auch nach der Veröffentlichung lassen sich Einreichungen ändern und Räume löschen, ohne dass sich das Programm anpasst. Ändere nach der Veröffentlichung daher nichts mehr am Plan.
+Mit der Veröffentlichung wird das Programm festgeschrieben. Alles, was es verändern würde, ist ab dann gesperrt:
+
+- Im **Zeitplan-Editor** lassen sich Talks nicht mehr verschieben, einem anderen Raum zuweisen oder ausplanen. Ein Hinweis oben auf der Seite sagt das, die Karten sind nicht mehr ziehbar und **Ausplanen** entfällt.
+- Bei den **Einreichungen** sind **Annehmen** und **Ablehnen** deaktiviert. Ein abgelehnter Talk bleibt abgelehnt, ein angenommener bleibt angenommen.
+- Ein Raum, in dem ein Talk eingeplant ist, lässt sich nicht löschen.
+- Der Speaker kann einen angenommenen Talk dieser Konferenz weder **bearbeiten** noch **löschen**. Die rote Meldung nennt den Grund (der Text ist derzeit englisch). Abgelehnte Talks und Talks anderer Konferenzen sind nicht betroffen.
+
+Räume ohne Talks, Zeitslots und neue Räume kannst du weiterhin anlegen und entfernen. Eine Rücknahme der Veröffentlichung, um das Programm doch noch zu ändern, gibt es nicht. Prüfe den Plan daher gründlich, bevor du veröffentlichst.
 
 ## 8. Besucher: Programm ansehen
 
@@ -333,4 +343,4 @@ Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Ana
 
 - Es gibt keine E-Mail-Benachrichtigung an Speaker; sie sehen Entscheidung, Zeit und Raum in der Anwendung (Abschnitt 4.5).
 - Nach dem Öffnen des Call for Speakers sind die Stammdaten gesperrt (Abschnitt 3.2).
-- Nach der Veröffentlichung passt sich das Programm nicht an spätere Änderungen an (Abschnitt 7).
+- Die Veröffentlichung lässt sich nicht zurücknehmen. Danach sind Entscheidungen und Zeitplan gesperrt, ein nachträgliches Ändern des Programms ist nicht vorgesehen (Abschnitt 7).

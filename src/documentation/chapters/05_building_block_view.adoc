@@ -260,17 +260,17 @@ bus ..> conf : talk submitted
 | `Talk` aggregate
 | Title, abstract, tags and soft-delete flag, plus the list of `TalkSubmission` records it has made. Each submission freezes title, abstract and tags at that moment. A submission's outcome is the conference's decision and is *not* part of the aggregate.
 
-| `ISpeakerReplica`, `IConferenceReplica`
-| Minimal copies of other contexts' data: an identity index (`UserId` → `SpeakerId`) and conference names for display. Fed by events, never by a call across the boundary.
+| `ISpeakerReplica`, `IConferenceReplica`, `IPublishedProgramReplica`
+| Minimal copies of other contexts' data: an identity index (`UserId` → `SpeakerId`), conference names for display, and whether a talk is part of a published program (accepted submission plus a conference with a published program), which makes `EditTalk` and `DeleteTalk` fail with a conflict. Fed by events, never by a call across the boundary.
 
 | Talk event handlers (`TalkCreatedEventHandler`, `TalkTitleEditedEventHandler`, ...)
 | One handler per event of the context's own stream; they project into `talk_readmodels`. `TalkSubmittedToConferenceEventHandler` additionally creates the submission as `Pending` in `talk_submission_readmodels`.
 
 | Submission outcome handlers (`TalkSubmissionRegisteredEventHandler`, `TalkSubmissionRejectedEventHandler`, `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`)
-| One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted` or `Rejected` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward.
+| One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted` or `Rejected` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.
 
-| `SpeakerProfileCreatedEventHandler`, `ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `ConferenceDetailsUpdatedEventHandler`
-| Maintain `talk_speaker_replica` and `talk_conference_replica`.
+| `SpeakerProfileCreatedEventHandler`, `ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `ConferenceDetailsUpdatedEventHandler`, `ConferenceStatusChangedEventHandler`
+| Maintain `talk_speaker_replica` and `talk_conference_replica` (the latter including whether the conference has published its program).
 |===
 
 *Interfaces to other contexts:* Talk publishes `TalkSubmittedToConferenceEvent`, carrying the snapshot. It consumes `SpeakerProfileCreatedEvent` (Speaker) and the Conference's conference and submission events. It references the other contexts' types by ID only — the event class names are mirrored as string constants because `TalkDependencyRules` forbids referencing the other domains.

@@ -85,10 +85,13 @@ public class ResultTests
     {
         var notFound = Error.NotFound("a");
         var forbidden = Error.Forbidden("b");
+        var conflict = Error.Conflict("c");
 
         Assert.Equal(ErrorType.NotFound, notFound.Type);
         Assert.Equal("a", notFound.Message);
         Assert.Equal(ErrorType.Forbidden, forbidden.Type);
         Assert.Equal("b", forbidden.Message);
+        Assert.Equal(ErrorType.Conflict, conflict.Type);
+        Assert.Equal("c", conflict.Message);
     }
 }

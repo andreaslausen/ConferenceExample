@@ -1,4 +1,5 @@
 using ConferenceExample.Talk.Domain;
+using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 
@@ -6,7 +7,8 @@ namespace ConferenceExample.Talk.Application.EditTalk;
 
 public class EditTalkCommandHandler(
     ITalkRepository talkRepository,
-    ICurrentSpeakerProvider currentSpeakerProvider
+    ICurrentSpeakerProvider currentSpeakerProvider,
+    IPublishedProgramReplica publishedProgram
 ) : IEditTalkCommandHandler
 {
     public async Task<Result> Handle(EditTalkCommand command)
@@ -33,6 +35,12 @@ public class EditTalkCommandHandler(
         if (ownershipError is not null)
         {
             return ownershipError;
+        }
+
+        // The published program shows the talk as it was accepted and does not follow edits.
+        if (await publishedProgram.IsInPublishedProgram(talk.Id))
+        {
+            return TalkInPublishedProgram.Error("changed");
         }
 
         talk.EditTitle(new TalkTitle(command.Title));

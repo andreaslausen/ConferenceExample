@@ -9,6 +9,8 @@ namespace ConferenceExample.Talk.Persistence.Projections;
 /// </summary>
 public class ConferenceDocument
 {
+    public const string CollectionName = "talk_conference_replica";
+
     [BsonId]
     [BsonRepresentation(BsonType.String)]
     [BsonElement("_id")]
@@ -16,6 +18,13 @@ public class ConferenceDocument
 
     [BsonElement("name")]
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether the conference has published its program, which can no longer be undone. A talk
+    /// accepted by such a conference is part of that program.
+    /// </summary>
+    [BsonElement("programPublished")]
+    public bool ProgramPublished { get; set; }
 
     /// <summary>
     /// Version of the conference's event stream this copy reflects, so an event delivered again —

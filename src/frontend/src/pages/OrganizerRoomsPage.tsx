@@ -56,7 +56,11 @@ export default function OrganizerRoomsPage() {
       { params: { path: { conferenceId: id, roomId: room.id } } },
     );
     if (error) {
-      toast({ title: "Raum konnte nicht gelöscht werden.", variant: "destructive" });
+      toast({
+        title: "Raum konnte nicht gelöscht werden.",
+        description: (error as { detail?: string | null }).detail ?? undefined,
+        variant: "destructive",
+      });
       return;
     }
     setRooms((prev) => prev.filter((r) => r.id !== room.id));

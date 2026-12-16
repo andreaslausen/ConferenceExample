@@ -63,6 +63,16 @@ room is validated as one final position; don't replace that with two separate ca
 `UnscheduleTalk` takes any talk that has a slot (also a rejected one) out of the schedule again; one
 `TalkUnscheduledEvent` clears slot and room (`DELETE .../talks/{talkId}/schedule`, 409 without a slot).
 
+### The published program is locked
+
+Once the conference status is `ProgramPublished` (which can't be undone), the Conference aggregate refuses
+`AcceptTalk`, `RejectTalk`, `ScheduleTalk`, `AssignTalkToRoom` and `UnscheduleTalk` with a `DomainException` (409),
+so the program can't drift from what was published. `RemoveRoom` refuses (409) any room a talk of the conference
+still has, regardless of status. The Talk BC has to apply the same lock to the speaker's own side: it can't see the
+conference, so `IPublishedProgramReplica` (see below) answers "was this talk accepted by a conference with a published
+program?", and `EditTalkCommandHandler`/`DeleteTalkCommandHandler` return `Error.Conflict` (409) when it does. There is no
+way to unpublish; that is deliberate.
+
 ### Co-speakers
 
 The owner (and only the owner) manages a talk's co-speakers via `Talk.AddCoSpeaker` /
@@ -92,6 +102,10 @@ domain events — never a synchronous call or a shared model across the boundary
   `*ReadModelRepository` and not covered by the CQRS rule below.
 - `Talk.Domain.ConferenceManagement.IConferenceReplica` — conference names, so a speaker's
   submission list reads as names rather than ids. Display data only.
+- `Talk.Domain.ConferenceManagement.IPublishedProgramReplica` — "is this talk part of a published program?". Combines the
+  submission read model (status `Accepted`, set by the Conference BC's decisions) with the conference replica's
+  `programPublished` flag (set by `ConferenceStatusChangedEventHandler`) at read time, so it doesn't depend on the order in
+  which the two events arrive. Command handlers use it; it is a `*Replica`, not a `*ReadModelRepository`.
 - `Conference.Persistence.Projections.ISpeakerDocumentRepository` — speaker profiles, read once
   when a submission is registered to freeze the speaker's details into it.
 
@@ -198,7 +212,9 @@ events of the same aggregate have been applied. When you write or change a proje
   nothing. Replicas without a document version of their own guard the same way (`SpeakerDocument`,
   Talk's `ConferenceDocument`).
 - Handlers that move a status forward (Talk's `TalkSubmissionStatusUpdater`, used by the four submission-outcome
-  handlers) only move it forward.
+  handlers) only move it forward. The two decisions (`Accepted`, `Rejected`) are the exception: the organizer may change
+  their mind until the program is published, so a decision applies when its stream version is newer than the last one
+  (`TalkSubmissionDocument.DecisionVersion`).
 - Handlers that act on the write side (Conference's `TalkSubmittedToConferenceEventHandler` registering a submission)
   first check whether the work was already done.
 - If a handler needs data that comes from *another* aggregate's events and it is missing, **throw**

@@ -48,7 +48,11 @@ export default function EditTalkPage() {
     });
 
     if (error) {
-      toast({ title: "Fehler beim Speichern.", variant: "destructive" });
+      toast({
+        title: "Fehler beim Speichern.",
+        description: (error as { detail?: string | null }).detail ?? undefined,
+        variant: "destructive",
+      });
       setSaving(false);
       return;
     }

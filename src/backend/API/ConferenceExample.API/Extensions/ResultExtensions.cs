@@ -14,7 +14,8 @@ namespace ConferenceExample.API.Extensions;
 /// <summary>
 /// Translates the application layer's <c>Result</c> / <c>Result&lt;T&gt;</c> of each bounded
 /// context into an HTTP response: the success callback produces the success response, a failure
-/// becomes a <see cref="ProblemDetails"/> (404 for not found, 403 for forbidden).
+/// becomes a <see cref="ProblemDetails"/> (404 for not found, 403 for forbidden, 409 for a
+/// conflict with the state of another bounded context's data).
 /// </summary>
 public static class ResultExtensions
 {
@@ -70,6 +71,7 @@ public static class ResultExtensions
             {
                 TalkErrorType.NotFound => StatusCodes.Status404NotFound,
                 TalkErrorType.Forbidden => StatusCodes.Status403Forbidden,
+                TalkErrorType.Conflict => StatusCodes.Status409Conflict,
                 _ => throw new ArgumentOutOfRangeException(nameof(error)),
             },
             error.Message
@@ -80,7 +82,12 @@ public static class ResultExtensions
             new ProblemDetails
             {
                 Status = status,
-                Title = status == StatusCodes.Status404NotFound ? "Not Found" : "Forbidden",
+                Title = status switch
+                {
+                    StatusCodes.Status404NotFound => "Not Found",
+                    StatusCodes.Status409Conflict => "Conflict",
+                    _ => "Forbidden",
+                },
                 Detail = detail,
             }
         )

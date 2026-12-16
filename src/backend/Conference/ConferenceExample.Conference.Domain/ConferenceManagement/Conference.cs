@@ -281,11 +281,15 @@ public class Conference : AggregateRoot
 
     public void AcceptTalk(TalkId talkId)
     {
+        EnsureProgramIsNotPublished();
+
         RaiseEvent(new TalkAcceptedEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
     }
 
     public void RejectTalk(TalkId talkId)
     {
+        EnsureProgramIsNotPublished();
+
         RaiseEvent(new TalkRejectedEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
     }
 
@@ -298,6 +302,8 @@ public class Conference : AggregateRoot
     /// </summary>
     public void ScheduleTalk(TalkId talkId, Time slot, RoomId? roomId = null)
     {
+        EnsureProgramIsNotPublished();
+
         var talk = FindTalk(talkId.Value);
         EnsureTalkCanBePlanned(talk);
         EnsureWithinConferenceDays(slot);
@@ -338,6 +344,8 @@ public class Conference : AggregateRoot
     /// </summary>
     public void AssignTalkToRoom(TalkId talkId, RoomId roomId)
     {
+        EnsureProgramIsNotPublished();
+
         var room = FindRoom(roomId);
         var talk = FindTalk(talkId.Value);
         EnsureTalkCanBePlanned(talk);
@@ -360,6 +368,8 @@ public class Conference : AggregateRoot
     /// </summary>
     public void UnscheduleTalk(TalkId talkId)
     {
+        EnsureProgramIsNotPublished();
+
         var talk = FindTalk(talkId.Value);
 
         if (talk.Slot is null)
@@ -456,12 +466,21 @@ public class Conference : AggregateRoot
         RaiseEvent(new RoomAddedEvent(Id.Value, DateTimeOffset.UtcNow, roomId.Value, name.Value));
     }
 
+    /// <summary>
+    /// Removes a room that no talk uses. A talk that was scheduled into the room keeps it until it
+    /// is taken out of the schedule, so a room in use cannot disappear from under the program.
+    /// </summary>
     public void RemoveRoom(RoomId roomId)
     {
-        if (!_rooms.Any(r => r.Id == roomId))
-        {
-            throw new NotPartOfConferenceException(
+        var room = _rooms.FirstOrDefault(r => r.Id == roomId)
+            ?? throw new NotPartOfConferenceException(
                 $"Room with id '{roomId.Value}' does not exist for this conference."
+            );
+
+        if (_talks.Any(t => t.Room?.Id == roomId))
+        {
+            throw new DomainException(
+                $"The room '{room.Name.Value}' is used by scheduled talks and cannot be removed. Take the talks out of the schedule first."
             );
         }
 
@@ -651,6 +670,21 @@ public class Conference : AggregateRoot
 
     private static Time? ToTime(DateTimeOffset? start, DateTimeOffset? end) =>
         start is { } s && end is { } e ? new Time(s, e) : null;
+
+    /// <summary>
+    /// Once the program is published, visitors rely on it. Decisions on talks and changes to the
+    /// schedule would make it differ from what was published, and publishing cannot be undone, so
+    /// they are refused for good.
+    /// </summary>
+    private void EnsureProgramIsNotPublished()
+    {
+        if (Status == ConferenceStatus.ProgramPublished)
+        {
+            throw new DomainException(
+                "The program has been published and can no longer be changed. Talks can no longer be accepted, rejected, scheduled or taken out of the schedule."
+            );
+        }
+    }
 
     private void EnsureIsEditable()
     {

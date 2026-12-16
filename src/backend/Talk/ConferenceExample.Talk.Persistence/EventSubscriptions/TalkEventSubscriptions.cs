@@ -3,6 +3,7 @@ using ConferenceExample.Talk.Domain.TalkManagement.Events;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceStatusChanged;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
@@ -30,8 +31,9 @@ namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
 ///
 /// Besides its own events, the Talk BC listens to two other contexts:
 /// the Speaker BC, to learn which speaker profile belongs to which account, and the Conference BC,
-/// to learn what became of a submission (registered, accepted, rejected, or refused outright) and
-/// when and where an accepted talk takes place.
+/// to learn what became of a submission (registered, accepted, rejected, or refused outright),
+/// when and where an accepted talk takes place, and whether the conference has published its
+/// program.
 /// It keeps no other copy of their state.
 /// </summary>
 public static class TalkEventSubscriptions
@@ -51,6 +53,7 @@ public static class TalkEventSubscriptions
     private const string ConferenceCreatedEventType = "ConferenceCreatedEvent";
     private const string ConferenceRenamedEventType = "ConferenceRenamedEvent";
     private const string ConferenceDetailsUpdatedEventType = "ConferenceDetailsUpdatedEvent";
+    private const string ConferenceStatusChangedEventType = "ConferenceStatusChangedEvent";
 
     public static void Subscribe(IEventBus eventBus, IServiceScopeFactory scopeFactory)
     {
@@ -181,6 +184,14 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             ConferenceDetailsUpdatedEventType,
+            (h, e) => h.Handle(e)
+        );
+
+        // Conference BC: publication of the program, which locks the accepted talks
+        SubscribeHandler<IConferenceStatusChangedEventHandler>(
+            eventBus,
+            scopeFactory,
+            ConferenceStatusChangedEventType,
             (h, e) => h.Handle(e)
         );
     }

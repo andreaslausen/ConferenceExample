@@ -2437,6 +2437,169 @@ public class ConferenceTests
         Assert.Equal(roomIds[0], conference.Talks[1].Room!.Id);
     }
 
+    [Fact]
+    public void AcceptTalk_WhenProgramIsPublished_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds) = CreateConferenceWithPublishedProgram();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => conference.AcceptTalk(talkIds[2]));
+        Assert.Contains("program has been published", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Equal(TalkStatus.Rejected, conference.Talks[2].Status);
+    }
+
+    [Fact]
+    public void RejectTalk_WhenProgramIsPublished_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds) = CreateConferenceWithPublishedProgram();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => conference.RejectTalk(talkIds[0]));
+        Assert.Contains("program has been published", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Equal(TalkStatus.Accepted, conference.Talks[0].Status);
+    }
+
+    [Fact]
+    public void ScheduleTalk_WhenProgramIsPublished_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds) = CreateConferenceWithPublishedProgram();
+        var elevenToTwelve = new Time(At(18, 11), At(18, 12));
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.ScheduleTalk(talkIds[0], elevenToTwelve)
+        );
+        Assert.Contains("program has been published", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Equal(NineToTen(), conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void AssignTalkToRoom_WhenProgramIsPublished_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds) = CreateConferenceWithPublishedProgram();
+        var otherRoom = conference.Rooms.Last();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() =>
+            conference.AssignTalkToRoom(talkIds[0], otherRoom.Id)
+        );
+        Assert.Contains("program has been published", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.NotEqual(otherRoom.Id, conference.Talks[0].Room!.Id);
+    }
+
+    [Fact]
+    public void UnscheduleTalk_WhenProgramIsPublished_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds) = CreateConferenceWithPublishedProgram();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => conference.UnscheduleTalk(talkIds[0]));
+        Assert.Contains("program has been published", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.NotNull(conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void RemoveRoom_UsedByAScheduledTalk_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ClearUncommittedEvents();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => conference.RemoveRoom(roomIds[0]));
+        Assert.Contains("Room 1", exception.Message);
+        Assert.Contains("used by scheduled talks", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Equal(2, conference.Rooms.Count);
+    }
+
+    [Fact]
+    public void RemoveRoom_UsedByARejectedTalk_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.RejectTalk(talkIds[0]);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => conference.RemoveRoom(roomIds[0]));
+    }
+
+    [Fact]
+    public void RemoveRoom_OtherRoomThanTheOneAScheduledTalkUses_RemovesIt()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ScheduleTalk(talkIds[1], NineToTen());
+
+        // Act
+        conference.RemoveRoom(roomIds[1]);
+
+        // Assert
+        Assert.Equal(roomIds[0], Assert.Single(conference.Rooms).Id);
+    }
+
+    [Fact]
+    public void RemoveRoom_AfterTheTalkWasTakenOutOfTheSchedule_RemovesIt()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.UnscheduleTalk(talkIds[0]);
+
+        // Act
+        conference.RemoveRoom(roomIds[0]);
+
+        // Assert
+        Assert.Equal(roomIds[1], Assert.Single(conference.Rooms).Id);
+    }
+
+    [Fact]
+    public void RemoveRoom_WhenProgramIsPublishedAndNoTalkUsesTheRoom_RemovesIt()
+    {
+        // Arrange
+        var (conference, _) = CreateConferenceWithPublishedProgram();
+        var unusedRoom = new RoomId(GuidV7.NewGuid());
+        // A room added after publication is unused, so nothing in the program depends on it.
+        conference.AddRoom(unusedRoom, new Text("Room 3"));
+
+        // Act
+        conference.RemoveRoom(unusedRoom);
+
+        // Assert
+        Assert.DoesNotContain(conference.Rooms, r => r.Id == unusedRoom);
+    }
+
+    /// <summary>
+    /// A conference whose program is published: two accepted talks, both scheduled into one of the
+    /// two rooms at 09:00 on the first day, and a third talk that was rejected.
+    /// </summary>
+    private static (
+        ConferenceAggregate Conference,
+        TalkId[] TalkIds
+    ) CreateConferenceWithPublishedProgram()
+    {
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(3);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ScheduleTalk(talkIds[1], NineToTen(), roomIds[1]);
+        conference.RejectTalk(talkIds[2]);
+        conference.ChangeStatus(ConferenceStatus.ProgramPublished);
+        conference.ClearUncommittedEvents();
+        return (conference, talkIds);
+    }
+
     /// <summary>
     /// A conference on 18 and 19 May 2027 in call-for-speakers status, with the given number of
     /// submitted (and by default accepted) talks of one talk type, and two rooms.
