@@ -33,7 +33,8 @@ public class UpdateConferenceDetailsCommandHandler(
             return Error.NotFound($"Conference with id {conference.Id.Value} not found.");
         }
 
-        // The command replaces the details as a whole: omitted dates are removed, not kept.
+        // The command replaces the details as a whole: omitted dates, description, website, notes
+        // and deadline are removed, not kept.
         conference.UpdateDetails(
             new Text(command.Name),
             ConferenceDetailsMapper.ToTime(command.Start, command.End),
@@ -44,7 +45,11 @@ public class UpdateConferenceDetailsCommandHandler(
                 command.State,
                 command.PostalCode,
                 command.Country
-            )
+            ),
+            ConferenceDetailsMapper.ToText(command.Description),
+            ConferenceDetailsMapper.ToWebsite(command.Website),
+            ConferenceDetailsMapper.ToText(command.SpeakerNotes),
+            command.SubmissionDeadline
         );
         await conferenceRepository.Save(conference);
 

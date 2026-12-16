@@ -26,6 +26,10 @@ public class ConferenceDetailsUpdatedEventHandler(IConferenceDocumentRepository 
         readModel.State = payload.State;
         readModel.PostalCode = payload.PostalCode;
         readModel.Country = payload.Country;
+        readModel.Description = payload.Description;
+        readModel.Website = payload.Website;
+        readModel.SpeakerNotes = payload.SpeakerNotes;
+        readModel.SubmissionDeadline = payload.SubmissionDeadline;
 
         readModel.LastModifiedAt = storedEvent.OccurredAt;
         readModel.Version = storedEvent.Version;
@@ -42,6 +46,10 @@ public class ConferenceDetailsUpdatedEventHandler(IConferenceDocumentRepository 
         string? City,
         string? State,
         string? PostalCode,
-        string? Country
+        string? Country,
+        string? Description = null,
+        string? Website = null,
+        string? SpeakerNotes = null,
+        DateTimeOffset? SubmissionDeadline = null
     );
 }

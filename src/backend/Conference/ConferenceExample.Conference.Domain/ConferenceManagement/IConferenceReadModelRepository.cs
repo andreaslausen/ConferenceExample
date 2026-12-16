@@ -12,11 +12,14 @@ public interface IConferenceReadModelRepository
 
     /// <summary>
     /// Returns the conferences that are visible to everyone (everything past Draft), optionally only
-    /// those in the given status.
+    /// those in the given status. When <paramref name="openForSubmissionsAt"/> is given, only the
+    /// conferences a talk can be submitted to at that moment: call for speakers open, submission
+    /// deadline (if any) not yet passed.
     /// </summary>
     Task<(IReadOnlyList<ConferenceReadModel> Items, int TotalCount)> GetAll(
         PageRequest pageRequest,
-        ConferenceStatus? status = null
+        ConferenceStatus? status = null,
+        DateTimeOffset? openForSubmissionsAt = null
     );
     Task<(IReadOnlyList<ConferenceReadModel> Items, int TotalCount)> GetByOrganizerId(
         OrganizerId organizerId,

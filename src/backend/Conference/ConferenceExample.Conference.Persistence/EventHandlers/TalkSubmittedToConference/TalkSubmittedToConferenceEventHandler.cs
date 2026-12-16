@@ -63,7 +63,13 @@ public class TalkSubmittedToConferenceEventHandler(
         var registered = conference.Talks.Any(t => t.Id == talk);
         if (!registered)
         {
-            conference.SubmitTalk(talk, new TalkTypeId(new GuidV7(payload.TalkTypeId)));
+            // The deadline is judged by when the speaker submitted, not by when this handler gets
+            // to it: a redelivery or a backlog must not turn a timely submission into a late one.
+            conference.SubmitTalk(
+                talk,
+                new TalkTypeId(new GuidV7(payload.TalkTypeId)),
+                storedEvent.OccurredAt
+            );
 
             // Read before saving: Save clears the uncommitted events.
             registered = conference

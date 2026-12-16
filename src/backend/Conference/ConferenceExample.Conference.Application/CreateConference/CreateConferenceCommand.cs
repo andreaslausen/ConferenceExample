@@ -9,5 +9,9 @@ public record CreateConferenceCommand(
     string? City,
     string? State,
     string? PostalCode,
-    string? Country
+    string? Country,
+    string? Description,
+    string? Website,
+    string? SpeakerNotes,
+    DateTimeOffset? SubmissionDeadline
 );

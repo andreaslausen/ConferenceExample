@@ -17,4 +17,7 @@ public enum SubmissionRejectionReason
 
     /// <summary>The talk is already part of the conference.</summary>
     AlreadySubmitted = 3,
+
+    /// <summary>The conference's submission deadline has passed.</summary>
+    SubmissionDeadlinePassed = 4,
 }

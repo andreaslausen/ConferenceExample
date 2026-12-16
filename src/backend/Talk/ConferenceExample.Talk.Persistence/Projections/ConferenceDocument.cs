@@ -28,6 +28,14 @@ public class ConferenceDocument
     public string Status { get; set; } = string.Empty;
 
     /// <summary>
+    /// The last moment a talk can be submitted, as of <see cref="Version"/>; none when the
+    /// conference has no deadline. Stored as a point in time (UTC) so it can be compared in a query.
+    /// </summary>
+    [BsonElement("submissionDeadline")]
+    [BsonRepresentation(BsonType.DateTime)]
+    public DateTimeOffset? SubmissionDeadline { get; set; }
+
+    /// <summary>
     /// Whether the conference has published its program, which can no longer be undone. A talk
     /// accepted by such a conference is part of that program.
     /// </summary>

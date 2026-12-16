@@ -5,9 +5,11 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { SpeakerInfo, WebsiteLink } from "../shared/components/ConferenceCallInfo";
 import { submissionReasonText } from "../shared/lib/submissionReason";
 
 type Conference = components["schemas"]["GetAllConferencesDto"];
+type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
 type TalkType = components["schemas"]["GetConferenceTalkTypesDto"];
 type Submission = components["schemas"]["GetTalkSubmissionsDto"];
 
@@ -15,9 +17,6 @@ type Submission = components["schemas"]["GetTalkSubmissionsDto"];
 // instead of after a "submitted" message.
 const OUTCOME_POLL_MS = 500;
 const OUTCOME_ATTEMPTS = 10;
-
-// ConferenceStatus.CallForSpeakers in the API's numeric enum.
-const CALL_FOR_SPEAKERS = 1;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -32,6 +31,7 @@ export default function SubmitTalkPage() {
 
   const [conferences, setConferences] = useState<Conference[]>([]);
   const [talkTypes, setTalkTypes] = useState<TalkType[]>([]);
+  const [conferenceDetail, setConferenceDetail] = useState<ConferenceDetail | null>(null);
   const [loadingConferences, setLoadingConferences] = useState(true);
   const [loadingTalkTypes, setLoadingTalkTypes] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -50,7 +50,7 @@ export default function SubmitTalkPage() {
   useEffect(() => {
     apiClient
       .GET("/api/Conferences", {
-        params: { query: { page: 1, pageSize: 100, status: CALL_FOR_SPEAKERS } },
+        params: { query: { page: 1, pageSize: 100, acceptingSubmissions: true } },
       })
       .then(({ data }) => {
         setConferences(data?.items ?? []);
@@ -62,6 +62,7 @@ export default function SubmitTalkPage() {
     setConferenceId(value);
     setTalkTypeId("");
     setTalkTypes([]);
+    setConferenceDetail(null);
     setLoadingTalkTypes(value !== "");
   }
 
@@ -76,6 +77,11 @@ export default function SubmitTalkPage() {
         if (cancelled) return;
         setTalkTypes(data ?? []);
         setLoadingTalkTypes(false);
+      });
+    apiClient
+      .GET("/api/Conferences/{id}", { params: { path: { id: conferenceId } } })
+      .then(({ data }) => {
+        if (!cancelled) setConferenceDetail(data ?? null);
       });
     return () => {
       cancelled = true;
@@ -99,7 +105,7 @@ export default function SubmitTalkPage() {
       toast({
         title:
           response.status === 409
-            ? "Einreichung nicht möglich: Die Konferenz nimmt keine Einreichungen mehr an, oder der Talk ist dort schon eingereicht."
+            ? "Einreichung nicht möglich: Die Konferenz nimmt keine Einreichungen mehr an (Call for Speakers geschlossen oder Einreichungsfrist abgelaufen), oder der Talk ist dort schon eingereicht."
             : "Einreichung fehlgeschlagen.",
         variant: "destructive",
       });
@@ -179,6 +185,23 @@ export default function SubmitTalkPage() {
               ))}
             </select>
           </div>
+
+          {conferenceDetail &&
+            (conferenceDetail.description ||
+              conferenceDetail.website ||
+              conferenceDetail.speakerNotes ||
+              conferenceDetail.submissionDeadline) && (
+            <div className="border-border space-y-3 rounded-md border p-4">
+              {conferenceDetail.description && (
+                <p className="text-sm whitespace-pre-wrap">{conferenceDetail.description}</p>
+              )}
+              {conferenceDetail.website && <WebsiteLink website={conferenceDetail.website} />}
+              <SpeakerInfo
+                submissionDeadline={conferenceDetail.submissionDeadline}
+                speakerNotes={conferenceDetail.speakerNotes}
+              />
+            </div>
+          )}
 
           <div>
             <label htmlFor="talkType" className="mb-1.5 block text-sm font-medium">

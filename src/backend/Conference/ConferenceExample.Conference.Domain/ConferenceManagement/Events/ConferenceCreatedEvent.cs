@@ -2,6 +2,10 @@ using ConferenceExample.Conference.Domain;
 
 namespace ConferenceExample.Conference.Domain.ConferenceManagement.Events;
 
+/// <summary>
+/// Events stored before the description, website, speaker notes and submission deadline existed
+/// carry none of them.
+/// </summary>
 public record ConferenceCreatedEvent(
     Guid AggregateId,
     DateTimeOffset OccurredAt,
@@ -15,5 +19,9 @@ public record ConferenceCreatedEvent(
     string? PostalCode,
     string? Country,
     Guid OrganizerId,
-    string Status
+    string Status,
+    string? Description = null,
+    string? Website = null,
+    string? SpeakerNotes = null,
+    DateTimeOffset? SubmissionDeadline = null
 ) : IDomainEvent;

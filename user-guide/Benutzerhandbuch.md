@@ -89,6 +89,7 @@ Solange die Konferenz im Status **Entwurf** ist:
 
 - **Name ändern:** Klicke auf das Stift-Symbol neben dem Namen, tippe den neuen Namen und bestätige mit **OK**.
 - **Stammdaten ändern:** Klicke auf **Bearbeiten**, ändere Datum, Ort oder Adresse und klicke auf **Speichern**. Ist das Ende vor dem Beginn, bleibt **Speichern** deaktiviert.
+- **Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker:** Diese Angaben sind optional und stehen im selben Formular. Die **Webseite** muss eine vollständige Adresse mit `http://` oder `https://` sein. Die **Einreichungsfrist** ist der letzte Zeitpunkt, zu dem Speaker einen Talk einreichen können (Datum und Uhrzeit in deiner Zeitzone); ohne Frist nimmt die Konferenz Einreichungen an, solange der Call for Speakers geöffnet ist. In den **Hinweisen für Speaker** steht, was die Konferenz in einer Einreichung sehen möchte. Wie die übrigen Stammdaten lassen sich auch diese Angaben nur im Status **Entwurf** ändern.
 - **Datum entfernen:** Leere beide Datumsfelder und speichere.
 - **Löschen:** Eine Konferenz im Entwurf ohne eingereichte Talks lässt sich mit **Konferenz löschen** unwiderruflich entfernen (mit Rückfrage).
 
@@ -133,7 +134,9 @@ Die Konferenz steht danach in der öffentlichen Konferenzliste, und Speaker kön
 
 ![Öffentliche Konferenzliste](screenshots/09-oeffentliche-konferenzliste.png)
 
-> **Hinweis:** Der Call for Speakers lässt sich nur öffnen, wenn Datum, Veranstaltungsort und vollständige Adresse eingetragen sind und mindestens ein Talk-Typ existiert.
+> **Hinweis:** Der Call for Speakers lässt sich nur öffnen, wenn Datum, Veranstaltungsort und vollständige Adresse eingetragen sind und mindestens ein Talk-Typ existiert. Fehlt etwas davon, ist die Schaltfläche **Weiter zu „Call for Speakers“** deaktiviert, und eine rote Meldung nennt, was noch fehlt, zum Beispiel „Zum Öffnen des Call for Speakers fehlen noch: Datum, Adresse (Straße, PLZ), mindestens ein Talk-Typ.“
+
+Der Call for Speakers endet nicht von selbst: Auch nach der Einreichungsfrist bleibt der Status **Call for Speakers**, bis du ihn schließt (Abschnitt 5). Nach der Frist nimmt die Konferenz aber keine Einreichungen mehr an, und sie steht nicht mehr in der Auswahl beim Einreichen.
 
 ## 4. Speaker: Talks einreichen
 
@@ -167,7 +170,7 @@ Der Talk erscheint in **Meine Talks** mit dem Hinweis „Noch nicht eingereicht�
 ### 4.3 Talk bei einer Konferenz einreichen
 
 1. Klicke in **Meine Talks** beim Talk auf **Einreichen**.
-2. Wähle die **Konferenz**. Die Liste enthält nur Konferenzen, die gerade Einreichungen annehmen (Call for Speakers geöffnet). Danach wird die Liste der **Talk-Typen** dieser Konferenz geladen.
+2. Wähle die **Konferenz**. Die Liste enthält nur Konferenzen, die gerade Einreichungen annehmen (Call for Speakers geöffnet und Einreichungsfrist, falls es eine gibt, noch nicht abgelaufen). Danach wird die Liste der **Talk-Typen** dieser Konferenz geladen. Hat die Konferenz Beschreibung, Webseite, Einreichungsfrist oder Hinweise für Speaker angegeben, stehen sie unter der Auswahl.
 3. Wähle den **Talk-Typ** und klicke auf **Einreichen**.
 
 ![Talk einreichen](screenshots/16-talk-einreichen.png)
@@ -180,7 +183,7 @@ Du kannst denselben Talk bei mehreren Konferenzen einreichen. In **Meine Talks**
 
 ![Meine Talks mit eingereichten Talks](screenshots/18-meine-talks-eingereicht.png)
 
-Nimmt die Konferenz die Einreichung nicht an, sagt dir das eine rote Meldung sofort, zum Beispiel „Die Konferenz nimmt keine Einreichungen an.“ Ist der Call for Speakers inzwischen geschlossen, lehnt die Anwendung die Einreichung schon beim Absenden ab. Die Meldung „Talk eingereicht“ erscheint nur, wenn die Konferenz die Einreichung angenommen hat. Eine abgelehnte Einreichung bleibt mit dem Status **Nicht möglich** und der Begründung in der Detailseite stehen.
+Nimmt die Konferenz die Einreichung nicht an, sagt dir das eine rote Meldung sofort, zum Beispiel „Die Konferenz nimmt keine Einreichungen an.“ Ist der Call for Speakers inzwischen geschlossen oder die Einreichungsfrist abgelaufen, lehnt die Anwendung die Einreichung schon beim Absenden ab. Die Meldung „Talk eingereicht“ erscheint nur, wenn die Konferenz die Einreichung angenommen hat. Eine abgelehnte Einreichung bleibt mit dem Status **Nicht möglich** und der Begründung in der Detailseite stehen.
 
 Sind gerade keine Einreichungen möglich, steht statt des Formulars der Hinweis „Zurzeit nimmt keine Konferenz Einreichungen an.“
 
@@ -327,7 +330,7 @@ Besucher brauchen kein Konto.
 
 1. Öffne die Startseite. Die Liste **Konferenzen** zeigt alle Konferenzen, die den Entwurfsstatus verlassen haben, mit Zeitraum, Ort und Status.
 2. Klicke auf eine Konferenz.
-3. Die Seite zeigt Name, Zeitraum, Ort und unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen (Speaker und Co-Speaker) und Talk-Typ. Solange der Organizer das Programm nicht veröffentlicht hat, steht dort „Für diese Konferenz ist noch kein Programm veröffentlicht.“
+3. Die Seite zeigt Name, Zeitraum, Ort, die Webseite der Konferenz und ihre Beschreibung, sofern der Organizer sie angegeben hat. Nimmt die Konferenz Einreichungen an, stehen darunter die Einreichungsfrist und die Hinweise für Speaker. Darunter folgt unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen (Speaker und Co-Speaker) und Talk-Typ. Solange der Organizer das Programm nicht veröffentlicht hat, steht dort „Für diese Konferenz ist noch kein Programm veröffentlicht.“
 4. Liegt das Programm auf mehreren Tagen, steht über der Tabelle je Tag ein Reiter mit Wochentag und Datum (z. B. „Di., 18.05.“). Ein Klick darauf zeigt die Talks dieses Tages unter der Überschrift mit ausgeschriebenem Wochentag („Dienstag, 18.05.2027“). Geöffnet ist zuerst der erste Tag, während der Konferenz der heutige. Bei einem Programm an nur einem Tag gibt es keine Reiter.
 5. Ein Klick auf einen Talk öffnet die Details: Tag, Uhrzeit und Raum, Talk-Typ, Speaker und Co-Speaker, Tags und Abstract. Mit **✕** schließt du sie wieder.
 6. Mit den Auswahlfeldern **Talk-Typ** und **Tag** über der Tabelle zeigst du nur die passenden Talks. **Alle** hebt die Auswahl wieder auf. Das Feld **Talk-Typ** erscheint erst, wenn die Konferenz mehr als einen Talk-Typ im Programm hat, das Feld **Tag**, sobald ein Talk Tags hat.
@@ -354,5 +357,5 @@ Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status.
 Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Analyse** (`Gap-Analyse.md`). Wichtigste Punkte für die tägliche Arbeit:
 
 - Es gibt keine E-Mail-Benachrichtigung an Speaker; sie sehen Entscheidung, Zeit und Raum in der Anwendung (Abschnitt 4.5).
-- Nach dem Öffnen des Call for Speakers sind die Stammdaten gesperrt (Abschnitt 3.2).
+- Nach dem Öffnen des Call for Speakers sind die Stammdaten gesperrt, auch Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker (Abschnitt 3.2). Die Einreichungsfrist muss also vor dem Öffnen feststehen.
 - Die Veröffentlichung lässt sich nicht zurücknehmen. Danach sind Entscheidungen und Zeitplan gesperrt, ein nachträgliches Ändern des Programms ist nicht vorgesehen (Abschnitt 7).

@@ -38,10 +38,16 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     public async Task<ActionResult<PagedResult<GetAllConferencesDto>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
-        [FromQuery] ConferenceStatus? status = null
+        [FromQuery] ConferenceStatus? status = null,
+        [FromQuery] bool acceptingSubmissions = false
     )
     {
-        var (items, totalCount) = await conferenceService.GetAllConferences(page, pageSize, status);
+        var (items, totalCount) = await conferenceService.GetAllConferences(
+            page,
+            pageSize,
+            status,
+            acceptingSubmissions
+        );
         return Ok(new PagedResult<GetAllConferencesDto>(items, totalCount, page, pageSize));
     }
 

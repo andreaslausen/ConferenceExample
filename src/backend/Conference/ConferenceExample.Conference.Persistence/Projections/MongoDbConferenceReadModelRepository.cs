@@ -70,14 +70,22 @@ public class MongoDbConferenceReadModelRepository
                 .ToList(),
             d.Rooms.Select(r => new ConferenceRoomReadModel(r.Id.ToGuid(), r.Name)).ToList(),
             d.TimeSlots.Select(s => new ConferenceTimeSlotReadModel(s.Id.ToGuid(), s.Start, s.End))
-                .ToList()
+                .ToList(),
+            d.Description,
+            d.Website,
+            d.SpeakerNotes,
+            d.SubmissionDeadline
         );
     }
 
     async Task<(
         IReadOnlyList<ConferenceReadModel> Items,
         int TotalCount
-    )> IConferenceReadModelRepository.GetAll(PageRequest pageRequest, ConferenceStatus? status)
+    )> IConferenceReadModelRepository.GetAll(
+        PageRequest pageRequest,
+        ConferenceStatus? status,
+        DateTimeOffset? openForSubmissionsAt
+    )
     {
         var filter = Builders<ConferenceDocument>.Filter.In(
             c => c.Status,
@@ -86,6 +94,21 @@ public class MongoDbConferenceReadModelRepository
         if (status is { } requested)
         {
             filter &= Builders<ConferenceDocument>.Filter.Eq(c => c.Status, requested.ToString());
+        }
+
+        if (openForSubmissionsAt is { } moment)
+        {
+            // A deadline is the last moment a talk can be submitted; a conference without one
+            // accepts submissions for as long as its call is open.
+            filter &=
+                Builders<ConferenceDocument>.Filter.Eq(
+                    c => c.Status,
+                    nameof(ConferenceStatus.CallForSpeakers)
+                )
+                & Builders<ConferenceDocument>.Filter.Or(
+                    Builders<ConferenceDocument>.Filter.Eq(c => c.SubmissionDeadline, null),
+                    Builders<ConferenceDocument>.Filter.Gte(c => c.SubmissionDeadline, moment)
+                );
         }
 
         var countTask = _collection.CountDocumentsAsync(filter);

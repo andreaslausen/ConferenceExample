@@ -36,7 +36,8 @@ public class TalkSubmissionSteps(HttpClient httpClient, ScenarioState state)
                 using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
                 var replica = scope.ServiceProvider.GetRequiredService<ISubmissionWindowReplica>();
                 var closed = await replica.IsClosedForSubmissions(
-                    new ConferenceId(new GuidV7(state.ConferenceId))
+                    new ConferenceId(new GuidV7(state.ConferenceId)),
+                    DateTimeOffset.UtcNow
                 );
                 return closed ? "closed" : null;
             },

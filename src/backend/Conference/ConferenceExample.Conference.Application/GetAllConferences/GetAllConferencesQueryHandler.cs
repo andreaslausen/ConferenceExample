@@ -3,7 +3,8 @@ using ConferenceExample.Conference.Domain.ConferenceManagement;
 namespace ConferenceExample.Conference.Application.GetAllConferences;
 
 public class GetAllConferencesQueryHandler(
-    IConferenceReadModelRepository conferenceReadModelRepository
+    IConferenceReadModelRepository conferenceReadModelRepository,
+    TimeProvider timeProvider
 ) : IGetAllConferencesQueryHandler
 {
     public async Task<(IReadOnlyList<GetAllConferencesDto> Items, int TotalCount)> Handle(
@@ -12,7 +13,8 @@ public class GetAllConferencesQueryHandler(
     {
         var (conferences, totalCount) = await conferenceReadModelRepository.GetAll(
             query.PageRequest,
-            query.Status
+            query.Status,
+            query.AcceptingSubmissions ? timeProvider.GetUtcNow() : null
         );
 
         var items = conferences

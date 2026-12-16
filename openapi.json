@@ -184,6 +184,14 @@
             "schema": {
               "$ref": "#/components/schemas/ConferenceStatus"
             }
+          },
+          {
+            "name": "acceptingSubmissions",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -4827,6 +4835,34 @@
               "null",
               "string"
             ]
+          },
+          "description": {
+            "maxLength": 4000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "maxLength": 2048,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "speakerNotes": {
+            "maxLength": 4000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "submissionDeadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5057,6 +5093,31 @@
               "null",
               "string"
             ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "speakerNotes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "submissionDeadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "organizerId": {
             "type": "string",
@@ -6221,6 +6282,34 @@
               "null",
               "string"
             ]
+          },
+          "description": {
+            "maxLength": 4000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "maxLength": 2048,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "speakerNotes": {
+            "maxLength": 4000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "submissionDeadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

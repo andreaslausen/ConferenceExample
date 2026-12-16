@@ -27,7 +27,11 @@ public class CreateConferenceCommandHandler(
                 command.PostalCode,
                 command.Country
             ),
-            organizerId
+            organizerId,
+            ConferenceDetailsMapper.ToText(command.Description),
+            ConferenceDetailsMapper.ToWebsite(command.Website),
+            ConferenceDetailsMapper.ToText(command.SpeakerNotes),
+            command.SubmissionDeadline
         );
 
         await conferenceRepository.Save(conference);

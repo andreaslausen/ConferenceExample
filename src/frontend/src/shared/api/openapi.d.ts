@@ -563,6 +563,11 @@ export interface components {
             state?: null | string;
             postalCode?: null | string;
             country?: null | string;
+            description?: null | string;
+            website?: null | string;
+            speakerNotes?: null | string;
+            /** Format: date-time */
+            submissionDeadline?: null | string;
         };
         CreateSpeakerProfileDto: {
             firstName: string;
@@ -615,6 +620,11 @@ export interface components {
             state?: null | string;
             postalCode?: null | string;
             country?: null | string;
+            description?: null | string;
+            website?: null | string;
+            speakerNotes?: null | string;
+            /** Format: date-time */
+            submissionDeadline?: null | string;
             /** Format: uuid */
             organizerId: string;
             status: string;
@@ -913,6 +923,11 @@ export interface components {
             state?: null | string;
             postalCode?: null | string;
             country?: null | string;
+            description?: null | string;
+            website?: null | string;
+            speakerNotes?: null | string;
+            /** Format: date-time */
+            submissionDeadline?: null | string;
         };
         UpdateSpeakerProfileDto: {
             firstName: string;
@@ -1013,6 +1028,7 @@ export interface operations {
                 page?: number | string;
                 pageSize?: number | string;
                 status?: components["schemas"]["ConferenceStatus"];
+                acceptingSubmissions?: boolean;
             };
             header?: never;
             path?: never;

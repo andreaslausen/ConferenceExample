@@ -19,5 +19,9 @@ public record ConferenceDetailsReadModel(
     string Status,
     IReadOnlyList<ConferenceTalkTypeReadModel> TalkTypes,
     IReadOnlyList<ConferenceRoomReadModel> Rooms,
-    IReadOnlyList<ConferenceTimeSlotReadModel> TimeSlots
+    IReadOnlyList<ConferenceTimeSlotReadModel> TimeSlots,
+    string? Description = null,
+    string? Website = null,
+    string? SpeakerNotes = null,
+    DateTimeOffset? SubmissionDeadline = null
 );

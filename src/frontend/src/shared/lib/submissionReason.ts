@@ -5,6 +5,7 @@ const REASON_TEXTS: Record<string, string> = {
   NotAcceptingSubmissions: "Die Konferenz nimmt keine Einreichungen an.",
   TalkTypeNotOffered: "Die Konferenz bietet den gewählten Talk-Typ nicht an.",
   AlreadySubmitted: "Der Talk ist bei dieser Konferenz bereits eingereicht.",
+  SubmissionDeadlinePassed: "Die Einreichungsfrist der Konferenz ist abgelaufen.",
 };
 
 const FALLBACK_TEXT = "Die Konferenz hat die Einreichung nicht angenommen.";

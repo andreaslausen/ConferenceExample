@@ -38,6 +38,20 @@ public class ConferenceDocument
     [BsonElement("country")]
     public string? Country { get; set; }
 
+    [BsonElement("description")]
+    public string? Description { get; set; }
+
+    [BsonElement("website")]
+    public string? Website { get; set; }
+
+    [BsonElement("speakerNotes")]
+    public string? SpeakerNotes { get; set; }
+
+    /// <summary>Stored as a point in time (UTC), so it can be compared in a query.</summary>
+    [BsonElement("submissionDeadline")]
+    [BsonRepresentation(BsonType.DateTime)]
+    public DateTimeOffset? SubmissionDeadline { get; set; }
+
     [BsonElement("organizerId")]
     [BsonRepresentation(BsonType.String)]
     public string OrganizerId { get; set; } = string.Empty;

@@ -73,6 +73,15 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         state.LastResponse = await httpClient.GetAsync($"/api/conferences?status={status}");
     }
 
+    [When("an anonymous visitor lists the conferences that accept submissions")]
+    public async Task WhenAnAnonymousVisitorListsTheConferencesThatAcceptSubmissions()
+    {
+        state.SignOut();
+        state.LastResponse = await httpClient.GetAsync(
+            "/api/conferences?acceptingSubmissions=true"
+        );
+    }
+
     [When("the other organizer requests {string} of the conference")]
     public async Task WhenTheOtherOrganizerRequestsOfTheConference(string resource)
     {
@@ -151,6 +160,109 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         );
 
         Assert.Equal(expected, names);
+    }
+
+    [Then(
+        "the conference details eventually show the description {string}, the website {string}, the speaker notes {string} and the submission deadline {string}"
+    )]
+    public async Task ThenTheConferenceDetailsEventuallyShowTheCallDetails(
+        string description,
+        string website,
+        string speakerNotes,
+        string submissionDeadline
+    ) =>
+        await AssertCallDetailsEventuallyShow(
+            description,
+            website,
+            speakerNotes,
+            DateTimeOffset.Parse(submissionDeadline)
+        );
+
+    [Then(
+        "the conference details eventually show no description, website, speaker notes or submission deadline"
+    )]
+    public async Task ThenTheConferenceDetailsEventuallyShowNoCallDetails() =>
+        await AssertCallDetailsEventuallyShow(null, null, null, null);
+
+    [Then(
+        "an anonymous visitor eventually sees the conference with the description {string}, the website {string} and the speaker notes {string}"
+    )]
+    public async Task ThenAnAnonymousVisitorEventuallySeesTheCallDetails(
+        string description,
+        string website,
+        string speakerNotes
+    )
+    {
+        // The conference is a draft until its status change has been projected, and a draft is
+        // only visible to its organizer.
+        state.SignOut();
+        var dto = await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync($"/api/conferences/{state.ConferenceId}");
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                return await response.Content.ReadFromJsonAsync<GetConferenceByIdDto>(
+                    ResponseJsonOptions
+                );
+            },
+            $"GET /api/conferences/{state.ConferenceId} visible to an anonymous visitor"
+        );
+        Assert.Equal(description, dto.Description);
+        Assert.Equal(website, dto.Website);
+        Assert.Equal(speakerNotes, dto.SpeakerNotes);
+    }
+
+    private async Task AssertCallDetailsEventuallyShow(
+        string? description,
+        string? website,
+        string? speakerNotes,
+        DateTimeOffset? submissionDeadline
+    )
+    {
+        // Persisted state: the conference read model in MongoDB.
+        var readModel = await Eventually.Succeeds(
+            async () =>
+            {
+                var model = await GetConferenceReadModel();
+                return
+                    model is not null
+                    && model.Description == description
+                    && model.Website == website
+                    && model.SpeakerNotes == speakerNotes
+                    && model.SubmissionDeadline == submissionDeadline
+                    ? model
+                    : null;
+            },
+            $"Conference {state.ConferenceId} read model showing the call details"
+        );
+        Assert.Equal(description, readModel.Description);
+
+        // Read path: routing, controller and DTO mapping.
+        state.SignInAsOrganizer();
+        var details = await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync($"/api/conferences/{state.ConferenceId}");
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var dto = await response.Content.ReadFromJsonAsync<GetConferenceByIdDto>(
+                    ResponseJsonOptions
+                );
+                return
+                    dto is not null
+                    && dto.Description == description
+                    && dto.Website == website
+                    && dto.SpeakerNotes == speakerNotes
+                    && dto.SubmissionDeadline == submissionDeadline
+                    ? dto
+                    : null;
+            },
+            $"GET /api/conferences/{state.ConferenceId} showing the call details"
+        );
+        Assert.Equal(website, details.Website);
     }
 
     [Then("the conference request fails with status {int}")]
