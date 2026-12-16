@@ -1,0 +1,50 @@
+// The simple input rules the backend enforces, checked up front so a form can say what is wrong
+// before it is sent. The backend stays the authority; keep the limits in step with it
+// (RegistrationRules, TalkType and the Conference aggregate).
+
+export const PASSWORD_MIN_LENGTH = 8;
+export const TALK_TYPE_MIN_MINUTES = 1;
+export const TALK_TYPE_MAX_MINUTES = 720;
+
+const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>.]+(\.[^\s@<>.]+)+$/;
+
+export function emailError(email: string): string | null {
+  return EMAIL_PATTERN.test(email) ? null : "Bitte gib eine gültige E-Mail-Adresse ein.";
+}
+
+export function passwordError(password: string): string | null {
+  const strongEnough =
+    password.length >= PASSWORD_MIN_LENGTH && /\p{L}/u.test(password) && /\d/.test(password);
+  return strongEnough
+    ? null
+    : `Das Passwort braucht mindestens ${PASSWORD_MIN_LENGTH} Zeichen, darunter einen Buchstaben und eine Ziffer.`;
+}
+
+export function talkTypeDurationError(minutes: number): string | null {
+  return Number.isInteger(minutes) &&
+    minutes >= TALK_TYPE_MIN_MINUTES &&
+    minutes <= TALK_TYPE_MAX_MINUTES
+    ? null
+    : `Die Dauer muss zwischen ${TALK_TYPE_MIN_MINUTES} und ${TALK_TYPE_MAX_MINUTES} Minuten liegen.`;
+}
+
+export function titleError(title: string): string | null {
+  return title.trim() === "" ? "Bitte gib einen Titel an." : null;
+}
+
+/** Today as `YYYY-MM-DD` in UTC, the calendar the backend judges conference dates by. */
+export function todayUtc(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * The `detail` of a ProblemDetails error body, when the backend sent one, without the
+ * "(Parameter '...')" suffix .NET appends to the message of an invalid argument.
+ */
+export function problemDetail(error: unknown): string | undefined {
+  const detail = (error as { detail?: string | null } | undefined)?.detail;
+  return detail?.replace(/ \(Parameter '[^']*'\)$/, "") ?? undefined;
+}
+
+/** Said when the backend turns a conference name away because the organizer already uses it. */
+export const CONFERENCE_NAME_TAKEN = "Du hast bereits eine Konferenz mit diesem Namen.";

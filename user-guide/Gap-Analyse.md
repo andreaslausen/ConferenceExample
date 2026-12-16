@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung), **G-10** (reichhaltigeres öffentliches Programm, teilweise), **G-11** (Einreichung nach Ende des Call for Speakers) **und G-12** (Konferenz-Stammdaten und Call for Speakers, teilweise); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung), **G-10** (reichhaltigeres öffentliches Programm, teilweise), **G-11** (Einreichung nach Ende des Call for Speakers), **G-12** (Konferenz-Stammdaten und Call for Speakers, teilweise) **und G-13** (Eingabevalidierung im Backend); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -18,16 +18,16 @@ Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht k
 Entfernen, Neuladen und Drag & Drop im Editor.
 
 Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden. Das öffentliche Programm zeigt bei mehrtägigen Konferenzen seit G-06 den Tag (Reiter je Tag). Die Planung wird seit G-05 validiert, ein eingeplanter Talk
-lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen. Beim Einreichen werden seit G-11 nur Konferenzen mit geöffnetem Call for Speakers angeboten, eine Ablehnung wird sofort und auf Deutsch gemeldet, und ein Speaker kann eine Einreichung zurückziehen. Seit G-12 hat eine Konferenz optional Beschreibung, Webseite, Hinweise für Speaker und eine Einreichungsfrist, und der Organizer erfährt vor dem Öffnen des Call for Speakers, was noch fehlt.
+lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen. Beim Einreichen werden seit G-11 nur Konferenzen mit geöffnetem Call for Speakers angeboten, eine Ablehnung wird sofort und auf Deutsch gemeldet, und ein Speaker kann eine Einreichung zurückziehen. Seit G-12 hat eine Konferenz optional Beschreibung, Webseite, Hinweise für Speaker und eine Einreichungsfrist, und der Organizer erfährt vor dem Öffnen des Call for Speakers, was noch fehlt. Seit G-13 lehnt das Backend unsinnige Eingaben ab (Talk-Typ-Dauer, leerer Talk-Titel, Konferenzdatum und Einreichungsfrist in der Vergangenheit, doppelter Konferenzname, schwaches Passwort, ungültige E-Mail-Adresse), und das UI prüft dieselben Regeln vorab.
 Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigieren; eine Rücknahme der Veröffentlichung gibt es bewusst nicht (siehe „Bewusst nicht Teil von G-08“).
 
 ## Status je Prozessschritt
 
 | # | Schritt | Status | Kurzbefund |
 |---|---------|--------|-----------|
-| 1 | Registrieren / Anmelden (Organizer, Speaker) | ✅ mit Einschränkung | Rolle frei wählbar (G-09), keine Passwort-/E-Mail-Prüfung (G-13) |
-| 2 | Konferenz anlegen (Name, Datum, Ort, Adresse) | ✅ | Beschreibung, Webseite, Hinweise für Speaker und Einreichungsfrist optional (G-12 teilweise behoben); kein Logo |
-| 3 | Talk-Typen definieren | ✅ mit Einschränkung | Nur anlegen/löschen (G-14), Dauer nicht validiert (G-13) |
+| 1 | Registrieren / Anmelden (Organizer, Speaker) | ✅ mit Einschränkung | Rolle frei wählbar (G-09); E-Mail-Format und Passwortregeln werden geprüft (G-13 behoben) |
+| 2 | Konferenz anlegen (Name, Datum, Ort, Adresse) | ✅ | Beschreibung, Webseite, Hinweise für Speaker und Einreichungsfrist optional (G-12 teilweise behoben); kein Logo; Datum in der Vergangenheit und doppelter Name werden abgelehnt (G-13 behoben) |
+| 3 | Talk-Typen definieren | ✅ mit Einschränkung | Nur anlegen/löschen (G-14); Dauer 1 bis 720 Minuten (G-13 behoben) |
 | 4 | Räume anlegen | ✅ mit Einschränkung | Nur Name, nicht editierbar (G-14) |
 | 5 | Call for Speakers öffnen | ✅ | UI prüft vorab dieselben Voraussetzungen wie das Backend und nennt, was fehlt; optionale Einreichungsfrist (G-12 teilweise behoben) |
 | 6 | Speaker: Profil anlegen | ✅ | Minimales Profil (G-17) |
@@ -363,13 +363,38 @@ englische Meldung); das UI prüft vorab nur die Talk-Typen.
 
 **Bewusst nicht Teil von G-12:** Ein Logo (Datei-Upload gibt es im Projekt nicht). Die Eingabe der neuen Felder schon beim Anlegen im UI (die API nimmt sie an, das Formular „Konferenz erstellen“ bleibt unverändert; sie werden unter „Bearbeiten“ ergänzt).
 Das Ändern von Beschreibung, Webseite, Hinweisen oder Frist nach dem Öffnen des Call for Speakers (gehört zu G-15; die neuen Felder folgen den bisherigen Regeln, die Frist muss also vor dem Öffnen feststehen). Eine Prüfung der Frist gegen
-heute oder gegen den Konferenzbeginn (Eingabevalidierung ist G-13) und ein automatisches Schließen des Call for Speakers nach der Frist. Die Fristzeit gibt der Organizer in der Zeitzone seines Browsers ein, gespeichert wird sie als UTC-Zeitpunkt (Zeitzonen der Konferenz, vgl. G-10). Eine Erinnerung oder
+heute oder gegen den Konferenzbeginn (seit G-13 behoben) und ein automatisches Schließen des Call for Speakers nach der Frist. Die Fristzeit gibt der Organizer in der Zeitzone seines Browsers ein, gespeichert wird sie als UTC-Zeitpunkt (Zeitzonen der Konferenz, vgl. G-10). Eine Erinnerung oder
 Benachrichtigung vor Fristende (G-03/G-21). Markdown oder Formatierung in Beschreibung und Hinweisen (reiner Text mit Zeilenumbrüchen).
 
-**G-13 · Eingabevalidierung im Backend zu lax**
+**G-13 · Eingabevalidierung im Backend zu lax — ✅ behoben (16.12.2026)**
 Per API akzeptiert: Talk-Typ mit Dauer `0`, `-5` und `100000` Minuten; Talk mit leerem Titel; Konferenz mit Datum in der
 Vergangenheit; doppelter Konferenzname; Passwort `1` und die E-Mail `keine-mail` bei der Registrierung. Das UI fängt manches
 (Pflichtfelder, Ende vor Beginn) ab, die API selbst nicht durchgängig.
+
+**Umsetzung:** Formatfehler und unsinnige Werte antworten mit `400` (wie bisher alle `ArgumentException`s der Value Objects), Widersprüche zum Zustand mit `409`.
+- **Talk-Typ-Dauer:** `Conference.DefineTalkType` verlangt 1 bis 720 Minuten (12 Stunden, `TalkType.MinDurationInMinutes` / `MaxDurationInMinutes`), sonst `400`. Das Ereignis-Replay prüft nichts, bestehende Talk-Typen bleiben lesbar.
+- **Talk-Titel:** `Talk.Create` und `Talk.EditTitle` lehnen einen leeren oder nur aus Leerzeichen bestehenden Titel mit `400` ab. Die Prüfung sitzt bewusst im Aggregat und nicht im Konstruktor von `TalkTitle`:
+  Ereignisse werden über diesen Konstruktor wiedergegeben, ein früher gespeicherter leerer Titel soll den Talk nicht unlesbar machen.
+- **Konferenzdatum:** `Conference.Create` und `UpdateDetails` bekommen „jetzt“ übergeben (die Handler lesen es vom `TimeProvider`) und lehnen einen Beginn vor dem heutigen Tag (UTC-Kalendertag, wie die übrigen Tagesvergleiche des Aggregats) mit `400` ab.
+  Beim Ändern gilt die Prüfung nur, wenn sich der Zeitraum ändert: eine Konferenz, deren Datum inzwischen verstrichen ist, lässt sich weiter in den übrigen Details korrigieren; sie lässt sich nur nicht auf ein anderes Datum in der Vergangenheit legen. Ohne Datum gibt es nichts zu prüfen.
+- **Einreichungsfrist (aus G-12):** Die Frist darf nicht in der Vergangenheit liegen (beim Ändern nur, wenn sie geändert wird) und nicht nach dem Beginn der Konferenz (gleich dem Beginn ist erlaubt; geprüft, sobald beides gesetzt ist), sonst `400`.
+- **Doppelter Konferenzname:** Der Name ist je Organizer eindeutig (ohne Beachtung von Groß-/Kleinschreibung und Leerzeichen am Rand); zwei Organizer dürfen denselben Namen verwenden. „Je Organizer“, damit ein Organizer weder erfährt, welche Entwürfe
+  andere angelegt haben (vgl. ADR-7), noch einen Namen blockieren kann. Weil das Aggregat seine Geschwister nicht kennt, fragen `CreateConferenceCommandHandler`, `RenameConferenceCommandHandler` und `UpdateConferenceDetailsCommandHandler` den neuen `IConferenceNameLookup`
+  (Domain; ein `*Lookup`, kein `*ReadModelRepository`; von `MongoDbConferenceReadModelRepository` über das Lesemodell der Konferenzen umgesetzt, gelöschte Konferenzen geben ihren Namen frei). Ein Treffer ist ein erwartbarer Ausgang und kein Verstoß einer Invariante:
+  `Error.Conflict` (neu im Conference-BC, Antwort `409`), `CreateConferenceCommandHandler` liefert dafür jetzt ein `Result<ConferenceCreatedDto>`. Das Lesemodell hinkt dem Event Store um die Zustellzeit des Outbox-Dispatchers hinterher
+  (Millisekunden): zwei Anfragen mit demselben Namen innerhalb dieses Moments können beide durchkommen (siehe „Bewusst nicht Teil“).
+- **Registrierung:** `RegistrationRules` (Authentication) prüft vor dem Anlegen des Kontos die E-Mail-Adresse (eine Adresse der Form `name@domain.tld`, ohne Anzeigenamen und Leerzeichen, Domain mit Punkt, höchstens 254 Zeichen) und das Passwort
+  (mindestens 8, höchstens 128 Zeichen, mindestens ein Buchstabe und eine Ziffer); sonst `400` mit `ErrorResponseDto` (wie die bestehende Meldung „User already exists“). Es gibt kein ASP.NET Identity; die Regeln sind bewusst einfach.
+- **UI:** Registrierung, „Konferenz erstellen“, „Konferenz bearbeiten“ (Beginn und Frist; eine unveränderte, inzwischen verstrichene Angabe blockiert das Speichern nicht), Talk-Typen und Talk anlegen/bearbeiten prüfen dieselben Regeln vorab und zeigen die Meldung am Feld.
+  Antwortet das Backend trotzdem mit einem Fehler, zeigt das UI dessen Meldung (`ProblemDetails.detail`, ohne den „(Parameter …)“-Zusatz von .NET) beziehungsweise bei `409` auf einen Konferenznamen „Du hast bereits eine Konferenz mit diesem Namen.“ Die Regeln stehen in `shared/lib/validation.ts`.
+- **Tests:** Domain-Unit-Tests (`ConferenceInputValidationTests`, Ergänzungen in `TalkTests`, `ResultTests`; Mutation-Score 100 % für Conference und Talk), neue Features `ConferenceInputValidation.feature` (Dauer 0, -5, 721, 100000 `400`, 1 und 720 `201`; Datum gestern `400`, heute `201`;
+  verstrichenes Datum bleibt bei übrigen Änderungen bearbeitbar; Frist in der Vergangenheit und nach dem Beginn `400`; doppelter Name `409`, Schreibweise, anderer Organizer, Umbenennen, Stammdaten) und `Registration.feature` (schwache Passwörter, ungültige E-Mail-Adressen) sowie
+  Szenarien für leere Titel in `TalkManagement.feature`. **Bestehende Testdaten angepasst:** Konferenzen der Akzeptanztests liegen jetzt im Jahr 2099 statt 2027, damit sie nicht in die Vergangenheit rutschen; ein Szenario mit zwei gleichnamigen Konferenzen desselben Organizers benennt die zweite;
+  Konferenzen mit abgelaufener Frist entstehen bei zurückgestelltem Zeitgeber (`AdjustableTimeProvider`).
+
+**Bewusst nicht Teil von G-13:** Eine eindeutige Sperre über Prozesse oder gleichzeitige Anfragen hinweg (Name-Reservierung mit eindeutigem Index in der Datenbank); das Lesemodell genügt für den Normalfall, bestehende Konferenzen mit gleichem Namen bleiben unberührt (keine Migration).
+Eine globale Eindeutigkeit der Namen. Eine Prüfung gegen die Zeitzone des Organizers (maßgeblich ist der UTC-Kalendertag; wer abends in einer westlichen Zeitzone „heute“ eintippt, kann vom UTC-Tag abweichen). Prüfungen weiterer Felder (Abstract, Tags, Raumnamen, Slots in der Vergangenheit),
+eine Rolle der Registrierung (G-09), E-Mail-Bestätigung, Passwort-Hashing mit Salt und Sperre häufiger Passwörter, Passwortprüfung bei der Anmeldung. Deutsche Fehlertexte aus dem Backend (G-18): die Meldungen des Backends bleiben englisch, das UI prüft vorab auf Deutsch.
 
 **G-14 · Räume und Talk-Typen sind nur anlegen/löschen**
 Kein Umbenennen oder Ändern der Dauer, keine Kapazität am Raum. Ein Raum, in dem Talks eingeplant sind, lässt sich seit G-08 nicht mehr löschen; einen Hinweis vorab gibt es nicht, nur die Meldung beim Löschen. Ein Talk-Typ lässt sich nur im Status „Entwurf“ löschen, wenn noch keine Einreichung existieren kann.

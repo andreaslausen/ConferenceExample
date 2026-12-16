@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { CONFERENCE_NAME_TAKEN, problemDetail, todayUtc } from "../shared/lib/validation";
 
 const INPUT_CLASS =
   "border-input bg-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none";
@@ -26,17 +27,21 @@ export default function OrganizerNewConferencePage() {
   const endBeforeStart = start !== "" && end !== "" && end < start;
   // Start and end belong together: either both are set or both are empty.
   const onlyOneDateSet = (start === "") !== (end === "");
-  const dateError = endBeforeStart
-    ? "Das Enddatum darf nicht vor dem Startdatum liegen."
-    : onlyOneDateSet
-      ? "Start- und Enddatum müssen zusammen angegeben werden."
-      : null;
+  // Dates are plain calendar days (YYYY-MM-DD); today is still fine.
+  const startInPast = start !== "" && start < todayUtc();
+  const dateError = startInPast
+    ? "Der Beginn darf nicht in der Vergangenheit liegen."
+    : endBeforeStart
+      ? "Das Enddatum darf nicht vor dem Startdatum liegen."
+      : onlyOneDateSet
+        ? "Start- und Enddatum müssen zusammen angegeben werden."
+        : null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (dateError) return;
     setSubmitting(true);
-    const { data, error } = await apiClient.POST("/api/Conferences", {
+    const { data, error, response } = await apiClient.POST("/api/Conferences", {
       body: {
         name,
         start: start ? new Date(start).toISOString() : undefined,
@@ -50,7 +55,11 @@ export default function OrganizerNewConferencePage() {
       },
     });
     if (error || !data) {
-      toast({ title: "Konferenz konnte nicht erstellt werden.", variant: "destructive" });
+      toast({
+        title: "Konferenz konnte nicht erstellt werden.",
+        description: response.status === 409 ? CONFERENCE_NAME_TAKEN : problemDetail(error),
+        variant: "destructive",
+      });
       setSubmitting(false);
       return;
     }
@@ -90,6 +99,7 @@ export default function OrganizerNewConferencePage() {
             <input
               id="start"
               type="date"
+              min={todayUtc()}
               max={end || undefined}
               value={start}
               onChange={(e) => setStart(e.target.value)}

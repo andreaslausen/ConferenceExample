@@ -7,6 +7,7 @@ namespace ConferenceExample.Conference.Application.RenameConference;
 
 public class RenameConferenceCommandHandler(
     IConferenceRepository conferenceRepository,
+    IConferenceNameLookup conferenceNameLookup,
     ICurrentUserService currentUserService
 ) : IRenameConferenceCommandHandler
 {
@@ -33,7 +34,13 @@ public class RenameConferenceCommandHandler(
             return Error.NotFound($"Conference with id {conference.Id.Value} not found.");
         }
 
-        conference.Rename(new Text(command.Name));
+        var name = new Text(command.Name);
+        if (await conferenceNameLookup.IsTaken(conference.OrganizerId, name, conference.Id))
+        {
+            return ConferenceNames.AlreadyTaken(name);
+        }
+
+        conference.Rename(name);
         await conferenceRepository.Save(conference);
 
         return Result.Success();

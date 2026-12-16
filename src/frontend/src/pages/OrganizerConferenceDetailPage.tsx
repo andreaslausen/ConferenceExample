@@ -5,6 +5,7 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { CONFERENCE_NAME_TAKEN, problemDetail } from "../shared/lib/validation";
 import { DATES_PENDING, LOCATION_PENDING, formatDateRange, formatLocation } from "../shared/lib/conferenceFormat";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
@@ -83,13 +84,17 @@ export default function OrganizerConferenceDetailPage() {
     e?.preventDefault();
     if (!id || !nameInput.trim()) return;
     setSavingName(true);
-    const { error } = await apiClient.PUT("/api/Conferences/{id}/name", {
+    const { error, response } = await apiClient.PUT("/api/Conferences/{id}/name", {
       params: { path: { id } },
       body: { name: nameInput.trim() },
     });
     setSavingName(false);
     if (error) {
-      toast({ title: "Umbenennung fehlgeschlagen.", variant: "destructive" });
+      toast({
+        title: "Umbenennung fehlgeschlagen.",
+        description: response.status === 409 ? CONFERENCE_NAME_TAKEN : problemDetail(error),
+        variant: "destructive",
+      });
       return;
     }
     setConference((c) => c ? { ...c, name: nameInput.trim() } : c);

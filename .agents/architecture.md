@@ -86,6 +86,24 @@ are replaced as a whole by `UpdateDetails` and follow the same rule as the other
 `GET /api/Conferences?acceptingSubmissions=true` lists only conferences in `CallForSpeakers` whose deadline has not passed
 (`IConferenceReadModelRepository.GetAll(..., openForSubmissionsAt)`, evaluated in the database query before paging).
 
+### Input validation
+
+Input that makes no sense is refused with 400 (an `ArgumentException`, mapped by `ValidationExceptionHandler`, from the value
+objects and from the aggregate method that takes the value); a request that contradicts existing state is 409 (`DomainException`,
+or a `Result` with `Error.Conflict`). The rules: a talk type lasts 1 to 720 minutes (`TalkType.MinDurationInMinutes` /
+`MaxDurationInMinutes`); a talk title is not blank (checked in `Talk.Create`/`EditTitle`, *not* in the `TalkTitle` constructor, because events
+replay through it and an old title must still load); a conference does not start before today and its submission deadline is
+neither past nor after the start (`Conference.Create`/`UpdateDetails` are given "now" by the handler from `TimeProvider`; calendar days are UTC;
+`UpdateDetails` judges a start or deadline only when it changes, so a conference whose date has passed can still be corrected). Checks that
+must not run on replay belong in the command methods, never in `ApplyEvent`.
+
+A conference name is unique per organizer (case-insensitive, trimmed). The aggregate cannot see its siblings, so `CreateConference`,
+`RenameConference` and `UpdateConferenceDetails` handlers ask `IConferenceNameLookup` (a `*Lookup` on the conference read model,
+see "Three interfaces, one projection") and answer `Error.Conflict` (409). It lags the event store by the outbox delivery time, so
+two simultaneous requests can both pass. Registration is checked by `RegistrationRules` in `ConferenceExample.Authentication` (email format;
+password of 8 to 128 characters with a letter and a digit; 400 with the usual `ErrorResponseDto`). The frontend repeats the simple rules in
+`src/shared/lib/validation.ts`; keep the two in step.
+
 ### Planning rules
 
 The Conference aggregate guards the schedule (`ScheduleTalk`, `AssignTalkToRoom`, `AddTimeSlot`;

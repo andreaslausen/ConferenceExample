@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { problemDetail, titleError } from "../shared/lib/validation";
 
 /**
  * Creating a talk is independent of any conference — a talk exists on its own, and is submitted
@@ -16,9 +17,13 @@ export default function NewTalkPage() {
   const [title, setTitle] = useState("");
   const [abstract, setAbstract] = useState("");
   const [tagsInput, setTagsInput] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const titleMessage = submitted ? titleError(title) : null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setSubmitted(true);
+    if (titleError(title)) return;
     setSubmitting(true);
 
     const tags = tagsInput
@@ -26,14 +31,15 @@ export default function NewTalkPage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const { error } = await apiClient.POST("/api/Talks", {
-      body: { title, abstract, tags },
+    const { error, response } = await apiClient.POST("/api/Talks", {
+      body: { title: title.trim(), abstract, tags },
     });
 
     if (error) {
       toast({
         title: "Talk konnte nicht angelegt werden.",
-        description: "Hast du schon ein Speaker-Profil?",
+        description:
+          response.status === 404 ? "Hast du schon ein Speaker-Profil?" : problemDetail(error),
         variant: "destructive",
       });
       setSubmitting(false);
@@ -51,7 +57,7 @@ export default function NewTalkPage() {
       />
       <h1 className="mb-6 text-2xl font-semibold">Neuer Talk</h1>
 
-      <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="max-w-lg space-y-4">
         <div>
           <label htmlFor="title" className="mb-1.5 block text-sm font-medium">
             Titel
@@ -62,8 +68,15 @@ export default function NewTalkPage() {
             onChange={(e) => setTitle(e.target.value)}
             required
             maxLength={100}
+            aria-invalid={titleMessage !== null}
+            aria-describedby={titleMessage ? "title-error" : undefined}
             className="border-input bg-background focus-visible:ring-ring h-9 w-full rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
           />
+          {titleMessage && (
+            <p id="title-error" role="alert" className="text-destructive mt-1 text-sm">
+              {titleMessage}
+            </p>
+          )}
         </div>
 
         <div>

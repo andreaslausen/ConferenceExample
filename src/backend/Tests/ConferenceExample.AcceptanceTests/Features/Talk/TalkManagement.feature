@@ -43,6 +43,34 @@ Feature: Talk Management
     When the speaker creates a talk titled "This title is far too long for a talk and exceeds the maximum of one hundred characters allowed by the system" with abstract "An overview of Domain-Driven Design"
     Then the talk request is rejected with status 400
 
+  Scenario: Creating a talk with an empty title is rejected
+    Given a speaker is registered
+    And the speaker has a profile
+    When the speaker creates a talk titled "" with abstract "An overview of Domain-Driven Design"
+    Then the talk request is rejected with status 400
+
+  Scenario: Creating a talk with a title of only spaces is rejected
+    Given a speaker is registered
+    And the speaker has a profile
+    When the speaker creates a talk titled "   " with abstract "An overview of Domain-Driven Design"
+    Then the talk request is rejected with status 400
+
+  Scenario: Renaming a talk to an empty title is rejected
+    Given a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker tries to rename the talk to ""
+    Then the talk request is rejected with status 400
+    And the talk is stored titled "Introduction to DDD" with abstract "An overview of Domain-Driven Design"
+
+  Scenario: Renaming a talk to a title of only spaces is rejected
+    Given a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker tries to rename the talk to "   "
+    Then the talk request is rejected with status 400
+    And the talk is stored titled "Introduction to DDD" with abstract "An overview of Domain-Driven Design"
+
   Scenario: A talk belongs to its speaker alone
     Given a speaker is registered
     And the speaker has a profile

@@ -54,12 +54,17 @@ public class Conference : AggregateRoot
         Time? conferenceTime,
         Location location,
         OrganizerId organizerId,
+        DateTimeOffset now,
         Text? description = null,
         Website? website = null,
         Text? speakerNotes = null,
         DateTimeOffset? submissionDeadline = null
     )
     {
+        EnsureStartIsNotInThePast(conferenceTime, now);
+        EnsureDeadlineIsNotInThePast(submissionDeadline, now);
+        EnsureDeadlineIsNotAfterStart(submissionDeadline, conferenceTime);
+
         var conference = new Conference();
         conference.RaiseEvent(
             new ConferenceCreatedEvent(
@@ -220,10 +225,17 @@ public class Conference : AggregateRoot
         }
     }
 
+    /// <summary>
+    /// Replaces the details as a whole. A start or deadline that lies in the past is only refused
+    /// when it is being changed: a conference whose date has since passed can still be corrected
+    /// in its other details.
+    /// </summary>
+    /// <param name="now">The moment the change is made, which dates and the deadline are judged by.</param>
     public void UpdateDetails(
         Text name,
         Time? conferenceTime,
         Location location,
+        DateTimeOffset now,
         Text? description = null,
         Website? website = null,
         Text? speakerNotes = null,
@@ -231,6 +243,18 @@ public class Conference : AggregateRoot
     )
     {
         EnsureIsEditable();
+
+        if (conferenceTime != ConferenceTime)
+        {
+            EnsureStartIsNotInThePast(conferenceTime, now);
+        }
+
+        if (submissionDeadline != SubmissionDeadline)
+        {
+            EnsureDeadlineIsNotInThePast(submissionDeadline, now);
+        }
+
+        EnsureDeadlineIsNotAfterStart(submissionDeadline, conferenceTime);
 
         RaiseEvent(
             new ConferenceDetailsUpdatedEvent(
@@ -251,6 +275,47 @@ public class Conference : AggregateRoot
                 submissionDeadline
             )
         );
+    }
+
+    // A conference is on a calendar day, not at a moment: starting today is fine, whatever time of
+    // day the start is given as. Days are UTC calendar days, like everywhere else in this aggregate.
+    private static void EnsureStartIsNotInThePast(Time? conferenceTime, DateTimeOffset now)
+    {
+        if (conferenceTime is { } time && DayOf(time.Start) < DayOf(now))
+        {
+            throw new ArgumentException(
+                "The conference must not start in the past.",
+                nameof(conferenceTime)
+            );
+        }
+    }
+
+    private static void EnsureDeadlineIsNotInThePast(
+        DateTimeOffset? submissionDeadline,
+        DateTimeOffset now
+    )
+    {
+        if (submissionDeadline < now)
+        {
+            throw new ArgumentException(
+                "The submission deadline must not be in the past.",
+                nameof(submissionDeadline)
+            );
+        }
+    }
+
+    private static void EnsureDeadlineIsNotAfterStart(
+        DateTimeOffset? submissionDeadline,
+        Time? conferenceTime
+    )
+    {
+        if (submissionDeadline > conferenceTime?.Start)
+        {
+            throw new ArgumentException(
+                "The submission deadline must not be after the start of the conference.",
+                nameof(submissionDeadline)
+            );
+        }
     }
 
     public bool IsAcceptingTalkSubmissions() => Status == ConferenceStatus.CallForSpeakers;
@@ -606,6 +671,14 @@ public class Conference : AggregateRoot
 
     public void DefineTalkType(TalkTypeId talkTypeId, Text name, int durationInMinutes)
     {
+        if (durationInMinutes is < TalkType.MinDurationInMinutes or > TalkType.MaxDurationInMinutes)
+        {
+            throw new ArgumentException(
+                $"The duration must be between {TalkType.MinDurationInMinutes} and {TalkType.MaxDurationInMinutes} minutes.",
+                nameof(durationInMinutes)
+            );
+        }
+
         EnsureIsEditable();
 
         if (

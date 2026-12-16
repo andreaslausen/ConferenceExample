@@ -7,7 +7,9 @@ namespace ConferenceExample.Conference.Application.UpdateConferenceDetails;
 
 public class UpdateConferenceDetailsCommandHandler(
     IConferenceRepository conferenceRepository,
-    ICurrentUserService currentUserService
+    IConferenceNameLookup conferenceNameLookup,
+    ICurrentUserService currentUserService,
+    TimeProvider timeProvider
 ) : IUpdateConferenceDetailsCommandHandler
 {
     public async Task<Result> Handle(UpdateConferenceDetailsCommand command)
@@ -35,8 +37,14 @@ public class UpdateConferenceDetailsCommandHandler(
 
         // The command replaces the details as a whole: omitted dates, description, website, notes
         // and deadline are removed, not kept.
+        var name = new Text(command.Name);
+        if (await conferenceNameLookup.IsTaken(conference.OrganizerId, name, conference.Id))
+        {
+            return ConferenceNames.AlreadyTaken(name);
+        }
+
         conference.UpdateDetails(
-            new Text(command.Name),
+            name,
             ConferenceDetailsMapper.ToTime(command.Start, command.End),
             ConferenceDetailsMapper.ToLocation(
                 command.LocationName,
@@ -46,6 +54,7 @@ public class UpdateConferenceDetailsCommandHandler(
                 command.PostalCode,
                 command.Country
             ),
+            timeProvider.GetUtcNow(),
             ConferenceDetailsMapper.ToText(command.Description),
             ConferenceDetailsMapper.ToWebsite(command.Website),
             ConferenceDetailsMapper.ToText(command.SpeakerNotes),

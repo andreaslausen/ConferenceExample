@@ -18,7 +18,7 @@ Feature: Conference Program Calendar
     Then the submission eventually has status Submitted
     When the organizer accepts the talk and schedules it in the room "Main Hall"
     And the organizer publishes the program
-    Then the public program calendar eventually has the event "Introduction to DDD" in the room "Main Hall" from "20270518T090000Z" to "20270518T093000Z"
+    Then the public program calendar eventually has the event "Introduction to DDD" in the room "Main Hall" from "20990518T090000Z" to "20990518T093000Z"
     And the calendar event "Introduction to DDD" is described by "Session\nJane Doe, John Smith\n\nAn overview of Domain-Driven Design"
 
   Scenario: The calendar is not available before the program is published
@@ -49,7 +49,7 @@ Feature: Conference Program Calendar
     Then the submission eventually has status Submitted
     When the organizer accepts the talk and schedules it in the room "Main Hall"
     And the organizer publishes the program
-    Then the public program calendar eventually has the event "Introduction to DDD" in the room "Main Hall" from "20270518T090000Z" to "20270518T093000Z"
+    Then the public program calendar eventually has the event "Introduction to DDD" in the room "Main Hall" from "20990518T090000Z" to "20990518T093000Z"
     And the public program calendar does not list the talk "Rejected Talk"
 
   Scenario: Special characters and long texts are written as the format requires
@@ -63,6 +63,6 @@ Feature: Conference Program Calendar
     Then the submission eventually has status Submitted
     When the organizer accepts the talk and schedules it in the room "Main Hall"
     And the organizer publishes the program
-    Then the public program calendar eventually has the event "Fast, Faster; Fastest" in the room "Main Hall" from "20270518T090000Z" to "20270518T093000Z"
+    Then the public program calendar eventually has the event "Fast, Faster; Fastest" in the room "Main Hall" from "20990518T090000Z" to "20990518T093000Z"
     And the public program calendar has no line longer than 75 bytes
     And the calendar event "Fast, Faster; Fastest" is described by "Session\nJane Doe\n\nÜber Größen, Maß, und eine sehr lange Beschreibung, die über mehrere Zeilen laufen muss, weil sie weit mehr als fünfundsiebzig Byte lang ist."

@@ -128,7 +128,8 @@ public class TalkTests
                 new Text("Test Venue"),
                 new Address("Main Street 1", "Berlin", "Berlin", "10115", "Germany")
             ),
-            new OrganizerId(GuidV7.NewGuid())
+            new OrganizerId(GuidV7.NewGuid()),
+            new DateTimeOffset(2027, 1, 1, 9, 0, 0, TimeSpan.Zero)
         );
 
         var talkTypeId = new TalkTypeId(GuidV7.NewGuid());

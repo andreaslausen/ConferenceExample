@@ -5,6 +5,7 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { CONFERENCE_NAME_TAKEN, problemDetail, todayUtc } from "../shared/lib/validation";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
 
@@ -50,6 +51,9 @@ export default function EditConferencePage() {
   const [website, setWebsite] = useState("");
   const [speakerNotes, setSpeakerNotes] = useState("");
   const [submissionDeadline, setSubmissionDeadline] = useState("");
+  // What the conference had when it was loaded: a start or deadline that has passed since is only
+  // a problem when it is changed.
+  const [saved, setSaved] = useState({ start: "", deadline: "" });
 
   // Check if conference is editable (only Draft status can be edited)
   const isEditable =
@@ -61,11 +65,25 @@ export default function EditConferencePage() {
   const endBeforeStart = start !== "" && end !== "" && end < start;
   // Start and end belong together: either both are set or both are empty.
   const onlyOneDateSet = (start === "") !== (end === "");
-  const dateError = endBeforeStart
-    ? "Das Enddatum darf nicht vor dem Startdatum liegen."
-    : onlyOneDateSet
-      ? "Start- und Enddatum müssen zusammen angegeben werden."
-      : null;
+  const startInPast =
+    start !== "" &&
+    start !== saved.start &&
+    new Date(start).toISOString().slice(0, 10) < todayUtc();
+  const dateError = startInPast
+    ? "Der Beginn darf nicht in der Vergangenheit liegen."
+    : endBeforeStart
+      ? "Das Enddatum darf nicht vor dem Startdatum liegen."
+      : onlyOneDateSet
+        ? "Start- und Enddatum müssen zusammen angegeben werden."
+        : null;
+  const deadlineError =
+    submissionDeadline !== "" &&
+    submissionDeadline !== saved.deadline &&
+    new Date(submissionDeadline) < new Date()
+      ? "Die Einreichungsfrist darf nicht in der Vergangenheit liegen."
+      : submissionDeadline !== "" && start !== "" && new Date(submissionDeadline) > new Date(start)
+        ? "Die Einreichungsfrist darf nicht nach dem Beginn der Konferenz liegen."
+        : null;
 
   useEffect(() => {
     if (!id) return;
@@ -77,6 +95,10 @@ export default function EditConferencePage() {
         setName(data.name);
         setStart(toLocalDateTimeValue(data.startDate));
         setEnd(toLocalDateTimeValue(data.endDate));
+        setSaved({
+          start: toLocalDateTimeValue(data.startDate),
+          deadline: toLocalDateTimeValue(data.submissionDeadline),
+        });
         setLocationName(data.locationName ?? "");
         setStreet(data.street ?? "");
         setCity(data.city ?? "");
@@ -93,10 +115,10 @@ export default function EditConferencePage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!id || dateError) return;
+    if (!id || dateError || deadlineError) return;
 
     setSaving(true);
-    const { error } = await apiClient.PUT("/api/Conferences/{id}/details", {
+    const { error, response } = await apiClient.PUT("/api/Conferences/{id}/details", {
       params: { path: { id } },
       body: {
         name: name.trim(),
@@ -119,7 +141,11 @@ export default function EditConferencePage() {
     setSaving(false);
 
     if (error) {
-      toast({ title: "Speichern fehlgeschlagen.", variant: "destructive" });
+      toast({
+        title: "Speichern fehlgeschlagen.",
+        description: response.status === 409 ? CONFERENCE_NAME_TAKEN : problemDetail(error),
+        variant: "destructive",
+      });
       return;
     }
 
@@ -358,8 +384,15 @@ export default function EditConferencePage() {
             disabled={!isEditable}
             value={submissionDeadline}
             onChange={(e) => setSubmissionDeadline(e.target.value)}
+            aria-invalid={deadlineError !== null}
+            aria-describedby={deadlineError ? "deadline-error" : undefined}
             className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
           />
+          {deadlineError && (
+            <p id="deadline-error" role="alert" className="text-destructive mt-1 text-sm">
+              {deadlineError}
+            </p>
+          )}
         </div>
 
         <div>
@@ -381,7 +414,7 @@ export default function EditConferencePage() {
         <div className="flex gap-3">
           <button
             type="submit"
-            disabled={saving || !isEditable || dateError !== null}
+            disabled={saving || !isEditable || dateError !== null || deadlineError !== null}
             className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Speichern..." : "Speichern"}

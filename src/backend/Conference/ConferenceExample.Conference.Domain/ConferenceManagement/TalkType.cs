@@ -9,6 +9,11 @@ namespace ConferenceExample.Conference.Domain.ConferenceManagement;
 /// </summary>
 public class TalkType
 {
+    public const int MinDurationInMinutes = 1;
+
+    /// <summary>12 hours: longer than any session or workshop that fits into a conference day.</summary>
+    public const int MaxDurationInMinutes = 720;
+
     public TalkTypeId Id { get; }
     public Text Name { get; }
     public int DurationInMinutes { get; }

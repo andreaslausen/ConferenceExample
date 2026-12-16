@@ -49,6 +49,7 @@ public static class ResultExtensions
             {
                 ConferenceErrorType.NotFound => StatusCodes.Status404NotFound,
                 ConferenceErrorType.Forbidden => StatusCodes.Status403Forbidden,
+                ConferenceErrorType.Conflict => StatusCodes.Status409Conflict,
                 _ => throw new ArgumentOutOfRangeException(nameof(error)),
             },
             error.Message
