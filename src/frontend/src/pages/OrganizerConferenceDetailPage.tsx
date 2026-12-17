@@ -5,7 +5,7 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
-import { CONFERENCE_NAME_TAKEN, problemDetail } from "../shared/lib/validation";
+import { conferenceSaveError } from "../shared/lib/validation";
 import { DATES_PENDING, LOCATION_PENDING, formatDateRange, formatLocation } from "../shared/lib/conferenceFormat";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
@@ -92,7 +92,7 @@ export default function OrganizerConferenceDetailPage() {
     if (error) {
       toast({
         title: "Umbenennung fehlgeschlagen.",
-        description: response.status === 409 ? CONFERENCE_NAME_TAKEN : problemDetail(error),
+        description: conferenceSaveError(response.status, error),
         variant: "destructive",
       });
       return;
@@ -195,11 +195,11 @@ export default function OrganizerConferenceDetailPage() {
     (s) => s.backendName === conference.status,
   );
 
-  // Check if conference is editable (only Draft status can be edited)
+  // Name and details stay editable until the program is published
   const isEditable =
     conference?.status &&
     STATUS_ORDER[conference.status as keyof typeof STATUS_ORDER] <
-    STATUS_ORDER.CallForSpeakers;
+    STATUS_ORDER.ProgramPublished;
 
   // Only a draft that has not received any talk can be deleted (the backend enforces this too).
   // Counts can be string | number from the API.

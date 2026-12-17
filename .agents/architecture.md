@@ -82,7 +82,7 @@ they already registered.
 Besides name, dates and location, the Conference aggregate carries four optional details: `Description`, `Website` (a `Website` value
 object: absolute http/https URL, else `ArgumentException` → 400), `SpeakerNotes` and `SubmissionDeadline`. They travel in
 `ConferenceCreatedEvent`/`ConferenceDetailsUpdatedEvent` (new, nullable parameters with a default, so older events read as "none"),
-are replaced as a whole by `UpdateDetails` and follow the same rule as the other details: only while the status is `Draft`.
+are replaced as a whole by `UpdateDetails`. Like `Rename` they stay editable until the program is published (`EnsureDetailsAreEditable`, 409 afterwards), not only in `Draft`; talk types follow their own rule (see "Editing rooms and talk types"). Once the call has been opened, `UpdateDetails` refuses to take dates, venue or address away from a complete conference, and moving the dates is refused (409) while a time slot or a scheduled talk would lie outside them. The Talk BC's conference replica and the conference read model follow `ConferenceRenamedEvent`/`ConferenceDetailsUpdatedEvent`.
 `GET /api/Conferences?acceptingSubmissions=true` lists only conferences in `CallForSpeakers` whose deadline has not passed
 (`IConferenceReadModelRepository.GetAll(..., openForSubmissionsAt)`, evaluated in the database query before paging).
 

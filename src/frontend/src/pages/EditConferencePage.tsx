@@ -5,7 +5,7 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
-import { CONFERENCE_NAME_TAKEN, problemDetail, todayUtc } from "../shared/lib/validation";
+import { conferenceSaveError, todayUtc } from "../shared/lib/validation";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
 
@@ -55,11 +55,14 @@ export default function EditConferencePage() {
   // a problem when it is changed.
   const [saved, setSaved] = useState({ start: "", deadline: "" });
 
-  // Check if conference is editable (only Draft status can be edited)
+  // The details stay editable until the program is published
   const isEditable =
     conference?.status &&
     STATUS_ORDER[conference.status as keyof typeof STATUS_ORDER] <
-    STATUS_ORDER.CallForSpeakers;
+    STATUS_ORDER.ProgramPublished;
+
+  // Once the call for speakers was opened, dates and address are complete and stay so
+  const callOpened = conference?.status !== undefined && conference.status !== "Draft";
 
   // Both values share the same fixed-width format, so they compare correctly as strings.
   const endBeforeStart = start !== "" && end !== "" && end < start;
@@ -143,7 +146,7 @@ export default function EditConferencePage() {
     if (error) {
       toast({
         title: "Speichern fehlgeschlagen.",
-        description: response.status === 409 ? CONFERENCE_NAME_TAKEN : problemDetail(error),
+        description: conferenceSaveError(response.status, error),
         variant: "destructive",
       });
       return;
@@ -185,9 +188,8 @@ export default function EditConferencePage() {
       {!isEditable && (
         <div className="mb-6 rounded-md border border-amber-500 bg-amber-50 p-4 dark:bg-amber-950/30">
           <p className="text-sm text-amber-800 dark:text-amber-200">
-            Diese Konferenz kann nicht mehr bearbeitet werden, da sie bereits
-            im Status "{conference.status}" ist. Nur Konferenzen im Status
-            "Draft" können bearbeitet werden.
+            Diese Konferenz kann nicht mehr bearbeitet werden, da ihr Programm
+            bereits veröffentlicht ist.
           </p>
         </div>
       )}
@@ -250,6 +252,7 @@ export default function EditConferencePage() {
             <input
               id="start"
               type="datetime-local"
+              required={callOpened}
               disabled={!isEditable}
               max={end || undefined}
               value={start}
@@ -266,6 +269,7 @@ export default function EditConferencePage() {
             <input
               id="end"
               type="datetime-local"
+              required={callOpened}
               disabled={!isEditable}
               min={start || undefined}
               value={end}
@@ -294,6 +298,7 @@ export default function EditConferencePage() {
           <input
             id="locationName"
             type="text"
+            required={callOpened}
             disabled={!isEditable}
             value={locationName}
             onChange={(e) => setLocationName(e.target.value)}
@@ -308,6 +313,7 @@ export default function EditConferencePage() {
           <input
             id="street"
             type="text"
+            required={callOpened}
             disabled={!isEditable}
             value={street}
             onChange={(e) => setStreet(e.target.value)}
@@ -323,6 +329,7 @@ export default function EditConferencePage() {
             <input
               id="city"
               type="text"
+              required={callOpened}
               disabled={!isEditable}
               value={city}
               onChange={(e) => setCity(e.target.value)}
@@ -336,6 +343,7 @@ export default function EditConferencePage() {
             <input
               id="state"
               type="text"
+              required={callOpened}
               disabled={!isEditable}
               value={state}
               onChange={(e) => setState(e.target.value)}
@@ -352,6 +360,7 @@ export default function EditConferencePage() {
             <input
               id="postalCode"
               type="text"
+              required={callOpened}
               disabled={!isEditable}
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
@@ -365,6 +374,7 @@ export default function EditConferencePage() {
             <input
               id="country"
               type="text"
+              required={callOpened}
               disabled={!isEditable}
               value={country}
               onChange={(e) => setCountry(e.target.value)}

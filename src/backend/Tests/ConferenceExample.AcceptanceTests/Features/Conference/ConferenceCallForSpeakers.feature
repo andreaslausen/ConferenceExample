@@ -2,8 +2,8 @@ Feature: Conference master data and the submission deadline
 
   A conference can carry a description, a web site and notes for speakers, and its call for
   speakers can have a submission deadline. All of them are optional and follow the rules of the
-  other conference details: they are replaced as a whole and can only be changed while the
-  conference is a draft. After the deadline no talk can be submitted any more, although the call
+  other conference details: they are replaced as a whole and can be corrected until the program
+  is published. After the deadline no talk can be submitted any more, although the call
   stays open until the organizer closes it.
 
   Scenario: An organizer creates a conference with description, website, notes and deadline
@@ -51,12 +51,6 @@ Feature: Conference master data and the submission deadline
     And a conference exists that is not yet accepting submissions
     When the organizer updates the conference with a description that is too long
     Then the conference request fails with status 400
-
-  Scenario: The description, website and notes cannot be changed once the call for speakers is open
-    Given an organizer is registered
-    And a conference exists
-    When the organizer updates the conference with the description "Too late", the website "https://example.com", the speaker notes "Too late" and the submission deadline "2099-03-01T12:00:00Z"
-    Then the conference request fails with status 409
 
   Scenario: Everybody sees the description, website and notes of a conference that is accepting submissions
     Given an organizer is registered
