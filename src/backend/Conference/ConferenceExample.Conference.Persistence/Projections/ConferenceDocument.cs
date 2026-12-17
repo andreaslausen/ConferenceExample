@@ -121,5 +121,8 @@ public class ConferenceDocument
 
         [BsonElement("name")]
         public string Name { get; set; } = string.Empty;
+
+        [BsonElement("capacity")]
+        public int? Capacity { get; set; }
     }
 }

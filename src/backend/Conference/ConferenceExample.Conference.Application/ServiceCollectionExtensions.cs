@@ -24,6 +24,8 @@ using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UnscheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
+using ConferenceExample.Conference.Application.UpdateRoom;
+using ConferenceExample.Conference.Application.UpdateTalkType;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -51,9 +53,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUnscheduleTalkCommandHandler, UnscheduleTalkCommandHandler>();
         services.AddScoped<IAssignTalkToRoomCommandHandler, AssignTalkToRoomCommandHandler>();
         services.AddScoped<IDefineTalkTypeCommandHandler, DefineTalkTypeCommandHandler>();
+        services.AddScoped<IUpdateTalkTypeCommandHandler, UpdateTalkTypeCommandHandler>();
         services.AddScoped<IRemoveTalkTypeCommandHandler, RemoveTalkTypeCommandHandler>();
 
         services.AddScoped<IAddRoomCommandHandler, AddRoomCommandHandler>();
+        services.AddScoped<IUpdateRoomCommandHandler, UpdateRoomCommandHandler>();
         services.AddScoped<IRemoveRoomCommandHandler, RemoveRoomCommandHandler>();
         services.AddScoped<IAddTimeSlotCommandHandler, AddTimeSlotCommandHandler>();
         services.AddScoped<IRemoveTimeSlotCommandHandler, RemoveTimeSlotCommandHandler>();

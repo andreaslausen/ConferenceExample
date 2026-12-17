@@ -24,6 +24,8 @@ using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UnscheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
+using ConferenceExample.Conference.Application.UpdateRoom;
+using ConferenceExample.Conference.Application.UpdateTalkType;
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
@@ -47,11 +49,13 @@ public class ConferenceService(
     IAssignTalkToRoomCommandHandler assignTalkToRoomCommandHandler,
     IUnscheduleTalkCommandHandler unscheduleTalkCommandHandler,
     IDefineTalkTypeCommandHandler defineTalkTypeCommandHandler,
+    IUpdateTalkTypeCommandHandler updateTalkTypeCommandHandler,
     IRemoveTalkTypeCommandHandler removeTalkTypeCommandHandler,
     IGetConferenceTalkTypesQueryHandler getConferenceTalkTypesQueryHandler,
     IGetConferenceProgramQueryHandler getConferenceProgramQueryHandler,
     IGetConferenceProgramCalendarQueryHandler getConferenceProgramCalendarQueryHandler,
     IAddRoomCommandHandler addRoomCommandHandler,
+    IUpdateRoomCommandHandler updateRoomCommandHandler,
     IRemoveRoomCommandHandler removeRoomCommandHandler,
     IGetConferenceRoomsQueryHandler getConferenceRoomsQueryHandler,
     IAddTimeSlotCommandHandler addTimeSlotCommandHandler,
@@ -211,6 +215,21 @@ public class ConferenceService(
         return await defineTalkTypeCommandHandler.Handle(command);
     }
 
+    public async Task<Result> UpdateTalkType(
+        Guid conferenceId,
+        Guid talkTypeId,
+        UpdateTalkTypeDto dto
+    )
+    {
+        var command = new UpdateTalkTypeCommand(
+            conferenceId,
+            talkTypeId,
+            dto.Name,
+            dto.DurationInMinutes
+        );
+        return await updateTalkTypeCommandHandler.Handle(command);
+    }
+
     public async Task<Result> RemoveTalkType(Guid conferenceId, Guid talkTypeId)
     {
         var command = new RemoveTalkTypeCommand(conferenceId, talkTypeId);
@@ -241,8 +260,14 @@ public class ConferenceService(
 
     public async Task<Result<RoomAddedDto>> AddRoom(Guid conferenceId, AddRoomDto dto)
     {
-        var command = new AddRoomCommand(conferenceId, dto.Name);
+        var command = new AddRoomCommand(conferenceId, dto.Name, dto.Capacity);
         return await addRoomCommandHandler.Handle(command);
+    }
+
+    public async Task<Result> UpdateRoom(Guid conferenceId, Guid roomId, UpdateRoomDto dto)
+    {
+        var command = new UpdateRoomCommand(conferenceId, roomId, dto.Name, dto.Capacity);
+        return await updateRoomCommandHandler.Handle(command);
     }
 
     public async Task<Result> RemoveRoom(Guid conferenceId, Guid roomId)

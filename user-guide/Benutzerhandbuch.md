@@ -30,7 +30,7 @@ Die Rolle wird bei der Registrierung gewählt. In der Oberfläche gibt es keine 
 | Status | Bedeutung | Was ist möglich? |
 |---|---|---|
 | Entwurf | Konferenz wird vorbereitet | Alle Stammdaten bearbeiten, Konferenz löschen. Nicht in der öffentlichen Liste. |
-| Call for Speakers | Speaker können einreichen | Einreichungen entscheiden, Räume und Talk-Typen pflegen. Stammdaten sind gesperrt. |
+| Call for Speakers | Speaker können einreichen | Einreichungen entscheiden, Räume pflegen. Stammdaten und Talk-Typen sind gesperrt. |
 | Call for Speakers geschlossen | Es werden keine Einreichungen mehr angenommen | Entscheiden, planen, wieder öffnen. |
 | Programm veröffentlicht | Programm ist abgeschlossen | Der Status lässt sich nicht mehr zurücksetzen. Entscheidungen und Zeitplan sind gesperrt (Abschnitt 7). |
 
@@ -108,7 +108,7 @@ Ein Talk-Typ ist ein Format mit fester Dauer, zum Beispiel „Vortrag, 45 Minute
 3. Gib die Dauer in Minuten ein, mindestens 1 und höchstens 720 (12 Stunden).
 4. Klicke auf **Hinzufügen**. Wiederhole das für jedes Format.
 
-Mit **Löschen** entfernst du einen Talk-Typ. Ändern lässt sich ein Typ nicht; lege ihn dafür neu an.
+Mit **Bearbeiten** änderst du Namen und Dauer eines Talk-Typs und speicherst mit **Speichern**; der Name muss pro Konferenz eindeutig bleiben. Mit **Löschen** entfernst du einen Talk-Typ. Beides geht nur, solange die Konferenz im Status „Entwurf“ ist; danach sind beide Schaltflächen deaktiviert.
 
 ![Talk-Typen](screenshots/06-talk-typen.png)
 
@@ -117,9 +117,12 @@ Mindestens ein Talk-Typ ist nötig, damit du den Call for Speakers öffnen kanns
 ### 3.4 Räume anlegen
 
 1. Klicke auf die Kachel **Räume**.
-2. Gib den Raumnamen ein, zum Beispiel „Saal Elbe“, und klicke auf **Hinzufügen** (oder drücke die Eingabetaste).
+2. Gib den Raumnamen ein, zum Beispiel „Saal Elbe“, und klicke auf **Hinzufügen** (oder drücke die Eingabetaste). Im Feld **Plätze** kannst du zusätzlich die Kapazität angeben (1 bis 10 000); das Feld darf leer bleiben.
 3. Wiederhole das für alle Räume. Raumnamen müssen pro Konferenz eindeutig sein.
-4. Mit **Löschen** entfernst du einen Raum wieder. Ein Raum, in dem noch ein Talk eingeplant ist, lässt sich nicht löschen: Eine rote Meldung nennt den Grund (der Text ist derzeit englisch). Plane die Talks zuerst aus (Abschnitt 6).
+4. Mit **Bearbeiten** änderst du Namen und Kapazität eines Raums (ein leeres Feld entfernt die Kapazität). Die Kapazität steht in der Liste und im Zeitplan-Editor hinter dem Raumnamen.
+5. Mit **Löschen** entfernst du einen Raum wieder.
+
+Ist in einem Raum ein Talk eingeplant, steht unter dem Raum, wie viele Talks eingeplant sind. **Löschen** ist dann deaktiviert, und der Name lässt sich nicht ändern (das Feld ist gesperrt), weil der Zeitplan und die Speaker den Raum unter diesem Namen kennen; die Kapazität kannst du trotzdem ändern. Plane die Talks zuerst aus (Abschnitt 6). Nach der Veröffentlichung des Programms lassen sich Räume gar nicht mehr bearbeiten (Abschnitt 7).
 
 ![Räume](screenshots/07-raeume.png)
 
@@ -286,7 +289,7 @@ Sobald das Raster Zeilen hat:
 
 Beachte:
 
-- In der Zeitspalte steht über den Uhrzeiten der Wochentag mit Datum. Auch das öffentliche Programm nennt den Tag (Abschnitt 8).
+- In der Zeitspalte steht über den Uhrzeiten der Wochentag mit Datum. Auch das öffentliche Programm nennt den Tag (Abschnitt 7).
 - Die Anwendung lehnt Pläne ab, die nicht funktionieren können. Der Talk springt dann an seine alte Stelle zurück, und eine rote Meldung „Einplanen fehlgeschlagen.“ nennt den Grund (der Text der Meldung ist derzeit englisch):
   - Der Raum ist zu dieser Zeit schon durch einen anderen angenommenen Talk belegt. Zeiten, die sich überschneiden, zählen als belegt; ein Talk, der genau dann beginnt, wenn der andere endet, ist in Ordnung. Ein abgelehnter Talk belegt keinen Raum.
   - Die Zeit liegt außerhalb der Konferenztage.
@@ -319,7 +322,7 @@ Mit der Veröffentlichung wird das Programm festgeschrieben. Alles, was es verä
 
 - Im **Zeitplan-Editor** lassen sich Talks nicht mehr verschieben, einem anderen Raum zuweisen oder ausplanen. Ein Hinweis oben auf der Seite sagt das, die Karten sind nicht mehr ziehbar und **Ausplanen** entfällt.
 - Bei den **Einreichungen** sind **Annehmen** und **Ablehnen** deaktiviert. Ein abgelehnter Talk bleibt abgelehnt, ein angenommener bleibt angenommen.
-- Ein Raum, in dem ein Talk eingeplant ist, lässt sich nicht löschen.
+- Ein Raum, in dem ein Talk eingeplant ist, lässt sich nicht löschen. **Bearbeiten** ist bei allen Räumen deaktiviert; ein Hinweis oben auf der Seite sagt das.
 - Der Speaker kann einen angenommenen Talk dieser Konferenz weder **bearbeiten** noch **löschen**. Die rote Meldung nennt den Grund (der Text ist derzeit englisch). Abgelehnte Talks und Talks anderer Konferenzen sind nicht betroffen.
 
 Räume ohne Talks, Zeitslots und neue Räume kannst du weiterhin anlegen und entfernen. Eine Rücknahme der Veröffentlichung, um das Programm doch noch zu ändern, gibt es nicht. Prüfe den Plan daher gründlich, bevor du veröffentlichst.

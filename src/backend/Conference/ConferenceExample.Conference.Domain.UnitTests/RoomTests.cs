@@ -22,6 +22,34 @@ public class RoomTests
     }
 
     [Fact]
+    public void Constructor_WithoutCapacity_LeavesItEmpty()
+    {
+        var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Conference Room A"));
+
+        Assert.Null(room.Capacity);
+    }
+
+    [Fact]
+    public void Constructor_WithCapacity_KeepsIt()
+    {
+        var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Conference Room A"), 80);
+
+        Assert.Equal(80, room.Capacity);
+    }
+
+    [Fact]
+    public void Capacity_CanBeChangedAndCleared()
+    {
+        var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Conference Room A"), 80);
+
+        room.Capacity = 120;
+        Assert.Equal(120, room.Capacity);
+
+        room.Capacity = null;
+        Assert.Null(room.Capacity);
+    }
+
+    [Fact]
     public void Name_CanBeChanged()
     {
         // Arrange

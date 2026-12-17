@@ -3,7 +3,7 @@ Feature: Published Program
   Once the organizer has published the program, visitors rely on it, and publishing cannot be
   undone. From then on the conference refuses every change that would make the program differ
   from what was published: deciding on talks again, moving talks in the schedule or taking them
-  out, and removing rooms they are scheduled in.
+  out, removing rooms they are scheduled in, and editing rooms.
 
   Background:
     Given an organizer is registered
@@ -87,3 +87,18 @@ Feature: Published Program
     And the organizer removes the room "Workshop Room" from the conference
     Then the room is removed with status 204
     And the conference has the rooms "Main Hall"
+
+  Scenario: A room cannot be changed after the program was published
+    Given the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk and schedules it in the room "Main Hall"
+    And the organizer publishes the program
+    And the organizer changes the room "Workshop Room" to the name "Lab" and a capacity of 20
+    Then the conference request fails with status 409
+    And the conference request is refused because the program has been published
+    When the organizer changes the room "Main Hall" to the name "Main Hall" and a capacity of 500
+    Then the conference request fails with status 409
+    And the conference request is refused because the program has been published
+    And the conference has the rooms "Main Hall, Workshop Room"
+    And the conference has the room "Main Hall" without a capacity

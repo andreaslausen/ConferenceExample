@@ -34,10 +34,10 @@ public class AddRoomCommandHandler(
         }
 
         var roomId = new RoomId(GuidV7.NewGuid());
-        conference.AddRoom(roomId, new Text(command.Name));
+        conference.AddRoom(roomId, new Text(command.Name), command.Capacity);
 
         await conferenceRepository.Save(conference);
 
-        return new RoomAddedDto(roomId.Value, command.Name);
+        return new RoomAddedDto(roomId.Value, command.Name, command.Capacity);
     }
 }

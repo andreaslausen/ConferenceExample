@@ -1,10 +1,12 @@
 // The simple input rules the backend enforces, checked up front so a form can say what is wrong
 // before it is sent. The backend stays the authority; keep the limits in step with it
-// (RegistrationRules, TalkType and the Conference aggregate).
+// (RegistrationRules, TalkType, Room and the Conference aggregate).
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const TALK_TYPE_MIN_MINUTES = 1;
 export const TALK_TYPE_MAX_MINUTES = 720;
+export const ROOM_MIN_CAPACITY = 1;
+export const ROOM_MAX_CAPACITY = 10000;
 
 const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>.]+(\.[^\s@<>.]+)+$/;
 
@@ -26,6 +28,20 @@ export function talkTypeDurationError(minutes: number): string | null {
     minutes <= TALK_TYPE_MAX_MINUTES
     ? null
     : `Die Dauer muss zwischen ${TALK_TYPE_MIN_MINUTES} und ${TALK_TYPE_MAX_MINUTES} Minuten liegen.`;
+}
+
+/** The capacity of a room is optional: an empty field means "not stated". */
+export function roomCapacityError(capacity: string): string | null {
+  if (capacity.trim() === "") return null;
+  const value = Number(capacity);
+  return Number.isInteger(value) && value >= ROOM_MIN_CAPACITY && value <= ROOM_MAX_CAPACITY
+    ? null
+    : `Die Kapazität muss zwischen ${ROOM_MIN_CAPACITY} und ${ROOM_MAX_CAPACITY} Plätzen liegen.`;
+}
+
+/** The capacity as the API wants it: a whole number, or nothing for an empty field. */
+export function parseRoomCapacity(capacity: string): number | undefined {
+  return capacity.trim() === "" ? undefined : Number(capacity);
 }
 
 export function titleError(title: string): string | null {

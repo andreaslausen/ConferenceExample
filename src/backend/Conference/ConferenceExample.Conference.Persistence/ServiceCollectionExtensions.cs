@@ -8,6 +8,7 @@ using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceRenamed;
 using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceStatusChanged;
 using ConferenceExample.Conference.Persistence.EventHandlers.RoomAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.RoomRemoved;
+using ConferenceExample.Conference.Persistence.EventHandlers.RoomUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileCreated;
 using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkAccepted;
@@ -17,6 +18,7 @@ using ConferenceExample.Conference.Persistence.EventHandlers.TalkScheduled;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeDefined;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkUnscheduled;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
@@ -69,8 +71,10 @@ public static class ServiceCollectionExtensions
             ConferenceDetailsUpdatedEventHandler
         >();
         services.AddScoped<ITalkTypeDefinedEventHandler, TalkTypeDefinedEventHandler>();
+        services.AddScoped<ITalkTypeUpdatedEventHandler, TalkTypeUpdatedEventHandler>();
         services.AddScoped<ITalkTypeRemovedEventHandler, TalkTypeRemovedEventHandler>();
         services.AddScoped<IRoomAddedEventHandler, RoomAddedEventHandler>();
+        services.AddScoped<IRoomUpdatedEventHandler, RoomUpdatedEventHandler>();
         services.AddScoped<IRoomRemovedEventHandler, RoomRemovedEventHandler>();
         services.AddScoped<ITimeSlotAddedEventHandler, TimeSlotAddedEventHandler>();
         services.AddScoped<ITimeSlotRemovedEventHandler, TimeSlotRemovedEventHandler>();

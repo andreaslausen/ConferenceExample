@@ -24,6 +24,9 @@ public class ScenarioState(HttpClient httpClient)
 
     public Guid ConferenceId { get; set; }
     public Guid TalkTypeId { get; set; }
+
+    /// <summary>Ids of the talk types of the conference, by name ("Session" is the one every conference starts with).</summary>
+    public Dictionary<string, Guid> TalkTypeIds { get; } = [];
     public Guid TalkId { get; set; }
 
     /// <summary>Ids of the rooms added to the conference, by room name.</summary>

@@ -20,6 +20,8 @@ using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
+using ConferenceExample.Conference.Application.UpdateRoom;
+using ConferenceExample.Conference.Application.UpdateTalkType;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -335,6 +337,23 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         );
     }
 
+    [HttpPut("{conferenceId:guid}/rooms/{roomId:guid}", Name = "UpdateRoom")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateRoom(
+        Guid conferenceId,
+        Guid roomId,
+        [FromBody] UpdateRoomDto dto
+    )
+    {
+        return (await conferenceService.UpdateRoom(conferenceId, roomId, dto)).Match(NoContent);
+    }
+
     [HttpDelete("{conferenceId:guid}/rooms/{roomId:guid}", Name = "RemoveRoom")]
     [Authorize(Roles = nameof(UserRole.Organizer))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -387,6 +406,25 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     public async Task<IActionResult> RemoveTimeSlot(Guid conferenceId, Guid timeSlotId)
     {
         return (await conferenceService.RemoveTimeSlot(conferenceId, timeSlotId)).Match(NoContent);
+    }
+
+    [HttpPut("{conferenceId:guid}/talk-types/{talkTypeId:guid}", Name = "UpdateTalkType")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateTalkType(
+        Guid conferenceId,
+        Guid talkTypeId,
+        [FromBody] UpdateTalkTypeDto dto
+    )
+    {
+        return (await conferenceService.UpdateTalkType(conferenceId, talkTypeId, dto)).Match(
+            NoContent
+        );
     }
 
     [HttpDelete("{conferenceId:guid}/talk-types/{talkTypeId:guid}", Name = "RemoveTalkType")]
