@@ -4,6 +4,7 @@ import {
   type ReactNode,
 } from "react";
 import apiClient, { getToken, setToken, clearToken } from "../api/client";
+import { apiErrorCode, apiErrorText } from "../lib/apiError";
 import { AuthContext, RegistrationError, type AuthUser, type UserRole } from "./useAuth";
 
 function decodeJwt(token: string): AuthUser {
@@ -63,15 +64,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { email, password, role, invitationCode: invitationCode?.trim() || null },
       });
       if (error || !data) {
+        // "No code configured" is the only 403 that is not about the code the visitor typed.
         if (response.status === 403) {
-          // The backend's messages are English; "no code configured" is the only 403 that is not
-          // about the code the visitor typed.
-          const disabled = (error as { message?: string } | undefined)?.message?.includes(
-            "configured",
+          throw new RegistrationError(
+            apiErrorCode(error) === "organizer-registration-disabled"
+              ? "organizer-disabled"
+              : "invitation-code",
+            apiErrorText(error),
           );
-          throw new RegistrationError(disabled ? "organizer-disabled" : "invitation-code");
         }
-        throw new RegistrationError("other");
+        throw new RegistrationError(
+          "other",
+          apiErrorCode(error)
+            ? apiErrorText(error)
+            : "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
+        );
       }
       const jwt = data.token;
       setToken(jwt);

@@ -12,6 +12,7 @@ Feature: Registration
     When someone registers with the email "weak.password@example.com" and the password "<password>"
     Then the registration is refused with status 400
     And the registration error mentions "password"
+    And the refusal carries the error code "password-too-weak"
 
     Examples:
       | password       |
@@ -24,6 +25,7 @@ Feature: Registration
     When someone registers with the email "<email>" and the password "Sup3rSecret"
     Then the registration is refused with status 400
     And the registration error mentions "email"
+    And the refusal carries the error code "email-invalid"
 
     Examples:
       | email               |
@@ -38,6 +40,13 @@ Feature: Registration
     When someone registers with the email "" and the password "Sup3rSecret"
     Then the registration is refused with status 400
     And the registration error mentions "email"
+    And the refusal carries the error code "email-required"
+
+  Scenario: An email address cannot be registered twice
+    When someone registers with the email "jane.doe@example.com" and the password "Sup3rSecret"
+    And someone registers with the email "jane.doe@example.com" and the password "Sup3rSecret"
+    Then the registration is refused with status 400
+    And the refusal carries the error code "email-already-registered"
 
   Scenario: A refused registration does not create an account
     When someone registers with the email "no.account@example.com" and the password "1"
@@ -52,18 +61,20 @@ Feature: Registration
     When someone registers as an organizer with the email "olivia.organizer@example.com" and the invitation code "<code>"
     Then the registration is refused with status 403
     And the registration error mentions "invitation code"
+    And the refusal carries the error code "<errorCode>"
 
     Examples:
-      | code                 |
-      |                      |
-      | wrong-code           |
-      | TEST-ORGANIZER-CODE  |
-      | test-organizer-code2 |
+      | code                 | errorCode                |
+      |                      | invitation-code-required |
+      | wrong-code           | invitation-code-invalid  |
+      | TEST-ORGANIZER-CODE  | invitation-code-invalid  |
+      | test-organizer-code2 | invitation-code-invalid  |
 
   Scenario: Registering as an organizer without an invitation code is refused
     When someone registers as an organizer with the email "olivia.organizer@example.com" and no invitation code
     Then the registration is refused with status 403
     And the registration error mentions "invitation code is required"
+    And the refusal carries the error code "invitation-code-required"
 
   Scenario: A refused organizer registration does not create an account
     When someone registers as an organizer with the email "olivia.organizer@example.com" and the invitation code "wrong-code"
@@ -83,6 +94,7 @@ Feature: Registration
     When someone registers as an organizer with the email "olivia.organizer@example.com" and the invitation code "test-organizer-code"
     Then the registration is refused with status 403
     And the registration error mentions "no invitation code is configured"
+    And the refusal carries the error code "organizer-registration-disabled"
 
   Scenario: An empty invitation code does not match a missing configuration
     Given no invitation code is configured for organizers

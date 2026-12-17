@@ -16,6 +16,7 @@ import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useConferenceName } from "../shared/lib/useConferenceName";
 import { useToast } from "../shared/components/useToast";
+import { apiErrorText } from "../shared/lib/apiError";
 
 type ScheduledTalk = components["schemas"]["GetConferenceScheduleDto"];
 type Room = components["schemas"]["GetConferenceRoomsDto"];
@@ -385,7 +386,7 @@ export default function OrganizerSchedulePage() {
       );
       toast({
         title: "Einplanen fehlgeschlagen.",
-        description: (error as { detail?: string | null }).detail ?? undefined,
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -416,7 +417,7 @@ export default function OrganizerSchedulePage() {
       setTalks((prev) => prev.map((t) => (t.id === talk.id ? previous : t)));
       toast({
         title: "Ausplanen fehlgeschlagen.",
-        description: (error as { detail?: string | null }).detail ?? undefined,
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -438,7 +439,7 @@ export default function OrganizerSchedulePage() {
     if (error || !data) {
       toast({
         title: "Zeitslot konnte nicht angelegt werden.",
-        description: (error as { detail?: string | null } | undefined)?.detail ?? undefined,
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -461,7 +462,11 @@ export default function OrganizerSchedulePage() {
       { params: { path: { conferenceId: id, timeSlotId: slot.timeSlotId } } },
     );
     if (error) {
-      toast({ title: "Zeitslot konnte nicht entfernt werden.", variant: "destructive" });
+      toast({
+        title: "Zeitslot konnte nicht entfernt werden.",
+        description: apiErrorText(error),
+        variant: "destructive",
+      });
       return;
     }
     setTimeSlots((prev) => prev.filter((s) => s.id !== slot.timeSlotId));

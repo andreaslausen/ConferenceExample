@@ -44,6 +44,15 @@ Labels, confirmation dialogs and error messages are fine. A text that explains w
 currently blocked (e.g. a disabled status change) is a response to a concrete state, not
 prophylactic. Add anything beyond that only when asked.
 
+## Error messages
+
+The backend's error texts are English and never shown. Every failed request is reported through
+`apiErrorText` in `src/shared/lib/apiError.ts`, which maps the API's stable `errorCode`, else a
+pattern on the English `detail`, else the HTTP status to a German text. For a new failure the UI
+has to tell apart, prefer a backend `errorCode` (`ProblemDetailsExtensions.ErrorCode`, `Error.Code`)
+over a new pattern; when you add or reword a backend message the UI can show, update the table
+there.
+
 ## Testing
 
 There are currently no frontend tests (no unit or component test setup). UI tests with

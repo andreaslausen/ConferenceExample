@@ -710,6 +710,7 @@ export interface components {
         };
         ErrorResponseDto: {
             message: string;
+            errorCode?: null | string;
         };
         GetAllConferencesDto: {
             /** Format: uuid */

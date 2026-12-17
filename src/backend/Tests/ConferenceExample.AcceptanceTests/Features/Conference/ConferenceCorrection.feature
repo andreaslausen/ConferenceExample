@@ -128,5 +128,6 @@ Feature: Correcting a conference
     When the organizer renames the conference to "dev summit"
     Then the conference request fails with status 409
     And the conference request is refused with the reason "already have a conference named"
+    And the refusal carries the error code "conference-name-taken"
     When the organizer corrects the conference to the name "DEV SUMMIT"
     Then the conference request fails with status 409

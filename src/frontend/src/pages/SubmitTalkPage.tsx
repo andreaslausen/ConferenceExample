@@ -5,6 +5,7 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { apiErrorText } from "../shared/lib/apiError";
 import { SpeakerInfo, WebsiteLink } from "../shared/components/ConferenceCallInfo";
 import { submissionReasonText } from "../shared/lib/submissionReason";
 
@@ -96,17 +97,15 @@ export default function SubmitTalkPage() {
     }
     setSubmitting(true);
 
-    const { error, response } = await apiClient.POST("/api/Talks/{id}/submissions", {
+    const { error } = await apiClient.POST("/api/Talks/{id}/submissions", {
       params: { path: { id } },
       body: { conferenceId, talkTypeId },
     });
 
     if (error) {
       toast({
-        title:
-          response.status === 409
-            ? "Einreichung nicht möglich: Die Konferenz nimmt keine Einreichungen mehr an (Call for Speakers geschlossen oder Einreichungsfrist abgelaufen), oder der Talk ist dort schon eingereicht."
-            : "Einreichung fehlgeschlagen.",
+        title: "Einreichung nicht möglich.",
+        description: apiErrorText(error),
         variant: "destructive",
       });
       setSubmitting(false);

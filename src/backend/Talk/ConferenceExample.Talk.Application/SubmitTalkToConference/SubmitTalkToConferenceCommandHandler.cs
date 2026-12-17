@@ -48,7 +48,8 @@ public class SubmitTalkToConferenceCommandHandler(
         if (await submissionWindow.IsClosedForSubmissions(conferenceId, timeProvider.GetUtcNow()))
         {
             return Error.Conflict(
-                $"Conference {command.ConferenceId} is no longer accepting talk submissions."
+                $"Conference {command.ConferenceId} is no longer accepting talk submissions.",
+                ErrorCodes.ConferenceNotAcceptingSubmissions
             );
         }
 

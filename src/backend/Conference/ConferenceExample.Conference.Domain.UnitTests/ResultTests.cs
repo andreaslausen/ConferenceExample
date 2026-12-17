@@ -94,4 +94,24 @@ public class ResultTests
         Assert.Equal(ErrorType.Conflict, conflict.Type);
         Assert.Equal("c", conflict.Message);
     }
+
+    [Fact]
+    public void Error_WithoutCode_HasNoCode()
+    {
+        Assert.Null(Error.NotFound("a").Code);
+        Assert.Null(Error.Forbidden("b").Code);
+        Assert.Null(Error.Conflict("c").Code);
+    }
+
+    [Fact]
+    public void Error_FactoriesSetTheCode()
+    {
+        Assert.Equal("code-a", Error.NotFound("a", "code-a").Code);
+        Assert.Equal("code-b", Error.Forbidden("b", "code-b").Code);
+        Assert.Equal("code-c", Error.Conflict("c", "code-c").Code);
+        Assert.Equal(ErrorType.NotFound, Error.NotFound("a", "code-a").Type);
+        Assert.Equal(ErrorType.Forbidden, Error.Forbidden("b", "code-b").Type);
+        Assert.Equal(ErrorType.Conflict, Error.Conflict("c", "code-c").Type);
+        Assert.Equal("c", Error.Conflict("c", "code-c").Message);
+    }
 }

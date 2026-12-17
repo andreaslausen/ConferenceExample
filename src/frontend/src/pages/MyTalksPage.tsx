@@ -7,6 +7,7 @@ import { PageLayout } from "../shared/components/Layout";
 import { NewSubmissionChangeBadge } from "../shared/components/NewSubmissionChangeBadge";
 import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadge";
 import { useToast } from "../shared/components/useToast";
+import { apiErrorText } from "../shared/lib/apiError";
 import { markTalksSeen, TALK_NOTIFICATIONS_CHANGED } from "../shared/lib/talkNotifications";
 
 type MyTalk = components["schemas"]["GetMyTalksDto"];
@@ -173,7 +174,11 @@ export default function MyTalksPage() {
     });
 
     if (error) {
-      toast({ title: "Talk konnte nicht gelöscht werden.", variant: "destructive" });
+      toast({
+        title: "Talk konnte nicht gelöscht werden.",
+        description: apiErrorText(error),
+        variant: "destructive",
+      });
       return;
     }
 

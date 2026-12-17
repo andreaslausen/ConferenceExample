@@ -26,21 +26,32 @@ public class AuthenticationService(
             var refusal = CheckOrganizerInvitation(invitationCode);
             if (refusal is not null)
             {
-                return new AuthenticationResult(false, null, refusal, Forbidden: true);
+                return new AuthenticationResult(
+                    false,
+                    null,
+                    refusal.Message,
+                    Forbidden: true,
+                    ErrorCode: refusal.Code
+                );
             }
         }
 
         var invalid = RegistrationRules.Validate(email, password);
         if (invalid is not null)
         {
-            return new AuthenticationResult(false, null, invalid);
+            return new AuthenticationResult(false, null, invalid.Message, ErrorCode: invalid.Code);
         }
 
         // Check if user already exists
         var existingUser = await userRepository.GetByEmail(email);
         if (existingUser is not null)
         {
-            return new AuthenticationResult(false, null, "User already exists");
+            return new AuthenticationResult(
+                false,
+                null,
+                "User already exists",
+                ErrorCode: AuthenticationErrorCodes.EmailAlreadyRegistered
+            );
         }
 
         // Create new user
@@ -66,12 +77,22 @@ public class AuthenticationService(
         var user = await userRepository.GetByEmail(email);
         if (user is null)
         {
-            return new AuthenticationResult(false, null, "Invalid credentials");
+            return new AuthenticationResult(
+                false,
+                null,
+                "Invalid credentials",
+                ErrorCode: AuthenticationErrorCodes.InvalidCredentials
+            );
         }
 
         if (!VerifyPassword(password, user.PasswordHash))
         {
-            return new AuthenticationResult(false, null, "Invalid credentials");
+            return new AuthenticationResult(
+                false,
+                null,
+                "Invalid credentials",
+                ErrorCode: AuthenticationErrorCodes.InvalidCredentials
+            );
         }
 
         var token = GenerateJwtToken(user);
@@ -80,18 +101,27 @@ public class AuthenticationService(
     }
 
     /// <summary>The reason the invitation does not allow an organizer registration, or <c>null</c>.</summary>
-    private string? CheckOrganizerInvitation(string? invitationCode)
+    private RegistrationRefusal? CheckOrganizerInvitation(string? invitationCode)
     {
         var expected = registrationSettings.CurrentValue.OrganizerInvitationCode;
         if (string.IsNullOrWhiteSpace(expected))
         {
-            return "Registering as an organizer is not possible: no invitation code is configured.";
+            return new(
+                AuthenticationErrorCodes.OrganizerRegistrationDisabled,
+                "Registering as an organizer is not possible: no invitation code is configured."
+            );
         }
 
         return string.IsNullOrEmpty(invitationCode)
-                ? "An invitation code is required to register as an organizer."
+                ? new(
+                    AuthenticationErrorCodes.InvitationCodeRequired,
+                    "An invitation code is required to register as an organizer."
+                )
             : MatchesInTime(invitationCode, expected) ? null
-            : "The invitation code is not valid.";
+            : new(
+                AuthenticationErrorCodes.InvitationCodeInvalid,
+                "The invitation code is not valid."
+            );
     }
 
     /// <summary>

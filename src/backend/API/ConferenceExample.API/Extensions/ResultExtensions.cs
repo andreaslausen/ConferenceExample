@@ -15,7 +15,8 @@ namespace ConferenceExample.API.Extensions;
 /// Translates the application layer's <c>Result</c> / <c>Result&lt;T&gt;</c> of each bounded
 /// context into an HTTP response: the success callback produces the success response, a failure
 /// becomes a <see cref="ProblemDetails"/> (404 for not found, 403 for forbidden, 409 for a
-/// conflict with the state of another bounded context's data).
+/// conflict with the state of another bounded context's data). A failure that carries a code
+/// passes it on as the <c>errorCode</c> extension of the problem (see <see cref="ProblemDetailsExtensions"/>).
 /// </summary>
 public static class ResultExtensions
 {
@@ -52,7 +53,8 @@ public static class ResultExtensions
                 ConferenceErrorType.Conflict => StatusCodes.Status409Conflict,
                 _ => throw new ArgumentOutOfRangeException(nameof(error)),
             },
-            error.Message
+            error.Message,
+            error.Code
         );
 
     private static ObjectResult ToProblem(SpeakerError error) =>
@@ -75,24 +77,29 @@ public static class ResultExtensions
                 TalkErrorType.Conflict => StatusCodes.Status409Conflict,
                 _ => throw new ArgumentOutOfRangeException(nameof(error)),
             },
-            error.Message
+            error.Message,
+            error.Code
         );
 
-    private static ObjectResult Problem(int status, string detail) =>
-        new(
-            new ProblemDetails
-            {
-                Status = status,
-                Title = status switch
-                {
-                    StatusCodes.Status404NotFound => "Not Found",
-                    StatusCodes.Status409Conflict => "Conflict",
-                    _ => "Forbidden",
-                },
-                Detail = detail,
-            }
-        )
+    private static ObjectResult Problem(int status, string detail, string? code = null)
+    {
+        var problem = new ProblemDetails
         {
-            StatusCode = status,
+            Status = status,
+            Title = status switch
+            {
+                StatusCodes.Status404NotFound => "Not Found",
+                StatusCodes.Status409Conflict => "Conflict",
+                _ => "Forbidden",
+            },
+            Detail = detail,
         };
+
+        if (code is not null)
+        {
+            problem.Extensions[ProblemDetailsExtensions.ErrorCode] = code;
+        }
+
+        return new ObjectResult(problem) { StatusCode = status };
+    }
 }
