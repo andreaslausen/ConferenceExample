@@ -5,6 +5,10 @@ Feature: Talk Notifications
   list of talks or at one talk marks what is shown as seen. The owner and each co-speaker have
   their own state. There is no e-mail; the speaker finds the news in the app.
 
+  Scenario: A speaker without a profile has nothing new
+    Given a speaker is registered
+    Then the speaker without a profile has no news, no talks and no invitations
+
   Scenario: A decision is new until the speaker has seen it
     Given an organizer is registered
     And a conference exists
