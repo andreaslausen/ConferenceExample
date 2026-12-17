@@ -58,11 +58,7 @@ export default function MyTalksPage() {
     });
 
     if (error) {
-      toast({
-        title: "Talk konnte nicht gelöscht werden.",
-        description: (error as { detail?: string | null }).detail ?? undefined,
-        variant: "destructive",
-      });
+      toast({ title: "Talk konnte nicht gelöscht werden.", variant: "destructive" });
       return;
     }
 
