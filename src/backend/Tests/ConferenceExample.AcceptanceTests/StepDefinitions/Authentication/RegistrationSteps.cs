@@ -27,6 +27,36 @@ public class RegistrationSteps(HttpClient httpClient, ScenarioState state)
         );
     }
 
+    [Given("no invitation code is configured for organizers")]
+    public void GivenNoInvitationCodeIsConfigured() =>
+        AcceptanceTestEnvironment.Factory.ConfigureOrganizerInvitationCode("");
+
+    [When(
+        "someone registers as an organizer with the email {string} and the invitation code {string}"
+    )]
+    public async Task WhenSomeoneRegistersAsOrganizerWithTheCode(string email, string code) =>
+        await Register(email, UserRole.Organizer, code);
+
+    [When("someone registers as an organizer with the email {string} and no invitation code")]
+    public async Task WhenSomeoneRegistersAsOrganizerWithoutCode(string email) =>
+        await Register(email, UserRole.Organizer, null);
+
+    [When(
+        "someone registers as an organizer with the email {string} and the correct invitation code"
+    )]
+    public async Task WhenSomeoneRegistersAsOrganizerWithTheCorrectCode(string email) =>
+        await Register(
+            email,
+            UserRole.Organizer,
+            AcceptanceTestWebApplicationFactory.TestOrganizerInvitationCode
+        );
+
+    [When(
+        "someone registers as a speaker with the email {string} and the invitation code {string}"
+    )]
+    public async Task WhenSomeoneRegistersAsSpeakerWithTheCode(string email, string code) =>
+        await Register(email, UserRole.Speaker, code);
+
     [Then("the registration succeeds")]
     public async Task ThenTheRegistrationSucceeds()
     {
@@ -49,5 +79,14 @@ public class RegistrationSteps(HttpClient httpClient, ScenarioState state)
         );
         Assert.NotNull(error);
         Assert.Contains(expected, error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task Register(string email, UserRole role, string? invitationCode)
+    {
+        state.SignOut();
+        state.LastResponse = await httpClient.PostAsJsonAsync(
+            "/api/auth/register",
+            new RegisterRequestDto(email, "Sup3rSecret", role, invitationCode)
+        );
     }
 }

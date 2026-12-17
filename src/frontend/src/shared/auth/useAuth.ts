@@ -8,6 +8,18 @@ export interface AuthUser {
   role: UserRole;
 }
 
+/** Why a registration was refused, when the backend names a reason the visitor can act on. */
+export type RegistrationFailure = "invitation-code" | "organizer-disabled" | "other";
+
+export class RegistrationError extends Error {
+  readonly failure: RegistrationFailure;
+
+  constructor(failure: RegistrationFailure) {
+    super("Registrierung fehlgeschlagen");
+    this.failure = failure;
+  }
+}
+
 export interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
@@ -17,6 +29,7 @@ export interface AuthContextValue {
     email: string,
     password: string,
     role: number,
+    invitationCode?: string,
   ) => Promise<void>;
 }
 

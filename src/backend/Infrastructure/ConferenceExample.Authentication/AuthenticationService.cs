@@ -3,15 +3,33 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using ConferenceExample.Authentication.ValueObjects.Ids;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ConferenceExample.Authentication;
 
-public class AuthenticationService(IUserRepository userRepository, JwtSettings jwtSettings)
-    : IAuthenticationService
+public class AuthenticationService(
+    IUserRepository userRepository,
+    JwtSettings jwtSettings,
+    IOptionsMonitor<RegistrationSettings> registrationSettings
+) : IAuthenticationService
 {
-    public async Task<AuthenticationResult> Register(string email, string password, UserRole role)
+    public async Task<AuthenticationResult> Register(
+        string email,
+        string password,
+        UserRole role,
+        string? invitationCode = null
+    )
     {
+        if (role == UserRole.Organizer)
+        {
+            var refusal = CheckOrganizerInvitation(invitationCode);
+            if (refusal is not null)
+            {
+                return new AuthenticationResult(false, null, refusal, Forbidden: true);
+            }
+        }
+
         var invalid = RegistrationRules.Validate(email, password);
         if (invalid is not null)
         {
@@ -60,6 +78,31 @@ public class AuthenticationService(IUserRepository userRepository, JwtSettings j
 
         return new AuthenticationResult(true, token, null);
     }
+
+    /// <summary>The reason the invitation does not allow an organizer registration, or <c>null</c>.</summary>
+    private string? CheckOrganizerInvitation(string? invitationCode)
+    {
+        var expected = registrationSettings.CurrentValue.OrganizerInvitationCode;
+        if (string.IsNullOrWhiteSpace(expected))
+        {
+            return "Registering as an organizer is not possible: no invitation code is configured.";
+        }
+
+        return string.IsNullOrEmpty(invitationCode)
+                ? "An invitation code is required to register as an organizer."
+            : MatchesInTime(invitationCode, expected) ? null
+            : "The invitation code is not valid.";
+    }
+
+    /// <summary>
+    /// Compares without leaking how much of the code matched, or how long it is: both sides are
+    /// hashed to the same length first.
+    /// </summary>
+    private static bool MatchesInTime(string given, string expected) =>
+        CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(given)),
+            SHA256.HashData(Encoding.UTF8.GetBytes(expected))
+        );
 
     private string GenerateJwtToken(User user)
     {

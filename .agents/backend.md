@@ -41,7 +41,10 @@ Two kinds of backend tests, nothing in between:
   side effect hidden inside a step bound to unrelated Gherkin text (e.g. registering a user
   inside a `Given a conference exists` or `Then ... cannot view ...` step). A reader of the
   `.feature` file must be able to see every precondition without opening the step
-  definitions.
+  definitions. The test API host configures an organizer invitation code
+  (`AcceptanceTestWebApplicationFactory.TestOrganizerInvitationCode`); steps that register an
+  organizer send it, and a scenario can switch organizer registration off with
+  `Given no invitation code is configured for organizers` (reset before every scenario).
 
 Do not add new `*.Application.UnitTests` / `*.Persistence.UnitTests` projects, and don't add
 scenarios to an acceptance suite that bypass HTTP — write an HTTP-driven Gherkin scenario
