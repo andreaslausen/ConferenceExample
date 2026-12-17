@@ -17,6 +17,7 @@ import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useConferenceName } from "../shared/lib/useConferenceName";
 import { useToast } from "../shared/components/useToast";
 import { apiErrorText } from "../shared/lib/apiError";
+import { toConferenceDay } from "../shared/lib/conferenceFormat";
 
 type ScheduledTalk = components["schemas"]["GetConferenceScheduleDto"];
 type Room = components["schemas"]["GetConferenceRoomsDto"];
@@ -286,7 +287,7 @@ export default function OrganizerSchedulePage() {
       setConferenceStart(conferenceRes.data?.startDate ?? null);
       setConferenceEnd(conferenceRes.data?.endDate ?? null);
       setProgramPublished(conferenceRes.data?.status === "ProgramPublished");
-      setSlotDay(toDateInputValue(conferenceRes.data?.startDate) ?? "");
+      setSlotDay(toConferenceDay(conferenceRes.data?.startDate));
       const last = [...(slotsRes.data ?? [])].sort(
         (a, b) => new Date(a.end).getTime() - new Date(b.end).getTime(),
       ).at(-1);
@@ -551,8 +552,8 @@ export default function OrganizerSchedulePage() {
             id="slot-day"
             type="date"
             value={slotDay}
-            min={toDateInputValue(conferenceStart)}
-            max={toDateInputValue(conferenceEnd)}
+            min={toConferenceDay(conferenceStart) || undefined}
+            max={toConferenceDay(conferenceEnd) || undefined}
             onChange={(e) => setSlotDay(e.target.value)}
             required
             className="border-input bg-background focus-visible:ring-ring flex h-10 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"

@@ -4,6 +4,7 @@ import apiClient from "../shared/api/client";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
 import { apiErrorText } from "../shared/lib/apiError";
+import { conferenceDayToIso } from "../shared/lib/conferenceFormat";
 import { todayUtc } from "../shared/lib/validation";
 
 const INPUT_CLASS =
@@ -45,8 +46,8 @@ export default function OrganizerNewConferencePage() {
     const { data, error } = await apiClient.POST("/api/Conferences", {
       body: {
         name,
-        start: start ? new Date(start).toISOString() : undefined,
-        end: end ? new Date(end).toISOString() : undefined,
+        start: conferenceDayToIso(start) ?? undefined,
+        end: conferenceDayToIso(end) ?? undefined,
         locationName: locationName.trim() || undefined,
         street: street.trim() || undefined,
         city: city.trim() || undefined,
