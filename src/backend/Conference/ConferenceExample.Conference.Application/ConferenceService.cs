@@ -9,6 +9,7 @@ using ConferenceExample.Conference.Application.DeleteConference;
 using ConferenceExample.Conference.Application.GetAllConferences;
 using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
+using ConferenceExample.Conference.Application.GetConferenceProgramCalendar;
 using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
 using ConferenceExample.Conference.Application.GetConferenceTalks;
@@ -48,6 +49,7 @@ public class ConferenceService(
     IRemoveTalkTypeCommandHandler removeTalkTypeCommandHandler,
     IGetConferenceTalkTypesQueryHandler getConferenceTalkTypesQueryHandler,
     IGetConferenceProgramQueryHandler getConferenceProgramQueryHandler,
+    IGetConferenceProgramCalendarQueryHandler getConferenceProgramCalendarQueryHandler,
     IAddRoomCommandHandler addRoomCommandHandler,
     IRemoveRoomCommandHandler removeRoomCommandHandler,
     IGetConferenceRoomsQueryHandler getConferenceRoomsQueryHandler,
@@ -211,6 +213,12 @@ public class ConferenceService(
     {
         var query = new GetConferenceProgramQuery(conferenceId);
         return await getConferenceProgramQueryHandler.Handle(query);
+    }
+
+    public async Task<Result<string>> GetConferenceProgramCalendar(Guid conferenceId)
+    {
+        var query = new GetConferenceProgramCalendarQuery(conferenceId);
+        return await getConferenceProgramCalendarQueryHandler.Handle(query);
     }
 
     public async Task<Result<RoomAddedDto>> AddRoom(Guid conferenceId, AddRoomDto dto)

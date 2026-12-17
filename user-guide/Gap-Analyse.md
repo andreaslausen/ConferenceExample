@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen) **und G-08** (Sperre nach der Veröffentlichung); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung) **und G-10** (reichhaltigeres öffentliches Programm, teilweise); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -18,7 +18,7 @@ Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht k
 Entfernen, Neuladen und Drag & Drop im Editor.
 
 Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden. Das öffentliche Programm zeigt bei mehrtägigen Konferenzen seit G-06 den Tag (Reiter je Tag). Die Planung wird seit G-05 validiert, ein eingeplanter Talk
-lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden.
+lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen.
 Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigieren; eine Rücknahme der Veröffentlichung gibt es bewusst nicht (siehe „Bewusst nicht Teil von G-08“).
 
 ## Status je Prozessschritt
@@ -32,13 +32,13 @@ Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigie
 | 5 | Call for Speakers öffnen | ✅ | Backend verlangt zusätzlich Daten + Adresse, UI prüft nur Talk-Typen (G-12) |
 | 6 | Speaker: Profil anlegen | ✅ | Minimales Profil (G-17) |
 | 7 | Speaker: Talk anlegen, bei Konferenz einreichen | ✅ | Einreichung nach Fristende wird erst später abgelehnt (G-11) |
-| 8 | Speaker: Co-Speaker hinzufügen | ⚠️ | Erscheint nicht im Programm (G-10) |
+| 8 | Speaker: Co-Speaker hinzufügen | ✅ mit Einschränkung | Erscheint im Programm, wenn er vor dem Einreichen eingetragen war; später Hinzugefügte erreichen eine bestehende Einreichung nicht (G-10 teilweise behoben) |
 | 9 | Organizer: Einreichungen prüfen | ✅ | Inhalte im Detail-Sheet sichtbar (G-02 behoben), Review-Prozess bleibt minimal (G-16) |
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
 | 11 | Speaker sieht Entscheidung | ✅ mit Einschränkung | Status in „Meine Talks“, Zeit und Raum auf der Detailseite (G-03 teilweise behoben); keine Mail, Co-Speaker sehen nichts |
 | 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Talk lässt sich wieder ausplanen (G-07 behoben), Tag im Editor und im Programm sichtbar (G-06 behoben) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
-| 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
+| 14 | Öffentliches Programm ansehen | ✅ mit Einschränkung | Talk-Typ, Tags, Abstract, Filter und Kalenderexport (.ics), Kopfzeile am Smartphone behoben (G-10 teilweise behoben); keine Speaker-Profile, Merkliste, PDF |
 | 15 | Änderungen nach Veröffentlichung | ✅ mit Einschränkung | Entscheidungen, Zeitplan und Räume in Benutzung sind gesperrt (G-08 behoben); eine gezielte Korrektur des veröffentlichten Programms gibt es nicht |
 
 ## Lücken
@@ -178,7 +178,7 @@ eintägige Konferenz, Tabwechsel, Smartphone-Breite (375 px). Es gibt keine Fron
 
 **Bewusst nicht Teil von G-06:** Tage ohne Talks (es gibt Tabs nur für Tage, an denen Talks im Programm stehen, auch wenn die Konferenz länger dauert), ein Link,
 der einen bestimmten Tag öffnet (die Auswahl steckt nicht in der URL), Zeitzonen der Konferenz (Tage und Uhrzeiten richten sich nach der Zeitzone des Betrachters),
-Pausen und Rahmenprogramm sowie die übrige Darstellung des Programms am Smartphone, etwa die überlaufende Kopfzeile der Seite (G-10).
+Pausen und Rahmenprogramm sowie die übrige Darstellung des Programms am Smartphone, etwa die überlaufende Kopfzeile der Seite (seit G-10 behoben).
 
 **G-07 · Talk lässt sich nicht ausplanen — ✅ behoben (16.12.2026)**
 Es gibt keinen Endpunkt und keine Aktion, um einen Talk wieder auf „nicht eingeplant“ zu setzen. Ein einmal eingeplanter
@@ -250,11 +250,42 @@ Freigabe. Fremde Konferenzen sind geschützt (Zugriffe anderer Organizer liefern
 
 ### Mittel
 
-**G-10 · Öffentliches Programm ist sehr knapp**
-Es zeigt nur Titel und Speakername in einer Raum-Zeit-Tabelle. Es gibt keine Abstracts, keine Talk-Detailseite, keine
+**G-10 · Öffentliches Programm ist sehr knapp — ✅ teilweise behoben (16.12.2026)**
+Ursprünglicher Befund: Es zeigte nur Titel und Speakername in einer Raum-Zeit-Tabelle. Es gab keine Abstracts, keine Talk-Detailseite, keine
 Speaker-Profile, keinen Talk-Typ, keine Tags/Filter, keine Merkliste, keinen Export (PDF, iCal). Ein nachträglich
-hinzugefügter Co-Speaker (Sophie beim Workshop) erscheint nicht (`coSpeakerNames` leer). Auf dem Smartphone läuft die
-Kopfzeile über, und das Raster ist eng (`44-programm-mobil.png`).
+hinzugefügter Co-Speaker (Sophie beim Workshop) erschien nicht (`coSpeakerNames` leer). Auf dem Smartphone lief die
+Kopfzeile über, und das Raster war eng (`44-programm-mobil.png`).
+
+**Umsetzung:**
+- **Co-Speaker:** Ein Fehler im Read Model war es nicht. `coSpeakerNames` wird aus dem Co-Speaker-Snapshot der Einreichung befüllt
+  (`ConferenceTalkDocument.CoSpeakers`, ADR-5), und das funktioniert: Wer beim Einreichen als Co-Speaker eingetragen ist, steht im
+  Programm (Szenario „The program shows the co-speakers of a scheduled talk“ bestand bereits). Im Befund wurde Sophie erst **nach** der
+  Einreichung hinzugefügt; das Conference-BC übernimmt spätere Änderungen am Talk bewusst nicht (Snapshots synchronisieren nicht nach, damit
+  ein Programm nicht unter den Händen des Organizers wechselt). Daran wurde nichts geändert; das Verhalten ist jetzt als Szenario festgehalten
+  („A co-speaker added after the submission is not part of the program“) und im Benutzerhandbuch (Abschnitt 4.4) beschrieben. Neu ist nur, dass
+  Co-Speaker ohne bekannten Namen (Profil unbekannt) nicht mehr als leerer Eintrag erscheinen.
+- **Programm-API:** `GET /api/Conferences/{id}/program` liefert je Eintrag zusätzlich `abstract`, `talkTypeId`, `talkTypeName` und `tags`
+  (rückwärtskompatibel angehängt). Der Talk-Typ-Name kommt aus den Talk-Typen der Konferenz (nach der Veröffentlichung kann keiner mehr gelöscht
+  werden). Weiterhin nur angenommene, eingeplante Talks einer veröffentlichten Konferenz; die Auswahl liegt in `ProgramTalks`, damit Programm
+  und Kalender dieselben Talks zeigen.
+- **Kalender-Export:** `GET /api/Conferences/{id}/program.ics` (öffentlich, ohne Anmeldung) liefert das gesamte Programm als iCalendar
+  (`text/calendar`, Dateiname `program.ics`): ein `VEVENT` je Talk mit Beginn und Ende in UTC, Raum als `LOCATION`, Talk-Typ, Speakern und Abstract als
+  `DESCRIPTION`, Tags als `CATEGORIES` und stabiler `UID` (Talk und Konferenz), sodass ein erneuter Import Termine nicht verdoppelt. Vor der
+  Veröffentlichung (und bei Entwürfen) antwortet der Endpunkt mit `404`. Neuer Query-Handler `GetConferenceProgramCalendarQueryHandler`, der Schreiber
+  `ICalendarWriter` maskiert Sonderzeichen und faltet Zeilen bei 75 Byte nach RFC 5545.
+- **UI (`/conferences/{id}`):** Jeder Eintrag zeigt zusätzlich den Talk-Typ und ist anklickbar; die Details (Tag, Uhrzeit, Raum, Talk-Typ, Speaker und
+  Co-Speaker, Tags, Abstract) öffnen sich in einem Seitenfenster. Über dem Raster stehen die Filter **Talk-Typ** und **Tag** (nur wenn es mehr als einen Talk-Typ bzw.
+  Tags gibt), die Tage ohne passende Talks ausblenden; ohne Treffer steht „Keine Talks für diese Auswahl.“ Neben der Überschrift lädt **Kalender (.ics)** die Datei herunter.
+  Die Kopfzeile der Anwendung (`Header.tsx`) bricht bei schmaler Breite um, statt die Seite zu verbreitern; bei 375 px ist die Seite nicht breiter als das Fenster, das
+  Raster scrollt bei vielen Räumen innerhalb seines Bereichs. Per Browser geprüft: Details, Filter (auch ohne Treffer), Smartphone-Breite mit und ohne Anmeldung, Download.
+- **Tests:** Gherkin-Szenarien in `ConferenceProgram.feature` (Talk-Typ, Tags und Abstract im Programm; nachträglicher Co-Speaker) und das neue Feature
+  `ConferenceProgramCalendar.feature` (Download mit Zeit, Raum und Beschreibung, `404` vor der Veröffentlichung, abgelehnter Talk fehlt, Maskierung und Faltung bei Sonderzeichen
+  und langen Texten). Es gibt keine Frontend-Tests im Projekt.
+
+**Bewusst nicht Teil von G-10:** Speaker-Profile und eine eigene Talk-Detailseite (die Details öffnen sich im Seitenfenster, ohne eigene URL), eine Merkliste, ein
+PDF-Export, ein Kalenderfeed je Talk oder je Tag (der Export enthält immer das gesamte Programm), Zeitzonen der Konferenz (Zeiten im Kalender in UTC, im UI in der Zeitzone des Betrachters),
+die Übernahme von Co-Speakern, die erst nach der Einreichung hinzugefügt oder entfernt wurden (Snapshot-Prinzip, ADR-5), ein Filter, der in der URL steht, und das
+Schließen des Seitenfensters mit der Escape-Taste (wie bei den übrigen Seitenfenstern der Anwendung).
 
 **G-11 · Einreichung nach Ende des Call for Speakers wird unklar behandelt**
 Das UI bestätigt zuerst „Talk eingereicht — die Konferenz prüft die Einreichung“. Erst Sekunden später steht an der

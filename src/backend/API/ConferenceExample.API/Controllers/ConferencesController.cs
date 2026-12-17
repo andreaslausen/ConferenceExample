@@ -1,3 +1,4 @@
+using System.Text;
 using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
 using ConferenceExample.Conference.Application;
@@ -280,6 +281,18 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     )
     {
         return (await conferenceService.GetConferenceProgram(id)).Match(program => Ok(program));
+    }
+
+    [HttpGet("{id:guid}/program.ics", Name = "GetConferenceProgramCalendar")]
+    [AllowAnonymous]
+    [Produces("text/calendar")]
+    [ProducesResponseType<string>(StatusCodes.Status200OK, "text/calendar")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetConferenceProgramCalendar(Guid id)
+    {
+        return (await conferenceService.GetConferenceProgramCalendar(id)).Match(calendar =>
+            File(Encoding.UTF8.GetBytes(calendar), "text/calendar; charset=utf-8", "program.ics")
+        );
     }
 
     [HttpGet("{id:guid}/rooms", Name = "GetConferenceRooms")]

@@ -9,6 +9,7 @@ using ConferenceExample.Conference.Application.DeleteConference;
 using ConferenceExample.Conference.Application.GetAllConferences;
 using ConferenceExample.Conference.Application.GetConferenceById;
 using ConferenceExample.Conference.Application.GetConferenceProgram;
+using ConferenceExample.Conference.Application.GetConferenceProgramCalendar;
 using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
 using ConferenceExample.Conference.Application.GetConferenceTalks;
@@ -68,6 +69,10 @@ public static class ServiceCollectionExtensions
             GetConferenceTalkTypesQueryHandler
         >();
         services.AddScoped<IGetConferenceProgramQueryHandler, GetConferenceProgramQueryHandler>();
+        services.AddScoped<
+            IGetConferenceProgramCalendarQueryHandler,
+            GetConferenceProgramCalendarQueryHandler
+        >();
         services.AddScoped<IGetConferenceRoomsQueryHandler, GetConferenceRoomsQueryHandler>();
         services.AddScoped<
             IGetConferenceTimeSlotsQueryHandler,

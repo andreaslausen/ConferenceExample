@@ -36,22 +36,25 @@ public class GetConferenceProgramQueryHandler(
         }
 
         var talks = await talkReadModelRepository.GetByConferenceId(conferenceId);
+        var talkTypeNames = conference.TalkTypes.ToDictionary(t => t.Id, t => t.Name);
 
-        return talks
-            .Where(t =>
-                t.Status == nameof(TalkStatus.Accepted)
-                && t.SlotStart.HasValue
-                && t.SlotEnd.HasValue
-            )
+        return ProgramTalks
+            .From(talks)
             .Select(t => new GetConferenceProgramDto(
                 t.Id,
                 t.Title,
-                $"{t.SpeakerFirstName} {t.SpeakerLastName}".Trim(),
-                t.CoSpeakers.Select(c => $"{c.FirstName} {c.LastName}".Trim()).ToList(),
+                ProgramTalks.FullName(t.SpeakerFirstName, t.SpeakerLastName),
+                t.CoSpeakers.Select(c => ProgramTalks.FullName(c.FirstName, c.LastName))
+                    .Where(name => name.Length > 0)
+                    .ToList(),
                 t.SlotStart,
                 t.SlotEnd,
                 t.RoomId,
-                t.RoomName
+                t.RoomName,
+                t.Abstract,
+                t.TalkTypeId,
+                talkTypeNames.GetValueOrDefault(t.TalkTypeId, string.Empty),
+                t.Tags.ToList()
             ))
             .ToList();
     }
