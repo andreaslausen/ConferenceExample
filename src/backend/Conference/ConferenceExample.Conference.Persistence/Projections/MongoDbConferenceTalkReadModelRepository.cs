@@ -68,17 +68,36 @@ public class MongoDbConferenceTalkReadModelRepository
         int TotalCount
     )> IConferenceTalkReadModelRepository.GetByConferenceId(
         ConferenceId conferenceId,
-        PageRequest pageRequest
+        PageRequest pageRequest,
+        ConferenceTalkFilter? talkFilter
     )
     {
-        var filter = Builders<ConferenceTalkDocument>.Filter.Eq(
-            t => t.ConferenceId,
-            conferenceId.Value.Value.ToString()
-        );
+        var builder = Builders<ConferenceTalkDocument>.Filter;
+        var filter = builder.Eq(t => t.ConferenceId, conferenceId.Value.Value.ToString());
+
+        if (talkFilter?.Status is { } status)
+        {
+            filter &= builder.Eq(t => t.Status, status.ToString());
+        }
+
+        if (talkFilter?.MinRating is { } minRating)
+        {
+            filter &= builder.Gte(t => t.Rating, minRating.Value);
+        }
+
+        // The best rated first; a talk without a rating sorts below every rating when descending.
+        // The id keeps the pages stable.
+        var sort =
+            talkFilter?.SortByRating == true
+                ? Builders<ConferenceTalkDocument>
+                    .Sort.Descending(t => t.Rating)
+                    .Ascending(t => t.Id)
+                : Builders<ConferenceTalkDocument>.Sort.Ascending(t => t.Id);
 
         var countTask = _collection.CountDocumentsAsync(filter);
         var documentsTask = _collection
             .Find(filter)
+            .Sort(sort)
             .Skip(pageRequest.Skip)
             .Limit(pageRequest.PageSize)
             .ToListAsync();
@@ -112,7 +131,9 @@ public class MongoDbConferenceTalkReadModelRepository
             d.SlotEnd,
             d.RoomId != null ? (Guid?)d.RoomId.ToGuid() : null,
             d.RoomName,
-            d.DecisionReason
+            d.DecisionReason,
+            d.Rating,
+            d.ReviewComment
         );
 
     public async Task Save(ConferenceTalkDocument talkDocument)

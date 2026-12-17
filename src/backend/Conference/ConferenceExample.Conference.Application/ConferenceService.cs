@@ -21,11 +21,13 @@ using ConferenceExample.Conference.Application.RemoveRoom;
 using ConferenceExample.Conference.Application.RemoveTalkType;
 using ConferenceExample.Conference.Application.RemoveTimeSlot;
 using ConferenceExample.Conference.Application.RenameConference;
+using ConferenceExample.Conference.Application.ReviewTalk;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UnscheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
 using ConferenceExample.Conference.Application.UpdateRoom;
 using ConferenceExample.Conference.Application.UpdateTalkType;
+using ConferenceExample.Conference.Application.WaitlistTalk;
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
@@ -45,6 +47,8 @@ public class ConferenceService(
     IGetConferenceTalksQueryHandler getConferenceTalksQueryHandler,
     IAcceptTalkCommandHandler acceptTalkCommandHandler,
     IRejectTalkCommandHandler rejectTalkCommandHandler,
+    IWaitlistTalkCommandHandler waitlistTalkCommandHandler,
+    IReviewTalkCommandHandler reviewTalkCommandHandler,
     IScheduleTalkCommandHandler scheduleTalkCommandHandler,
     IAssignTalkToRoomCommandHandler assignTalkToRoomCommandHandler,
     IUnscheduleTalkCommandHandler unscheduleTalkCommandHandler,
@@ -166,9 +170,22 @@ public class ConferenceService(
 
     public async Task<
         Result<(IReadOnlyList<GetConferenceTalksDto> Items, int TotalCount)>
-    > GetConferenceTalks(Guid conferenceId, int page, int pageSize)
+    > GetConferenceTalks(
+        Guid conferenceId,
+        int page,
+        int pageSize,
+        string? status = null,
+        int? minRating = null,
+        string? sort = null
+    )
     {
-        var query = new GetConferenceTalksQuery(conferenceId, new PageRequest(page, pageSize));
+        var query = new GetConferenceTalksQuery(
+            conferenceId,
+            new PageRequest(page, pageSize),
+            status,
+            minRating,
+            sort
+        );
         return await getConferenceTalksQueryHandler.Handle(query);
     }
 
@@ -182,6 +199,18 @@ public class ConferenceService(
     {
         var command = new RejectTalkCommand(conferenceId, talkId, dto?.Reason);
         return await rejectTalkCommandHandler.Handle(command);
+    }
+
+    public async Task<Result> WaitlistTalk(Guid conferenceId, Guid talkId)
+    {
+        var command = new WaitlistTalkCommand(conferenceId, talkId);
+        return await waitlistTalkCommandHandler.Handle(command);
+    }
+
+    public async Task<Result> ReviewTalk(Guid conferenceId, Guid talkId, ReviewTalkDto dto)
+    {
+        var command = new ReviewTalkCommand(conferenceId, talkId, dto.Rating, dto.Comment);
+        return await reviewTalkCommandHandler.Handle(command);
     }
 
     public async Task<Result> ScheduleTalk(Guid conferenceId, Guid talkId, ScheduleTalkDto dto)

@@ -9,26 +9,32 @@ import { ConfirmDialog, Sheet } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/useToast";
 import {
   DECISION_REASON_MAX_LENGTH,
+  REVIEW_COMMENT_MAX_LENGTH,
+  REVIEW_MAX_RATING,
   decisionReasonError,
   problemDetail,
+  reviewCommentError,
 } from "../shared/lib/validation";
 
 type Talk = components["schemas"]["GetConferenceTalksDto"];
 
 const PAGE_SIZE = 15;
 
-type StatusFilter = "All" | "Submitted" | "Accepted" | "Rejected";
+type StatusFilter = "All" | "Submitted" | "Accepted" | "Rejected" | "Waitlisted";
+type SortOrder = "submitted" | "rating";
 
 const STATUS_LABELS: Record<string, string> = {
   Submitted: "Ausstehend",
   Accepted: "Angenommen",
   Rejected: "Abgelehnt",
+  Waitlisted: "Warteliste",
 };
 
 const STATUS_COLORS: Record<string, string> = {
   Submitted: "bg-muted text-muted-foreground",
   Accepted: "bg-primary/10 text-primary",
   Rejected: "bg-destructive/10 text-destructive",
+  Waitlisted: "bg-secondary text-secondary-foreground",
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -38,6 +44,88 @@ function StatusBadge({ status }: { status: string }) {
     >
       {STATUS_LABELS[status] ?? status}
     </span>
+  );
+}
+
+function ratingOf(talk: Talk): number | null {
+  return talk.rating == null ? null : Number(talk.rating);
+}
+
+function RatingBadge({ rating }: { rating: number | null }) {
+  if (rating === null) return <span className="text-muted-foreground">–</span>;
+  return (
+    <span aria-label={`${rating} von ${REVIEW_MAX_RATING} Sternen`} className="whitespace-nowrap">
+      {rating} ★
+    </span>
+  );
+}
+
+/** The organizer's internal rating and comment; speakers never get to see them. */
+function ReviewForm({
+  talk,
+  saving,
+  onSave,
+}: {
+  talk: Talk;
+  saving: boolean;
+  onSave: (rating: number | null, comment: string) => void;
+}) {
+  const savedRating = ratingOf(talk);
+  const savedComment = talk.reviewComment ?? "";
+  const [rating, setRating] = useState<number | null>(savedRating);
+  const [comment, setComment] = useState(savedComment);
+
+  const commentError = reviewCommentError(comment);
+  const dirty = rating !== savedRating || comment.trim() !== savedComment;
+
+  return (
+    <div>
+      <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+        Interne Bewertung
+      </p>
+      <div className="mt-1 flex items-center gap-1" role="group" aria-label="Bewertung">
+        {Array.from({ length: REVIEW_MAX_RATING }, (_, i) => i + 1).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-label={`${value} ${value === 1 ? "Stern" : "Sterne"}`}
+            aria-pressed={rating === value}
+            onClick={() => setRating(rating === value ? null : value)}
+            className={`text-2xl leading-none ${
+              rating !== null && value <= rating ? "text-primary" : "text-muted-foreground/40"
+            }`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+      <label htmlFor="review-comment" className="mt-3 block text-sm font-medium">
+        Interner Kommentar
+      </label>
+      <textarea
+        id="review-comment"
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        maxLength={REVIEW_COMMENT_MAX_LENGTH}
+        rows={4}
+        className="border-input bg-background mt-1 mb-1 w-full rounded-md border px-3 py-2 text-sm"
+      />
+      <p
+        className={`mb-2 text-right text-xs ${
+          commentError ? "text-destructive" : "text-muted-foreground"
+        }`}
+      >
+        {comment.length} / {REVIEW_COMMENT_MAX_LENGTH}
+      </p>
+      <button
+        type="button"
+        onClick={() => onSave(rating, comment)}
+        disabled={!dirty || commentError !== null || saving}
+        className="border-input hover:bg-accent inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium disabled:opacity-50"
+      >
+        Bewertung speichern
+      </button>
+    </div>
   );
 }
 
@@ -61,6 +149,10 @@ export default function OrganizerProposalsPage() {
   const [rejectTarget, setRejectTarget] = useState<Talk | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [reacceptTarget, setReacceptTarget] = useState<Talk | null>(null);
+  const [minRating, setMinRating] = useState(0);
+  const [sort, setSort] = useState<SortOrder>("submitted");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [reviewSaving, setReviewSaving] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -76,7 +168,7 @@ export default function OrganizerProposalsPage() {
   }, [id]);
 
   // Reset to the loading state during render when the query changes (not inside the effect).
-  const requestKey = `${id}:${page}`;
+  const requestKey = `${id}:${page}:${filter}:${minRating}:${sort}:${reloadKey}`;
   const [loadedKey, setLoadedKey] = useState(requestKey);
   if (loadedKey !== requestKey) {
     setLoadedKey(requestKey);
@@ -88,7 +180,16 @@ export default function OrganizerProposalsPage() {
     let cancelled = false;
     apiClient
       .GET("/api/Conferences/{id}/talks", {
-        params: { query: { page, pageSize: PAGE_SIZE }, path: { id } },
+        params: {
+          query: {
+            page,
+            pageSize: PAGE_SIZE,
+            status: filter === "All" ? undefined : filter,
+            minRating: minRating === 0 ? undefined : minRating,
+            sort: sort === "rating" ? "rating" : undefined,
+          },
+          path: { id },
+        },
       })
       .then(({ data }) => {
         if (cancelled) return;
@@ -99,12 +200,9 @@ export default function OrganizerProposalsPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, page]);
+  }, [id, page, filter, minRating, sort, reloadKey]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-
-  const filtered =
-    filter === "All" ? talks : talks.filter((t) => t.status === filter);
 
   // Rejecting always asks first, with an optional reason; accepting only asks when it takes a
   // rejection back.
@@ -185,11 +283,69 @@ export default function OrganizerProposalsPage() {
     toast({ title: `„${talk.title}" abgelehnt.` });
   }
 
+  async function waitlist(talk: Talk) {
+    if (!id) return;
+    setActionLoading(talk.id);
+    const { error } = await apiClient.PUT(
+      "/api/Conferences/{conferenceId}/talks/{talkId}/waitlist",
+      { params: { path: { conferenceId: id, talkId: talk.id } } },
+    );
+    setActionLoading(null);
+    if (error) {
+      toast({
+        title: "Auf die Warteliste setzen fehlgeschlagen.",
+        description: problemDetail(error),
+        variant: "destructive",
+      });
+      return;
+    }
+    setTalks((prev) =>
+      prev.map((t) =>
+        t.id === talk.id ? { ...t, status: "Waitlisted", decisionReason: null } : t,
+      ),
+    );
+    if (selectedTalk?.id === talk.id) {
+      setSelectedTalk({ ...talk, status: "Waitlisted", decisionReason: null });
+    }
+    toast({ title: `„${talk.title}" auf die Warteliste gesetzt.` });
+  }
+
+  async function saveReview(talk: Talk, rating: number | null, comment: string) {
+    if (!id) return;
+    const trimmedComment = comment.trim();
+    setReviewSaving(true);
+    const { error } = await apiClient.PUT(
+      "/api/Conferences/{conferenceId}/talks/{talkId}/review",
+      {
+        params: { path: { conferenceId: id, talkId: talk.id } },
+        body: { rating, comment: trimmedComment === "" ? null : trimmedComment },
+      },
+    );
+    setReviewSaving(false);
+    if (error) {
+      toast({
+        title: "Bewertung speichern fehlgeschlagen.",
+        description: problemDetail(error),
+        variant: "destructive",
+      });
+      return;
+    }
+    const review = { rating, reviewComment: trimmedComment || null };
+    setTalks((prev) => prev.map((t) => (t.id === talk.id ? { ...t, ...review } : t)));
+    setSelectedTalk((current) =>
+      current?.id === talk.id ? { ...current, ...review } : current,
+    );
+    // A filter or sort order by rating may place the talk elsewhere now.
+    if (minRating !== 0 || sort === "rating") setReloadKey((k) => k + 1);
+    toast({ title: "Bewertung gespeichert." });
+  }
+
   const FILTER_TABS: { value: StatusFilter; label: string }[] = [
     { value: "All", label: "Alle" },
     { value: "Submitted", label: "Ausstehend" },
     { value: "Accepted", label: "Angenommen" },
     { value: "Rejected", label: "Abgelehnt" },
+    { value: "Waitlisted", label: "Warteliste" },
   ];
 
   return (
@@ -205,8 +361,8 @@ export default function OrganizerProposalsPage() {
 
       {programPublished && (
         <p className="text-muted-foreground mb-4 text-sm">
-          Das Programm ist veröffentlicht. Einreichungen lassen sich nicht mehr annehmen oder
-          ablehnen.
+          Das Programm ist veröffentlicht. Einreichungen lassen sich nicht mehr annehmen,
+          ablehnen oder auf die Warteliste setzen.
         </p>
       )}
 
@@ -236,13 +392,48 @@ export default function OrganizerProposalsPage() {
         ))}
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-4 text-sm">
+        <label className="flex items-center gap-2">
+          Bewertung
+          <select
+            value={minRating}
+            onChange={(e) => {
+              setMinRating(Number(e.target.value));
+              setPage(1);
+            }}
+            className="border-input bg-background h-9 rounded-md border px-2"
+          >
+            <option value={0}>Alle</option>
+            {Array.from({ length: REVIEW_MAX_RATING }, (_, i) => i + 1).map((value) => (
+              <option key={value} value={value}>
+                ab {value} ★
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          Sortierung
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value as SortOrder);
+              setPage(1);
+            }}
+            className="border-input bg-background h-9 rounded-md border px-2"
+          >
+            <option value="submitted">Einreichung</option>
+            <option value="rating">Beste Bewertung zuerst</option>
+          </select>
+        </label>
+      </div>
+
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-14 w-full" />
           ))}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : talks.length === 0 ? (
         <div className="py-16 text-center">
           <p className="text-muted-foreground text-sm">
             Keine Einreichungen in dieser Kategorie.
@@ -256,11 +447,12 @@ export default function OrganizerProposalsPage() {
                 <th className="px-4 py-3 text-left font-medium">Titel</th>
                 <th className="px-4 py-3 text-left font-medium">Speaker</th>
                 <th className="px-4 py-3 text-left font-medium">Status</th>
+                <th className="px-4 py-3 text-left font-medium">Bewertung</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y">
-              {filtered.map((talk) => (
+              {talks.map((talk) => (
                 <tr
                   key={talk.id}
                   className="hover:bg-muted/30 cursor-pointer"
@@ -284,6 +476,9 @@ export default function OrganizerProposalsPage() {
                   <td className="px-4 py-3">
                     <StatusBadge status={talk.status} />
                   </td>
+                  <td className="px-4 py-3">
+                    <RatingBadge rating={ratingOf(talk)} />
+                  </td>
                   <td
                     className="px-4 py-3 text-right"
                     onClick={(e) => e.stopPropagation()}
@@ -297,6 +492,16 @@ export default function OrganizerProposalsPage() {
                           className="inline-flex h-7 items-center rounded-md bg-primary/10 px-2 text-xs font-medium text-primary hover:bg-primary/20 disabled:opacity-50"
                         >
                           Annehmen
+                        </button>
+                      )}
+                      {talk.status !== "Waitlisted" && (
+                        <button
+                          onClick={() => void waitlist(talk)}
+                          disabled={programPublished || actionLoading === talk.id}
+                          aria-label={`${talk.title} auf die Warteliste setzen`}
+                          className="bg-secondary text-secondary-foreground inline-flex h-7 items-center rounded-md px-2 text-xs font-medium hover:bg-secondary/80 disabled:opacity-50"
+                        >
+                          Warteliste
                         </button>
                       )}
                       {talk.status !== "Rejected" && (
@@ -409,6 +614,13 @@ export default function OrganizerProposalsPage() {
               </div>
             )}
 
+            <ReviewForm
+              key={selectedTalk.id}
+              talk={selectedTalk}
+              saving={reviewSaving}
+              onSave={(rating, comment) => void saveReview(selectedTalk, rating, comment)}
+            />
+
             {selectedTalk.tags.length > 0 && (
               <div>
                 <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
@@ -444,6 +656,15 @@ export default function OrganizerProposalsPage() {
                   className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium disabled:opacity-50"
                 >
                   Annehmen
+                </button>
+              )}
+              {selectedTalk.status !== "Waitlisted" && (
+                <button
+                  onClick={() => void waitlist(selectedTalk)}
+                  disabled={programPublished || actionLoading === selectedTalk.id}
+                  className="border-input hover:bg-accent inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium disabled:opacity-50"
+                >
+                  Auf die Warteliste
                 </button>
               )}
               {selectedTalk.status !== "Rejected" && (

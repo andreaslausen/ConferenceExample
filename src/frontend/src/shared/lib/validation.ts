@@ -8,6 +8,9 @@ export const TALK_TYPE_MAX_MINUTES = 720;
 export const ROOM_MIN_CAPACITY = 1;
 export const ROOM_MAX_CAPACITY = 10000;
 export const DECISION_REASON_MAX_LENGTH = 1000;
+export const REVIEW_COMMENT_MAX_LENGTH = 2000;
+export const REVIEW_MIN_RATING = 1;
+export const REVIEW_MAX_RATING = 5;
 
 const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>.]+(\.[^\s@<>.]+)+$/;
 
@@ -50,6 +53,13 @@ export function decisionReasonError(reason: string): string | null {
   return reason.trim().length <= DECISION_REASON_MAX_LENGTH
     ? null
     : `Die Begründung darf höchstens ${DECISION_REASON_MAX_LENGTH} Zeichen lang sein.`;
+}
+
+/** The internal comment on a submission is optional; it only has a length limit (ReviewComment). */
+export function reviewCommentError(comment: string): string | null {
+  return comment.trim().length <= REVIEW_COMMENT_MAX_LENGTH
+    ? null
+    : `Der Kommentar darf höchstens ${REVIEW_COMMENT_MAX_LENGTH} Zeichen lang sein.`;
 }
 
 export function titleError(title: string): string | null {

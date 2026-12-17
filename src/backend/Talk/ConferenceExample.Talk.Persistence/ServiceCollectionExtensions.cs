@@ -23,6 +23,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWaitlisted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,6 +116,7 @@ public static class ServiceCollectionExtensions
         >();
         services.AddScoped<ITalkAcceptedEventHandler, TalkAcceptedEventHandler>();
         services.AddScoped<ITalkRejectedEventHandler, TalkRejectedEventHandler>();
+        services.AddScoped<ITalkWaitlistedEventHandler, TalkWaitlistedEventHandler>();
         services.AddScoped<ITalkScheduledEventHandler, TalkScheduledEventHandler>();
         services.AddScoped<ITalkAssignedToRoomEventHandler, TalkAssignedToRoomEventHandler>();
         services.AddScoped<ITalkUnscheduledEventHandler, TalkUnscheduledEventHandler>();

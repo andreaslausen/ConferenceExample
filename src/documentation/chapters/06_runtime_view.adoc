@@ -75,7 +75,7 @@ tapi --> Speaker : Pending -> Submitted / Failed
 | The UI polls the submissions endpoint, whose query handler reads only the `talk_submission_readmodels` projection, until the status is no longer `Pending`.
 |===
 
-Later, the conference's own decision (`TalkAcceptedEvent` / `TalkRejectedEvent`) follows the same route back to the speaker's submission list.
+Later, the conference's own decision (`TalkAcceptedEvent`, `TalkRejectedEvent` or `TalkWaitlistedEvent` for the waiting list) follows the same route back to the speaker's submission list.
 
 A speaker can take a submission back until the conference has accepted the talk: `TalkWithdrawnFromConferenceEvent` travels the opposite way. The Talk context hides the submission, the Conference context lets the aggregate drop the talk (`TalkSubmissionWithdrawnEvent`) and deletes its read model entry, so the organizer's list and the program lose it.
 

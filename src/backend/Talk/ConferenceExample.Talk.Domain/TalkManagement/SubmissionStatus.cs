@@ -23,4 +23,10 @@ public enum SubmissionStatus
     /// submissions. Carries a reason.
     /// </summary>
     Failed = 4,
+
+    /// <summary>
+    /// On the conference's waiting list: neither accepted nor rejected yet. Not part of the program
+    /// and not scheduled; the organizer may still accept or reject it until the program is published.
+    /// </summary>
+    Waitlisted = 5,
 }

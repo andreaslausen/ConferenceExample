@@ -1050,7 +1050,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p><strong>ID references</strong> — contexts reference entities from other contexts by ID only (e.g. <code>TalkId</code>, <code>AttendeeId</code>). No shared domain models.</p>
 </li>
 <li>
-<p><strong>Domain events</strong> — contexts publish what happened and let others react. Talk publishes <code>TalkSubmittedToConferenceEvent</code> (and <code>TalkWithdrawnFromConferenceEvent</code> when the speaker takes the submission back); Conference answers with <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>, and later with <code>TalkAcceptedEvent</code> / <code>TalkRejectedEvent</code>. Notification subscribes to program changes from Conference.</p>
+<p><strong>Domain events</strong> — contexts publish what happened and let others react. Talk publishes <code>TalkSubmittedToConferenceEvent</code> (and <code>TalkWithdrawnFromConferenceEvent</code> when the speaker takes the submission back); Conference answers with <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>, and later with <code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code> or <code>TalkWaitlistedEvent</code>. Notification subscribes to program changes from Conference.</p>
 </li>
 <li>
 <p><strong>Snapshots over synchronization</strong> — a submission carries the talk&#8217;s content and the ids of its owner and co-speakers, and the receiving conference stamps it with those speakers' details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile, or changing its co-speakers, affects future submissions only, so a conference always reviews and publishes what was actually submitted.</p>
@@ -1175,8 +1175,8 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <td class="tableblock halign-left valign-top"><p class="tableblock">One handler per event of the context&#8217;s own stream; they project into <code>talk_readmodels</code>. <code>TalkSubmittedToConferenceEventHandler</code> additionally creates the submission as <code>Pending</code> in <code>talk_submission_readmodels</code>, and <code>TalkWithdrawnFromConferenceEventHandler</code> marks it as withdrawn.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Submission outcome handlers (<code>TalkSubmissionRegisteredEventHandler</code>, <code>TalkSubmissionRejectedEventHandler</code>, <code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">One handler per answer of the Conference; each turns it into the submission status <code>Submitted</code>, <code>Failed</code>, <code>Accepted</code> or <code>Rejected</code> through the shared <code>TalkSubmissionStatusUpdater</code>, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Submission outcome handlers (<code>TalkSubmissionRegisteredEventHandler</code>, <code>TalkSubmissionRejectedEventHandler</code>, <code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>, <code>TalkWaitlistedEventHandler</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One handler per answer of the Conference; each turns it into the submission status <code>Submitted</code>, <code>Failed</code>, <code>Accepted</code>, <code>Rejected</code> or <code>Waitlisted</code> through the shared <code>TalkSubmissionStatusUpdater</code>, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerProfileCreatedEventHandler</code>, <code>ConferenceCreatedEventHandler</code>, <code>ConferenceRenamedEventHandler</code>, <code>ConferenceDetailsUpdatedEventHandler</code>, <code>ConferenceStatusChangedEventHandler</code></p></td>
@@ -1227,8 +1227,8 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <td class="tableblock halign-left valign-top"><p class="tableblock">The entry point for submissions. It loads the <code>Conference</code> and calls <code>SubmitTalk</code>; the aggregate raises <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>. On registration it writes the snapshot, combined with the speaker details from the local replica, to <code>conference_talk_readmodels</code>. If the conference does not exist, it publishes a transient rejection that is not persisted.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>, <code>TalkScheduledEventHandler</code>, <code>TalkAssignedToRoomEventHandler</code>, <code>TalkUnscheduledEventHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Keep the talk&#8217;s document in <code>conference_talk_readmodels</code> in step with the conference&#8217;s own decisions, through the shared <code>ConferenceTalkDocumentUpdater</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>, <code>TalkWaitlistedEventHandler</code>, <code>TalkReviewedEventHandler</code>, <code>TalkScheduledEventHandler</code>, <code>TalkAssignedToRoomEventHandler</code>, <code>TalkUnscheduledEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Keep the talk&#8217;s document in <code>conference_talk_readmodels</code> in step with the conference&#8217;s own decisions and the organizer&#8217;s internal review (rating and comment, which only the organizer&#8217;s list reads), through the shared <code>ConferenceTalkDocumentUpdater</code>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Conference event handlers (<code>ConferenceCreatedEventHandler</code>, <code>ConferenceRenamedEventHandler</code>, <code>RoomAddedEventHandler</code>, &#8230;&#8203;)</p></td>
@@ -1241,7 +1241,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tbody>
 </table>
 <div class="paragraph">
-<p><strong>Interfaces to other contexts:</strong> Conference consumes <code>TalkSubmittedToConferenceEvent</code> (Talk) and the two profile events (Speaker). It deliberately does <strong>not</strong> subscribe to Talk&#8217;s edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (<code>TalkSubmissionRegisteredEvent</code>, <code>TalkSubmissionRejectedEvent</code>, <code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code>), which Talk projects back to the speaker.</p>
+<p><strong>Interfaces to other contexts:</strong> Conference consumes <code>TalkSubmittedToConferenceEvent</code> (Talk) and the two profile events (Speaker). It deliberately does <strong>not</strong> subscribe to Talk&#8217;s edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (<code>TalkSubmissionRegisteredEvent</code>, <code>TalkSubmissionRejectedEvent</code>, <code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code>, <code>TalkWaitlistedEvent</code>), which Talk projects back to the speaker.</p>
 </div>
 </div>
 </div>
@@ -1299,7 +1299,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tbody>
 </table>
 <div class="paragraph">
-<p>Later, the conference&#8217;s own decision (<code>TalkAcceptedEvent</code> / <code>TalkRejectedEvent</code>) follows the same route back to the speaker&#8217;s submission list.</p>
+<p>Later, the conference&#8217;s own decision (<code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code> or <code>TalkWaitlistedEvent</code> for the waiting list) follows the same route back to the speaker&#8217;s submission list.</p>
 </div>
 <div class="paragraph">
 <p>A speaker can take a submission back until the conference has accepted the talk: <code>TalkWithdrawnFromConferenceEvent</code> travels the opposite way. The Talk context hides the submission, the Conference context lets the aggregate drop the talk (<code>TalkSubmissionWithdrawnEvent</code>) and deletes its read model entry, so the organizer&#8217;s list and the program lose it.</p>
@@ -2772,7 +2772,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-16 22:13:04 UTC
+Last updated 2026-12-17 01:27:47 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>
