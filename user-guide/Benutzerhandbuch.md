@@ -59,7 +59,7 @@ Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **
 
 ![Fehlermeldung bei falschem Passwort](screenshots/40-login-fehler.png)
 
-Die Kopfleiste zeigt dir nach der Anmeldung die passenden Bereiche: Organizer sehen **Verwaltung**, Speaker sehen **Profil** und **Meine Talks**. Mit **Abmelden** beendest du die Sitzung.
+Die Kopfleiste zeigt dir nach der Anmeldung die passenden Bereiche: Organizer sehen **Verwaltung**, Speaker sehen **Profil** und **Meine Talks**. Steht neben **Meine Talks** eine Zahl, gibt es Neuigkeiten zu deinen Talks (Abschnitt 4.5). Mit **Abmelden** beendest du die Sitzung.
 
 Wer nicht angemeldet ist und eine geschützte Seite aufruft, wird zur Anmeldung geleitet. Ein Speaker, der eine Organizer-Seite aufruft, sieht die Seite „Kein Zugriff“.
 
@@ -213,17 +213,19 @@ Im Programm einer Konferenz stehen die Co-Speaker, die beim Einreichen des Talks
 
 ### 4.5 Entscheidung einsehen
 
-Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast, je Konferenz den Status der Einreichung: **Wird geprüft**, **Eingereicht**, **Angenommen**, **Abgelehnt** oder **Nicht möglich**.
+Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast oder bei dem du Co-Speaker bist, je Konferenz den Status der Einreichung: **Wird geprüft**, **Eingereicht**, **Angenommen**, **Abgelehnt** oder **Nicht möglich**.
 
 ![Meine Talks nach der Entscheidung](screenshots/31-meine-talks-nach-entscheidung.png)
 
-Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls. Auch eine geänderte Entscheidung (erst angenommen, dann abgelehnt oder umgekehrt) siehst du hier. Hat der Organizer eine Einreichung mit Begründung abgelehnt, steht sie bei der abgelehnten Einreichung unter **Begründung des Organizers**; ohne Begründung steht dort nichts.
+Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls. Auch eine geänderte Entscheidung (erst angenommen, dann abgelehnt oder umgekehrt) siehst du hier. Hat der Organizer eine Einreichung mit Begründung abgelehnt, steht sie bei der abgelehnten Einreichung unter **Begründung des Organizers**; ohne Begründung steht dort nichts. Als Co-Speaker siehst du dasselbe wie der Owner, aber nur lesend: Zurückziehen, Einreichen und Bearbeiten bleiben dem Owner vorbehalten.
+
+**Neuigkeiten:** Neben **Meine Talks** in der Kopfleiste steht eine Zahl, wenn der Organizer seit deinem letzten Besuch eine Einreichung deiner Talks angenommen oder abgelehnt oder ihren Zeitplan geändert hat (auch eine Ablehnung mit Begründung). Gezählt wird je Einreichung, auch wenn Entscheidung und Zeitplan zugleich neu sind. Öffnest du **Meine Talks**, gelten die dort angezeigten Talks als gesehen, die Zahl verschwindet, und die betroffenen Einreichungen tragen noch bis zum nächsten Laden der Seite die Markierung **Neu: Entscheidung** oder **Neu: Zeitplan**. Öffnest du einen Talk, gilt nur dieser als gesehen, auch hier mit der Markierung an der Einreichung. Owner und Co-Speaker haben je ihren eigenen Stand.
 
 Auch nachdem die Konferenz ihr Programm veröffentlicht hat, kannst du den Talk weiter bearbeiten oder löschen, zum Beispiel um ihn für die nächste Konferenz zu überarbeiten. Das Programm zeigt den Talk so, wie er angenommen wurde, und ändert sich dadurch nicht.
 
 ![Angenommener Talk aus Sicht des Speakers](screenshots/33-talk-angenommen-speaker-sicht.png)
 
-> **Einschränkung:** Eine E-Mail-Benachrichtigung gibt es nicht; schau deshalb regelmäßig nach. Als Co-Speaker siehst du die Einreichungen eines Talks nicht, weder in der Liste noch auf der Detailseite.
+> **Einschränkung:** Eine E-Mail-Benachrichtigung gibt es nicht; die Neuigkeiten erscheinen nur in der Anwendung, solange du angemeldet bist (die Zahl aktualisiert sich etwa alle 30 Sekunden und beim Seitenwechsel). Wer erst später als Co-Speaker eingetragen wird, sieht auch ältere Entscheidungen als neu. Eine Änderung von Name, Datum oder Ort der Konferenz meldet die Anwendung nicht.
 
 ## 5. Organizer: Einreichungen entscheiden
 
@@ -360,6 +362,6 @@ Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status.
 
 Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Analyse** (`Gap-Analyse.md`). Wichtigste Punkte für die tägliche Arbeit:
 
-- Es gibt keine E-Mail-Benachrichtigung an Speaker; sie sehen Entscheidung, Zeit und Raum in der Anwendung (Abschnitt 4.5).
-- Die Stammdaten der Konferenz (auch Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker) sind bis zur Veröffentlichung korrigierbar, danach gesperrt (Abschnitt 3.2). Speaker erfahren von einer Änderung des Datums oder Ortes nichts; es gibt keine Benachrichtigung.
+- Es gibt keine E-Mail-Benachrichtigung an Speaker; sie sehen Entscheidung, Zeit und Raum in der Anwendung und werden dort mit einer Zahl neben **Meine Talks** auf Neuigkeiten hingewiesen (Abschnitt 4.5).
+- Die Stammdaten der Konferenz (auch Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker) sind bis zur Veröffentlichung korrigierbar, danach gesperrt (Abschnitt 3.2). Speaker erfahren von einer Änderung des Datums oder Ortes nichts; diese Änderungen werden nicht gemeldet.
 - Die Veröffentlichung lässt sich nicht zurücknehmen. Danach sind Entscheidungen und Zeitplan gesperrt, ein nachträgliches Ändern des Programms ist nicht vorgesehen (Abschnitt 7).

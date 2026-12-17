@@ -1,0 +1,3 @@
+namespace ConferenceExample.Talk.Application.GetTalkNotifications;
+
+public record GetTalkNotificationsQuery;

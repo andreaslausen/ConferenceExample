@@ -4,7 +4,9 @@ using ConferenceExample.Talk.Application.DeleteTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
+using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.MarkTalksSeen;
 using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using ConferenceExample.Talk.Application.WithdrawTalkSubmission;
@@ -23,7 +25,9 @@ public class TalkService(
     IWithdrawTalkSubmissionCommandHandler withdrawTalkSubmissionCommandHandler,
     IGetMyTalksQueryHandler getMyTalksQueryHandler,
     IGetTalkByIdQueryHandler getTalkByIdQueryHandler,
-    IGetTalkSubmissionsQueryHandler getTalkSubmissionsQueryHandler
+    IGetTalkSubmissionsQueryHandler getTalkSubmissionsQueryHandler,
+    IGetTalkNotificationsQueryHandler getTalkNotificationsQueryHandler,
+    IMarkTalksSeenCommandHandler markTalksSeenCommandHandler
 ) : ITalkService
 {
     public async Task<Result<Guid>> CreateTalk(CreateTalkDto createTalkDto)
@@ -107,5 +111,17 @@ public class TalkService(
     public async Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> GetTalkSubmissions(Guid talkId)
     {
         return await getTalkSubmissionsQueryHandler.Handle(new GetTalkSubmissionsQuery(talkId));
+    }
+
+    public async Task<Result<GetTalkNotificationsDto>> GetTalkNotifications()
+    {
+        return await getTalkNotificationsQueryHandler.Handle(new GetTalkNotificationsQuery());
+    }
+
+    public async Task<Result> MarkTalksSeen(MarkTalksSeenDto markTalksSeenDto)
+    {
+        return await markTalksSeenCommandHandler.Handle(
+            new MarkTalksSeenCommand(markTalksSeenDto.TalkIds)
+        );
     }
 }

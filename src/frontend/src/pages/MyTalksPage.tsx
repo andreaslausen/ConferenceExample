@@ -4,8 +4,10 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout } from "../shared/components/Layout";
+import { NewSubmissionChangeBadge } from "../shared/components/NewSubmissionChangeBadge";
 import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadge";
 import { useToast } from "../shared/components/useToast";
+import { markTalksSeen } from "../shared/lib/talkNotifications";
 
 type MyTalk = components["schemas"]["GetMyTalksDto"];
 
@@ -37,6 +39,8 @@ export default function MyTalksPage() {
         setTalks(data?.items ?? []);
         setTotalCount(Number(data?.totalCount ?? 0));
         setLoading(false);
+        // The list shows what is new as of this response; from now on it is no longer news.
+        void markTalksSeen((data?.items ?? []).map((talk) => talk.id));
       });
 
     return () => {
@@ -133,6 +137,10 @@ export default function MyTalksPage() {
                           {submission.conferenceName || submission.conferenceId}
                         </span>
                         <SubmissionStatusBadge status={submission.status} />
+                        <NewSubmissionChangeBadge
+                          hasNewDecision={submission.hasNewDecision}
+                          hasNewSchedule={submission.hasNewSchedule}
+                        />
                       </li>
                     ))}
                   </ul>

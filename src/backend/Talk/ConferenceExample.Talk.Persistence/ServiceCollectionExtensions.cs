@@ -57,6 +57,15 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<MongoDbTalkSubmissionReadModelRepository>()
         );
 
+        // What each speaker has already seen of their talks
+        services.AddScoped<MongoDbTalkSeenReadModelRepository>();
+        services.AddScoped<ITalkSeenStore>(sp =>
+            sp.GetRequiredService<MongoDbTalkSeenReadModelRepository>()
+        );
+        services.AddScoped<ITalkSeenReadModelRepository>(sp =>
+            sp.GetRequiredService<MongoDbTalkSeenReadModelRepository>()
+        );
+
         // Cross-BC projections (Speaker BC, Conference BC)
         services.AddScoped<MongoDbSpeakerReplica>();
         services.AddScoped<ISpeakerReplicaDocumentRepository>(sp =>

@@ -4,6 +4,7 @@ using ConferenceExample.Talk.Domain.Extensions;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects;
+using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 using MongoDB.Driver;
 
 namespace ConferenceExample.Talk.Persistence.Projections;
@@ -78,6 +79,21 @@ public class MongoDbTalkReadModelRepository : ITalkDocumentRepository, ITalkRead
         var items = documentsTask.Result.Select(ToReadModel).ToList();
 
         return (items, (int)countTask.Result);
+    }
+
+    async Task<IReadOnlyList<TalkId>> ITalkReadModelRepository.GetTalkIdsBySpeakerId(
+        SpeakerId speakerId
+    )
+    {
+        var id = speakerId.Value.Value.ToString();
+        var filter = Builders<TalkDocument>.Filter.Or(
+            Builders<TalkDocument>.Filter.Eq(t => t.SpeakerId, id),
+            Builders<TalkDocument>.Filter.AnyEq(t => t.CoSpeakerIds, id)
+        );
+
+        var ids = await _collection.Find(filter).Project(t => t.Id).ToListAsync();
+
+        return ids.Select(talkId => new TalkId(new GuidV7(talkId.ToGuid()))).ToList();
     }
 
     private static TalkReadModel ToReadModel(TalkDocument document) =>
