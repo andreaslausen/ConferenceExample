@@ -76,7 +76,6 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<MongoDbConferenceReplica>()
         );
 
-        services.AddScoped<IPublishedProgramReplica, MongoDbPublishedProgramReplica>();
         services.AddScoped<ISubmissionOutcomeReplica, MongoDbSubmissionOutcomeReplica>();
 
         // Event Handlers (one per event)

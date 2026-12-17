@@ -14,7 +14,7 @@ public class MongoDbConferenceReplica
 
     public MongoDbConferenceReplica(IMongoDatabase database)
     {
-        _collection = database.GetCollection<ConferenceDocument>(ConferenceDocument.CollectionName);
+        _collection = database.GetCollection<ConferenceDocument>("talk_conference_replica");
     }
 
     public async Task Save(ConferenceDocument document)
@@ -39,15 +39,9 @@ public class MongoDbConferenceReplica
         await _collection.UpdateOneAsync(filter, update);
     }
 
-    public async Task UpdateStatus(
-        Guid conferenceId,
-        string status,
-        bool programPublished,
-        long version
-    )
+    public async Task UpdateStatus(Guid conferenceId, string status, long version)
     {
-        // Same guard as for the name: a repeated or late event changes nothing. Publishing cannot
-        // be undone, so the flag is only ever set, never cleared.
+        // Same guard as for the name: a repeated or late event changes nothing.
         var filter = Builders<ConferenceDocument>.Filter.And(
             Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
             Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
@@ -55,10 +49,6 @@ public class MongoDbConferenceReplica
         var update = Builders<ConferenceDocument>
             .Update.Set(d => d.Status, status)
             .Set(d => d.Version, version);
-        if (programPublished)
-        {
-            update = update.Set(d => d.ProgramPublished, true);
-        }
 
         await _collection.UpdateOneAsync(filter, update);
     }
@@ -73,7 +63,7 @@ public class MongoDbConferenceReplica
         };
 
         return await _collection
-            .Find(d => d.Id == id && (d.ProgramPublished || closed.Contains(d.Status)))
+            .Find(d => d.Id == id && closed.Contains(d.Status))
             .AnyAsync();
     }
 

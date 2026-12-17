@@ -64,16 +64,6 @@ public class TalkSubmissionWithdrawalSteps(HttpClient httpClient, ScenarioState 
     public void ThenTheWithdrawalHasStatus(int expectedStatusCode) =>
         Assert.Equal(expectedStatusCode, (int)state.LastResponse.StatusCode);
 
-    [Then("the withdrawal is refused because the program is published")]
-    public async Task ThenTheWithdrawalIsRefusedBecauseTheProgramIsPublished()
-    {
-        var problem = await state.LastResponse.Content.ReadFromJsonAsync<ProblemDetails>(
-            ResponseJsonOptions
-        );
-        Assert.NotNull(problem);
-        Assert.Contains("published conference program", problem.Detail);
-    }
-
     [Then("the submission is eventually withdrawn")]
     public async Task ThenTheSubmissionIsEventuallyWithdrawn()
     {
