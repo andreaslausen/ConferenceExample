@@ -16,7 +16,8 @@ namespace ConferenceExample.API.Extensions;
 /// rule violation that is not a state conflict, revisit this mapping (and possibly introduce a
 /// more specific exception type) rather than defaulting it to 409.
 /// </remarks>
-public class DomainExceptionHandler : IExceptionHandler
+public partial class DomainExceptionHandler(ILogger<DomainExceptionHandler> logger)
+    : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -29,6 +30,13 @@ public class DomainExceptionHandler : IExceptionHandler
             return false;
         }
 
+        Log(
+            logger,
+            httpContext.Request.Method,
+            httpContext.Request.Path,
+            exception.GetType().Name,
+            exception.Message
+        );
         httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
         await httpContext.Response.WriteAsJsonAsync(
             new ProblemDetails
@@ -42,4 +50,17 @@ public class DomainExceptionHandler : IExceptionHandler
 
         return true;
     }
+
+    // An expected refusal, so no stack trace: the type and the message say what happened.
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Business rule violated on {Method} {Path} ({ExceptionType}): {Reason}"
+    )]
+    private static partial void Log(
+        ILogger logger,
+        string method,
+        PathString path,
+        string exceptionType,
+        string reason
+    );
 }

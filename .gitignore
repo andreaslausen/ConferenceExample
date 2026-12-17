@@ -409,3 +409,6 @@ scripts/mongo-keyfile
 
 # Playwright MCP - temporary browser screenshots and snapshots
 .playwright-mcp/
+
+# Application logs (Serilog file sink)
+logs/

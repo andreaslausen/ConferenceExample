@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 namespace ConferenceExample.EventStore;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace ConferenceExample.EventStore;
 /// Handlers run in the process that hosts the dispatcher; several instances would need a shared
 /// broker (RabbitMQ/Kafka) in place of this class.
 /// </summary>
-public class InMemoryEventBus : IEventBus
+public partial class InMemoryEventBus(ILogger<InMemoryEventBus> logger) : IEventBus
 {
     private readonly Dictionary<string, List<Func<StoredEvent, Task>>> _subscriptions = [];
     private readonly Lock _subscriptionLock = new();
@@ -54,6 +56,9 @@ public class InMemoryEventBus : IEventBus
             }
             catch (Exception ex)
             {
+                // Logged here, one line per handler, because the AggregateException below only
+                // reaches the dispatcher as a single failure.
+                LogHandlerFailed(logger, ex, storedEvent.EventType, storedEvent.Id);
                 failures.Add(ex);
             }
         }
@@ -66,4 +71,15 @@ public class InMemoryEventBus : IEventBus
             );
         }
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "A handler failed for {EventType} {StoredEventId}"
+    )]
+    private static partial void LogHandlerFailed(
+        ILogger logger,
+        Exception exception,
+        string eventType,
+        Guid storedEventId
+    );
 }
