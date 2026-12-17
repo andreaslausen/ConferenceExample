@@ -5,6 +5,7 @@ import type { components } from "../shared/api/openapi.d";
 import { Sheet } from "../shared/components/Dialog";
 import { SpeakerInfo, WebsiteLink } from "../shared/components/ConferenceCallInfo";
 import { Skeleton } from "../shared/components/Skeleton";
+import { languageLabel, levelLabel } from "../shared/lib/talkDetails";
 import {
   DATES_PENDING,
   LOCATION_PENDING,
@@ -144,6 +145,14 @@ function EntryDetails({ entry }: { entry: ProgramEntry }) {
         <p className={label}>Speaker</p>
         <p className="mt-1 text-sm">{[entry.speakerName, ...entry.coSpeakerNames].join(", ")}</p>
       </div>
+      {(entry.language || entry.level) && (
+        <div>
+          <p className={label}>Sprache und Level</p>
+          <p className="mt-1 text-sm">
+            {[languageLabel(entry.language), levelLabel(entry.level)].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      )}
       {entry.tags.length > 0 && (
         <div>
           <p className={label}>Tags</p>

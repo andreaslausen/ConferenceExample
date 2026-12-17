@@ -54,7 +54,9 @@ public class GetConferenceProgramQueryHandler(
                 t.Abstract,
                 t.TalkTypeId,
                 talkTypeNames.GetValueOrDefault(t.TalkTypeId, string.Empty),
-                t.Tags.ToList()
+                t.Tags.ToList(),
+                t.Language,
+                t.Level
             ))
             .ToList();
     }

@@ -24,10 +24,20 @@ public class SpeakerProfileUpdatedEventHandler(ISpeakerDocumentRepository reposi
                 FirstName = payload.FirstName,
                 LastName = payload.LastName,
                 Biography = payload.Biography,
+                Company = payload.Company,
+                Links = SpeakerLinkList.From(payload.Website, payload.Links),
                 Version = storedEvent.Version,
             }
         );
     }
 
-    private record Payload(string FirstName, string LastName, string Biography);
+    // Company, website and links are missing from events stored before they existed.
+    private record Payload(
+        string FirstName,
+        string LastName,
+        string Biography,
+        string? Company = null,
+        string? Website = null,
+        List<string>? Links = null
+    );
 }

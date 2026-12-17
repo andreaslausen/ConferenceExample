@@ -6,6 +6,7 @@ using ConferenceExample.API.Controllers;
 using ConferenceExample.Authentication;
 using ConferenceExample.Speaker.Application.CreateSpeakerProfile;
 using ConferenceExample.Speaker.Application.GetMyProfile;
+using ConferenceExample.Speaker.Application.GetSpeakerById;
 using ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
 using ConferenceExample.Speaker.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
@@ -98,6 +99,69 @@ public class SpeakerSteps(HttpClient httpClient, ScenarioState state)
         _speakerId = created.SpeakerId;
     }
 
+    [When(
+        "the speaker creates a profile with the company {string}, the website {string} and the links {string}"
+    )]
+    public async Task WhenTheSpeakerCreatesAProfileWithDetails(
+        string company,
+        string website,
+        string links
+    )
+    {
+        await SaveProfile(HttpMethod.Post, company, website, SplitLinks(links));
+    }
+
+    [Given(
+        "the speaker has a profile with the company {string}, the website {string} and the links {string}"
+    )]
+    public async Task GivenTheSpeakerHasAProfileWithDetails(
+        string company,
+        string website,
+        string links
+    )
+    {
+        await SaveProfile(HttpMethod.Post, company, website, SplitLinks(links));
+        Assert.Equal(HttpStatusCode.Created, state.LastResponse.StatusCode);
+        await AssertProfileDetails(company.Trim(), website.Trim(), SplitLinks(links), _speakerId);
+    }
+
+    [When("the speaker creates a profile with a website of {int} characters")]
+    public async Task WhenTheSpeakerCreatesAProfileWithALongWebsite(int length)
+    {
+        await SaveProfile(HttpMethod.Post, "", LongWebsite(length), []);
+    }
+
+    [When("the speaker creates a profile with a company of {int} characters")]
+    public async Task WhenTheSpeakerCreatesAProfileWithALongCompany(int length)
+    {
+        await SaveProfile(HttpMethod.Post, new string('c', length), "", []);
+    }
+
+    [When(
+        "the speaker updates their profile with the company {string}, the website {string} and the links {string}"
+    )]
+    public async Task WhenTheSpeakerUpdatesTheirProfileWithDetails(
+        string company,
+        string website,
+        string links
+    )
+    {
+        await SaveProfile(HttpMethod.Put, company, website, SplitLinks(links));
+    }
+
+    [Given("the other speaker has a profile with the company {string} and the website {string}")]
+    public async Task GivenTheOtherSpeakerHasAProfileWithDetails(string company, string website)
+    {
+        state.SignInAsOtherSpeaker();
+        state.OtherSpeakerId = await CreateProfile(
+            "John",
+            "Smith",
+            "Another speaker biography.",
+            company,
+            website
+        );
+    }
+
     [When("the speaker creates a second profile")]
     public async Task WhenTheSpeakerCreatesASecondProfile()
     {
@@ -161,6 +225,54 @@ public class SpeakerSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(lastName, profile.LastName);
     }
 
+    [Then("the profile has the company {string}, the website {string} and the links {string}")]
+    public async Task ThenTheProfileHasDetails(string company, string website, string links)
+    {
+        await AssertProfileDetails(company.Trim(), website.Trim(), SplitLinks(links), _speakerId);
+    }
+
+    [Then("the profile has a website of {int} characters")]
+    public async Task ThenTheProfileHasALongWebsite(int length)
+    {
+        await AssertProfileDetails("", LongWebsite(length), [], _speakerId);
+    }
+
+    [Then("the profile has a company of {int} characters")]
+    public async Task ThenTheProfileHasALongCompany(int length)
+    {
+        await AssertProfileDetails(new string('c', length), "", [], _speakerId);
+    }
+
+    [Then(
+        "the other speaker eventually sees the profile of the speaker with the company {string}, the website {string} and the links {string}"
+    )]
+    public async Task ThenTheOtherSpeakerSeesTheProfile(
+        string company,
+        string website,
+        string links
+    )
+    {
+        state.SignInAsOtherSpeaker();
+
+        var profile = await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync($"/api/speakers/{_speakerId}");
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var body = await response.Content.ReadFromJsonAsync<GetSpeakerByIdDto>(
+                    ResponseJsonOptions
+                );
+                return body?.Company == company ? body : null;
+            },
+            $"GET /api/speakers/{_speakerId} returning the company {company}"
+        );
+
+        Assert.Equal(website, profile.Website ?? "");
+        Assert.Equal(SplitLinks(links), profile.Links);
+    }
+
     [Then("the speaker profile id differs from the account id")]
     public async Task ThenTheSpeakerProfileIdDiffersFromTheAccountId()
     {
@@ -186,11 +298,115 @@ public class SpeakerSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(expectedStatusCode, (int)state.LastResponse.StatusCode);
     }
 
-    private async Task<Guid> CreateProfile(string firstName, string lastName, string biography)
+    // An empty company or web site means "not stated", an empty list of links "none".
+    private async Task SaveProfile(
+        HttpMethod method,
+        string company,
+        string website,
+        List<string> links
+    )
+    {
+        state.SignInAsSpeaker();
+
+        var body = new
+        {
+            FirstName = "Jane",
+            LastName = "Doe",
+            Biography = "Test speaker biography.",
+            Company = company,
+            Website = website,
+            Links = links,
+        };
+        state.LastResponse = await httpClient.SendAsync(
+            new HttpRequestMessage(method, "/api/speakers/profile")
+            {
+                Content = JsonContent.Create(body),
+            }
+        );
+
+        if (method != HttpMethod.Post || state.LastResponse.StatusCode != HttpStatusCode.Created)
+            return;
+
+        var created = await state.LastResponse.Content.ReadFromJsonAsync<SpeakerProfileCreatedDto>(
+            ResponseJsonOptions
+        );
+        Assert.NotNull(created);
+        _speakerId = created.SpeakerId;
+        state.SpeakerId = created.SpeakerId;
+    }
+
+    private async Task AssertProfileDetails(
+        string company,
+        string website,
+        List<string> links,
+        Guid speakerId
+    )
+    {
+        // Straight from the database — confirms the projection actually landed in MongoDB.
+        var document = await Eventually.Succeeds(
+            async () =>
+            {
+                using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+                var repository =
+                    scope.ServiceProvider.GetRequiredService<ISpeakerDocumentRepository>();
+                var stored = await repository.GetById(speakerId);
+                return
+                    stored is not null
+                    && (stored.Company ?? "") == company
+                    && (stored.Website ?? "") == website
+                    && stored.Links.SequenceEqual(links)
+                    ? stored
+                    : null;
+            },
+            $"Speaker profile {speakerId} with the company '{company}' and website '{website}'"
+        );
+        Assert.Equal(links, document.Links);
+
+        // And through the API's own read path — routing, controller and DTO mapping.
+        state.SignInAsSpeaker();
+        var profile = await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync("/api/speakers/profile");
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var body = await response.Content.ReadFromJsonAsync<GetMyProfileDto>(
+                    ResponseJsonOptions
+                );
+                return
+                    body is not null
+                    && (body.Company ?? "") == company
+                    && (body.Website ?? "") == website
+                    && body.Links.SequenceEqual(links)
+                    ? body
+                    : null;
+            },
+            $"GET /api/speakers/profile returning the company '{company}'"
+        );
+        Assert.Equal(links, profile.Links);
+    }
+
+    private static List<string> SplitLinks(string links) =>
+        links.Trim().Length == 0 ? [] : links.Split(", ").ToList();
+
+    private static string LongWebsite(int length) =>
+        "https://example.com/" + new string('a', length - "https://example.com/".Length);
+
+    private Task<Guid> CreateProfile(string firstName, string lastName, string biography) =>
+        CreateProfile(firstName, lastName, biography, null, null);
+
+    private async Task<Guid> CreateProfile(
+        string firstName,
+        string lastName,
+        string biography,
+        string? company,
+        string? website
+    )
     {
         var response = await httpClient.PostAsJsonAsync(
             "/api/speakers/profile",
-            new CreateSpeakerProfileDto(firstName, lastName, biography)
+            new CreateSpeakerProfileDto(firstName, lastName, biography, company, website)
         );
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 

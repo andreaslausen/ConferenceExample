@@ -4,7 +4,13 @@ import apiClient from "../shared/api/client";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
-import { titleError } from "../shared/lib/validation";
+import { organizerNotesError, titleError } from "../shared/lib/validation";
+import {
+  EMPTY_TALK_DETAILS,
+  optionalValue,
+  type TalkDetailsValue,
+} from "../shared/lib/talkDetails";
+import { TalkDetailsFields } from "../shared/components/TalkDetailsFields";
 
 export default function EditTalkPage() {
   const { id } = useParams<{ id: string }>();
@@ -18,8 +24,10 @@ export default function EditTalkPage() {
   const [title, setTitle] = useState("");
   const [abstract, setAbstract] = useState("");
   const [tagsInput, setTagsInput] = useState("");
+  const [details, setDetails] = useState<TalkDetailsValue>(EMPTY_TALK_DETAILS);
   const [submitted, setSubmitted] = useState(false);
   const titleMessage = submitted ? titleError(title) : null;
+  const notesMessage = organizerNotesError(details.organizerNotes);
 
   useEffect(() => {
     if (!id) return;
@@ -30,6 +38,11 @@ export default function EditTalkPage() {
         setTitle(data.title);
         setAbstract(data.abstract);
         setTagsInput(data.tags.join(", "));
+        setDetails({
+          language: data.language ?? "",
+          level: data.level ?? "",
+          organizerNotes: data.organizerNotes ?? "",
+        });
       }
       setLoading(false);
     });
@@ -39,7 +52,7 @@ export default function EditTalkPage() {
     e.preventDefault();
     if (!id) return;
     setSubmitted(true);
-    if (titleError(title)) return;
+    if (titleError(title) || notesMessage) return;
     setSaving(true);
 
     const tags = tagsInput
@@ -49,7 +62,14 @@ export default function EditTalkPage() {
 
     const { error } = await apiClient.PUT("/api/Talks/{id}", {
       params: { path: { id } },
-      body: { title: title.trim(), abstract, tags },
+      body: {
+        title: title.trim(),
+        abstract,
+        tags,
+        language: optionalValue(details.language),
+        level: optionalValue(details.level),
+        organizerNotes: optionalValue(details.organizerNotes),
+      },
     });
 
     if (error) {
@@ -147,6 +167,8 @@ export default function EditTalkPage() {
             className="border-input bg-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
           />
         </div>
+
+        <TalkDetailsFields value={details} onChange={setDetails} notesError={notesMessage} />
 
         <div className="flex gap-2 pt-2">
           <button

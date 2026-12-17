@@ -45,6 +45,9 @@ public class EditTalkCommandHandler(
 
         talk.EditTitle(new TalkTitle(command.Title));
         talk.EditAbstract(new Abstract(command.Abstract));
+        talk.EditDetails(
+            TalkDetails.FromOptional(command.Language, command.Level, command.OrganizerNotes)
+        );
 
         // Update tags: remove all existing tags and add new ones
         foreach (var existingTag in talk.Tags.ToList())

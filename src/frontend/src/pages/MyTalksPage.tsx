@@ -7,11 +7,122 @@ import { PageLayout } from "../shared/components/Layout";
 import { NewSubmissionChangeBadge } from "../shared/components/NewSubmissionChangeBadge";
 import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadge";
 import { useToast } from "../shared/components/useToast";
-import { markTalksSeen } from "../shared/lib/talkNotifications";
+import { markTalksSeen, TALK_NOTIFICATIONS_CHANGED } from "../shared/lib/talkNotifications";
 
 type MyTalk = components["schemas"]["GetMyTalksDto"];
+type Invitation = components["schemas"]["GetCoSpeakerInvitationsDto"];
 
 const PAGE_SIZE = 10;
+
+/** The talks the speaker was invited to as co-speaker: they join the talk once they accept. */
+function InvitationsSection({ onAccepted }: { onAccepted: () => void }) {
+  const { toast } = useToast();
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [ownerNames, setOwnerNames] = useState<Record<string, string>>({});
+  const [busyTalkId, setBusyTalkId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiClient.GET("/api/Talks/invitations").then(({ data }) => {
+      if (!cancelled) setInvitations(data ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const ownerIdsKey = [...new Set(invitations.map((i) => i.ownerSpeakerId))].join(",");
+
+  useEffect(() => {
+    if (ownerIdsKey === "") return;
+    let cancelled = false;
+    for (const speakerId of ownerIdsKey.split(",")) {
+      apiClient
+        .GET("/api/Speakers/{id}", { params: { path: { id: speakerId } } })
+        .then(({ data }) => {
+          if (cancelled || !data) return;
+          setOwnerNames((current) => ({
+            ...current,
+            [speakerId]: `${data.firstName} ${data.lastName}`,
+          }));
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [ownerIdsKey]);
+
+  async function answer(invitation: Invitation, accept: boolean) {
+    setBusyTalkId(invitation.talkId);
+    const path = { params: { path: { id: invitation.talkId } } };
+    const { error } = accept
+      ? await apiClient.POST("/api/Talks/{id}/invitation/accept", path)
+      : await apiClient.POST("/api/Talks/{id}/invitation/decline", path);
+    setBusyTalkId(null);
+
+    if (error) {
+      toast({
+        title: "Die Einladung konnte nicht beantwortet werden.",
+        description: "Sie wurde möglicherweise zurückgezogen.",
+        variant: "destructive",
+      });
+    } else {
+      toast({ title: accept ? "Du bist jetzt Co-Speaker." : "Einladung abgelehnt." });
+    }
+
+    setInvitations((current) => current.filter((i) => i.talkId !== invitation.talkId));
+    window.dispatchEvent(new Event(TALK_NOTIFICATIONS_CHANGED));
+    if (!error && accept) onAccepted();
+  }
+
+  if (invitations.length === 0) return null;
+
+  return (
+    <section className="mb-8" aria-labelledby="invitations-heading">
+      <h2 id="invitations-heading" className="mb-3 text-lg font-semibold">
+        Einladungen
+      </h2>
+      <ul className="space-y-2">
+        {invitations.map((invitation) => (
+          <li
+            key={invitation.talkId}
+            className="border-border flex items-center justify-between gap-4 rounded-lg border p-4"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{invitation.title}</p>
+              <p className="text-muted-foreground mt-0.5 text-xs">
+                Einladung von {ownerNames[invitation.ownerSpeakerId] ?? "…"} als Co-Speaker
+              </p>
+              <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
+                {invitation.abstract}
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <button
+                type="button"
+                onClick={() => answer(invitation, true)}
+                disabled={busyTalkId === invitation.talkId}
+                aria-label={`Einladung zu „${invitation.title}“ annehmen`}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center rounded-md px-3 text-xs font-medium disabled:pointer-events-none disabled:opacity-50"
+              >
+                Annehmen
+              </button>
+              <button
+                type="button"
+                onClick={() => answer(invitation, false)}
+                disabled={busyTalkId === invitation.talkId}
+                aria-label={`Einladung zu „${invitation.title}“ ablehnen`}
+                className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-3 text-xs disabled:pointer-events-none disabled:opacity-50"
+              >
+                Ablehnen
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function MyTalksPage() {
   const { toast } = useToast();
@@ -87,6 +198,8 @@ export default function MyTalksPage() {
           Neuer Talk
         </Link>
       </div>
+
+      <InvitationsSection onAccepted={() => setReloadToken((t) => t + 1)} />
 
       {loading ? (
         <div className="space-y-3">

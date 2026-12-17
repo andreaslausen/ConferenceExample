@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { SpeakerCompanyAndLinks } from "../shared/components/SpeakerCompanyAndLinks";
+import { languageLabel, levelLabel } from "../shared/lib/talkDetails";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
@@ -567,6 +569,10 @@ export default function OrganizerProposalsPage() {
                 Speaker
               </p>
               <p className="mt-1 text-sm font-medium">{selectedTalk.speakerName}</p>
+              <SpeakerCompanyAndLinks
+                company={selectedTalk.speakerCompany}
+                links={selectedTalk.speakerLinks}
+              />
               {selectedTalk.speakerBiography && (
                 <p className="text-muted-foreground mt-1 text-sm leading-relaxed whitespace-pre-wrap">
                   {selectedTalk.speakerBiography}
@@ -583,6 +589,7 @@ export default function OrganizerProposalsPage() {
                   {selectedTalk.coSpeakers.map((c) => (
                     <li key={c.speakerId} className="text-sm">
                       <p className="font-medium">{c.speakerName}</p>
+                      <SpeakerCompanyAndLinks company={c.company} links={c.links} />
                       {c.biography && (
                         <p className="text-muted-foreground mt-0.5 leading-relaxed whitespace-pre-wrap">
                           {c.biography}
@@ -591,6 +598,30 @@ export default function OrganizerProposalsPage() {
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+
+            {(selectedTalk.language || selectedTalk.level) && (
+              <div>
+                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+                  Sprache und Level
+                </p>
+                <p className="mt-1 text-sm">
+                  {[languageLabel(selectedTalk.language), levelLabel(selectedTalk.level)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+            )}
+
+            {selectedTalk.organizerNotes && (
+              <div>
+                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+                  Hinweise des Speakers
+                </p>
+                <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">
+                  {selectedTalk.organizerNotes}
+                </p>
               </div>
             )}
 

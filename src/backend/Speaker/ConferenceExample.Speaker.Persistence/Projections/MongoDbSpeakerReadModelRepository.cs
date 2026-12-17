@@ -138,7 +138,10 @@ public class MongoDbSpeakerReadModelRepository
             document.UserId.ToGuid(),
             document.FirstName,
             document.LastName,
-            document.Biography
+            document.Biography,
+            document.Company,
+            document.Website,
+            document.Links
         );
 
     public async Task Save(SpeakerDocument document)

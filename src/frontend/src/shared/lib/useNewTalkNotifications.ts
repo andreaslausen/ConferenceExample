@@ -5,8 +5,9 @@ import { TALK_NOTIFICATIONS_CHANGED } from "./talkNotifications";
 const REFRESH_INTERVAL_MS = 30_000;
 
 /**
- * How many submissions of the speaker's talks were decided or rescheduled since they last looked
- * at the talk. Refreshed when the route changes, after the speaker has seen their talks, and
+ * How much the speaker has not yet looked at: submissions of their talks that were decided or
+ * rescheduled since they last looked at the talk, plus the open invitations to be a co-speaker.
+ * Refreshed when the route changes, after the speaker has seen their talks, and
  * every half minute. A speaker without a profile has no talks and gets 0.
  */
 export function useNewTalkNotifications(enabled: boolean, routeKey: string): number {
@@ -18,7 +19,7 @@ export function useNewTalkNotifications(enabled: boolean, routeKey: string): num
 
     async function refresh() {
       const { data } = await apiClient.GET("/api/Talks/notifications");
-      if (!cancelled) setCount(Number(data?.newCount ?? 0));
+      if (!cancelled) setCount(Number(data?.newCount ?? 0) + Number(data?.invitationCount ?? 0));
     }
 
     void refresh();

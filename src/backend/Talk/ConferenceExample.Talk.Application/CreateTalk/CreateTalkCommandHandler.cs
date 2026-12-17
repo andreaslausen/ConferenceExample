@@ -25,7 +25,8 @@ public class CreateTalkCommandHandler(
             new TalkTitle(command.Title),
             new Abstract(command.Abstract),
             command.Tags.Select(t => new TalkTag(t)),
-            speakerId
+            speakerId,
+            TalkDetails.FromOptional(command.Language, command.Level, command.OrganizerNotes)
         );
 
         await talkRepository.Save(talk);

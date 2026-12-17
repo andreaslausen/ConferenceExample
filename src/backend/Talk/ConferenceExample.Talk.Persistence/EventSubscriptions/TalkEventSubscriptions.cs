@@ -5,6 +5,9 @@ using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceStatusChanged;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvitationDeclined;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvitationWithdrawn;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvited;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAbstractEdited;
@@ -12,6 +15,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkAccepted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAssignedToRoom;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkDetailsEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
@@ -79,6 +83,12 @@ public static class TalkEventSubscriptions
             nameof(TalkAbstractEditedEvent),
             (h, e) => h.Handle(e)
         );
+        SubscribeHandler<ITalkDetailsEditedEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkDetailsEditedEvent),
+            (h, e) => h.Handle(e)
+        );
         SubscribeHandler<ITalkTagAddedEventHandler>(
             eventBus,
             scopeFactory,
@@ -95,6 +105,24 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             nameof(CoSpeakerAddedEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ICoSpeakerInvitedEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(CoSpeakerInvitedEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ICoSpeakerInvitationDeclinedEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(CoSpeakerInvitationDeclinedEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ICoSpeakerInvitationWithdrawnEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(CoSpeakerInvitationWithdrawnEvent),
             (h, e) => h.Handle(e)
         );
         SubscribeHandler<ICoSpeakerRemovedEventHandler>(

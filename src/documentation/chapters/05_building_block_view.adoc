@@ -169,7 +169,7 @@ bus ..> conf : profile events
 | One command or query handler per use case. Command handlers rebuild the `Speaker` from its events and append new ones; query handlers read only the read model. `CreateSpeakerProfile` uses `ISpeakerLookup` to refuse a second profile for the same account.
 
 | `Speaker` aggregate
-| Holds name and biography and enforces their invariants through its value objects. Raises `SpeakerProfileCreatedEvent` and `SpeakerProfileUpdatedEvent`.
+| Holds name and biography and the optional company, website and links, and enforces their invariants through its value objects (`SpeakerCompany`, `SpeakerLink`, `SpeakerLinks`). Raises `SpeakerProfileCreatedEvent` and `SpeakerProfileUpdatedEvent`.
 
 | `ISpeakerLookup`
 | Identity index inside the context (`UserId` → `SpeakerId`). Used by command handlers; deliberately not a `*ReadModelRepository`, so the CQRS architecture rule does not flag it.
@@ -181,7 +181,7 @@ bus ..> conf : profile events
 | One event handler per profile event; they project into `speaker_readmodels`, the single collection behind `MongoDbSpeakerReadModelRepository`.
 |===
 
-*Interfaces to other contexts:* Talk consumes `SpeakerProfileCreatedEvent` to learn which profile belongs to which account. Conference consumes both events to hold the speaker's name and biography for submission snapshots.
+*Interfaces to other contexts:* Talk consumes `SpeakerProfileCreatedEvent` to learn which profile belongs to which account. Conference consumes both events to hold the speaker's name, biography, company and links for submission snapshots.
 
 === Whitebox Talk
 

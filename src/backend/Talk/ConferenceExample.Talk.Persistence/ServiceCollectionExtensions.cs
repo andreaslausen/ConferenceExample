@@ -7,6 +7,9 @@ using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceStatusChanged;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvitationDeclined;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvitationWithdrawn;
+using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvited;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAbstractEdited;
@@ -14,6 +17,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkAccepted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAssignedToRoom;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkDetailsEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
@@ -96,7 +100,17 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITalkTagAddedEventHandler, TalkTagAddedEventHandler>();
         services.AddScoped<ITalkTagRemovedEventHandler, TalkTagRemovedEventHandler>();
         services.AddScoped<ICoSpeakerAddedEventHandler, CoSpeakerAddedEventHandler>();
+        services.AddScoped<ICoSpeakerInvitedEventHandler, CoSpeakerInvitedEventHandler>();
+        services.AddScoped<
+            ICoSpeakerInvitationDeclinedEventHandler,
+            CoSpeakerInvitationDeclinedEventHandler
+        >();
+        services.AddScoped<
+            ICoSpeakerInvitationWithdrawnEventHandler,
+            CoSpeakerInvitationWithdrawnEventHandler
+        >();
         services.AddScoped<ICoSpeakerRemovedEventHandler, CoSpeakerRemovedEventHandler>();
+        services.AddScoped<ITalkDetailsEditedEventHandler, TalkDetailsEditedEventHandler>();
         services.AddScoped<ITalkDeletedEventHandler, TalkDeletedEventHandler>();
         services.AddScoped<
             ITalkSubmittedToConferenceEventHandler,

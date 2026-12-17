@@ -25,7 +25,10 @@ public class GetMyProfileQueryHandler(
             speaker.Id,
             speaker.FirstName,
             speaker.LastName,
-            speaker.Biography
+            speaker.Biography,
+            speaker.Company,
+            speaker.Website,
+            speaker.Links ?? []
         );
     }
 }

@@ -20,11 +20,22 @@ public class SpeakerProfileUpdatedEventHandler(ISpeakerDocumentRepository docume
         existingDocument.FirstName = payload.FirstName;
         existingDocument.LastName = payload.LastName;
         existingDocument.Biography = payload.Biography;
+        existingDocument.Company = payload.Company;
+        existingDocument.Website = payload.Website;
+        existingDocument.Links = payload.Links ?? [];
         existingDocument.LastModifiedAt = storedEvent.OccurredAt;
         existingDocument.Version = storedEvent.Version;
 
         await documentRepository.Update(existingDocument);
     }
 
-    private record Payload(string FirstName, string LastName, string Biography);
+    // Company, website and links are missing from events stored before they existed.
+    private record Payload(
+        string FirstName,
+        string LastName,
+        string Biography,
+        string? Company = null,
+        string? Website = null,
+        List<string>? Links = null
+    );
 }

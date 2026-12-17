@@ -525,7 +525,55 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["AddCoSpeaker"];
+        post: operations["InviteCoSpeaker"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Talks/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCoSpeakerInvitations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Talks/{id}/invitation/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AcceptCoSpeakerInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Talks/{id}/invitation/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DeclineCoSpeakerInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -584,10 +632,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AddCoSpeakerDto: {
-            /** Format: uuid */
-            speakerId: string;
-        };
         AddRoomDto: {
             name: string;
             /** Format: int32 */
@@ -639,11 +683,17 @@ export interface components {
             firstName: string;
             lastName: string;
             biography: string;
+            company?: null | string;
+            website?: null | string;
+            links?: null | string[];
         };
         CreateTalkDto: {
             title: string;
             abstract: string;
             tags: string[];
+            language?: null | string;
+            level?: null | string;
+            organizerNotes?: null | string;
         };
         DefineTalkTypeDto: {
             name: string;
@@ -654,6 +704,9 @@ export interface components {
             title: string;
             abstract: string;
             tags: string[];
+            language?: null | string;
+            level?: null | string;
+            organizerNotes?: null | string;
         };
         ErrorResponseDto: {
             message: string;
@@ -721,6 +774,8 @@ export interface components {
             talkTypeId: string;
             talkTypeName: string;
             tags: string[];
+            language?: null | string;
+            level?: null | string;
         };
         GetConferenceRoomsDto: {
             /** Format: uuid */
@@ -747,6 +802,8 @@ export interface components {
             speakerId: string;
             speakerName: string;
             biography: string;
+            company?: null | string;
+            links?: null | string[];
         };
         GetConferenceTalksDto: {
             /** Format: uuid */
@@ -767,6 +824,11 @@ export interface components {
             /** Format: int32 */
             rating?: null | number | string;
             reviewComment?: null | string;
+            speakerCompany?: null | string;
+            speakerLinks?: null | string[];
+            language?: null | string;
+            level?: null | string;
+            organizerNotes?: null | string;
         };
         GetConferenceTalkTypesDto: {
             /** Format: uuid */
@@ -782,6 +844,14 @@ export interface components {
             start: string;
             /** Format: date-time */
             end: string;
+        };
+        GetCoSpeakerInvitationsDto: {
+            /** Format: uuid */
+            talkId: string;
+            title: string;
+            abstract: string;
+            /** Format: uuid */
+            ownerSpeakerId: string;
         };
         GetMyConferencesDto: {
             /** Format: uuid */
@@ -803,6 +873,9 @@ export interface components {
             firstName: string;
             lastName: string;
             biography: string;
+            company: null | string;
+            website: null | string;
+            links: string[];
         };
         GetMyTalksDto: {
             /** Format: uuid */
@@ -839,6 +912,9 @@ export interface components {
             firstName: string;
             lastName: string;
             biography: string;
+            company: null | string;
+            website: null | string;
+            links: string[];
         };
         GetTalkByIdDto: {
             /** Format: uuid */
@@ -851,10 +927,19 @@ export interface components {
             tags: string[];
             /** Format: int32 */
             submissionCount: number | string;
+            invitedSpeakerIds: string[];
+            language: null | string;
+            level: null | string;
+            organizerNotes: null | string;
         };
         GetTalkNotificationsDto: {
             /** Format: int32 */
             newCount: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            invitationCount: number | string;
         };
         GetTalkSubmissionsDto: {
             /** Format: uuid */
@@ -880,6 +965,10 @@ export interface components {
             hasNewDecision: boolean;
             /** @default false */
             hasNewSchedule: boolean;
+        };
+        InviteCoSpeakerDto: {
+            /** Format: uuid */
+            speakerId: string;
         };
         LoginRequestDto: {
             email: string;
@@ -1036,6 +1125,9 @@ export interface components {
             firstName: string;
             lastName: string;
             biography: string;
+            company?: null | string;
+            website?: null | string;
+            links?: null | string[];
         };
         UpdateTalkTypeDto: {
             name: string;
@@ -3764,7 +3856,7 @@ export interface operations {
             };
         };
     };
-    AddCoSpeaker: {
+    InviteCoSpeaker: {
         parameters: {
             query?: never;
             header?: never;
@@ -3775,9 +3867,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddCoSpeakerDto"];
-                "text/json": components["schemas"]["AddCoSpeakerDto"];
-                "application/*+json": components["schemas"]["AddCoSpeakerDto"];
+                "application/json": components["schemas"]["InviteCoSpeakerDto"];
+                "text/json": components["schemas"]["InviteCoSpeakerDto"];
+                "application/*+json": components["schemas"]["InviteCoSpeakerDto"];
             };
         };
         responses: {
@@ -3834,6 +3926,167 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCoSpeakerInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["GetCoSpeakerInvitationsDto"][];
+                    "application/json": components["schemas"]["GetCoSpeakerInvitationsDto"][];
+                    "text/json": components["schemas"]["GetCoSpeakerInvitationsDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcceptCoSpeakerInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeclineCoSpeakerInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

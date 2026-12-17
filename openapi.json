@@ -4969,7 +4969,7 @@
         "tags": [
           "Talks"
         ],
-        "operationId": "AddCoSpeaker",
+        "operationId": "InviteCoSpeaker",
         "parameters": [
           {
             "name": "id",
@@ -4985,17 +4985,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AddCoSpeakerDto"
+                "$ref": "#/components/schemas/InviteCoSpeakerDto"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AddCoSpeakerDto"
+                "$ref": "#/components/schemas/InviteCoSpeakerDto"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AddCoSpeakerDto"
+                "$ref": "#/components/schemas/InviteCoSpeakerDto"
               }
             }
           },
@@ -5087,6 +5087,273 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Talks/invitations": {
+      "get": {
+        "tags": [
+          "Talks"
+        ],
+        "operationId": "GetCoSpeakerInvitations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GetCoSpeakerInvitationsDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GetCoSpeakerInvitationsDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GetCoSpeakerInvitationsDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Talks/{id}/invitation/accept": {
+      "post": {
+        "tags": [
+          "Talks"
+        ],
+        "operationId": "AcceptCoSpeakerInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Talks/{id}/invitation/decline": {
+      "post": {
+        "tags": [
+          "Talks"
+        ],
+        "operationId": "DeclineCoSpeakerInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "text/plain": {
                 "schema": {
@@ -5589,18 +5856,6 @@
   },
   "components": {
     "schemas": {
-      "AddCoSpeakerDto": {
-        "required": [
-          "speakerId"
-        ],
-        "type": "object",
-        "properties": {
-          "speakerId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
-      },
       "AddRoomDto": {
         "required": [
           "name"
@@ -5808,6 +6063,27 @@
           },
           "biography": {
             "type": "string"
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -5830,6 +6106,24 @@
             "items": {
               "type": "string"
             }
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organizerNotes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5872,6 +6166,24 @@
             "items": {
               "type": "string"
             }
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organizerNotes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6161,6 +6473,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6257,6 +6581,21 @@
           },
           "biography": {
             "type": "string"
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -6338,6 +6677,39 @@
               "null",
               "string"
             ]
+          },
+          "speakerCompany": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "speakerLinks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organizerNotes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6385,6 +6757,31 @@
           "end": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "GetCoSpeakerInvitationsDto": {
+        "required": [
+          "talkId",
+          "title",
+          "abstract",
+          "ownerSpeakerId"
+        ],
+        "type": "object",
+        "properties": {
+          "talkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "abstract": {
+            "type": "string"
+          },
+          "ownerSpeakerId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -6457,7 +6854,10 @@
           "id",
           "firstName",
           "lastName",
-          "biography"
+          "biography",
+          "company",
+          "website",
+          "links"
         ],
         "type": "object",
         "properties": {
@@ -6473,6 +6873,24 @@
           },
           "biography": {
             "type": "string"
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -6592,7 +7010,10 @@
           "id",
           "firstName",
           "lastName",
-          "biography"
+          "biography",
+          "company",
+          "website",
+          "links"
         ],
         "type": "object",
         "properties": {
@@ -6608,6 +7029,24 @@
           },
           "biography": {
             "type": "string"
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -6619,7 +7058,11 @@
           "speakerId",
           "coSpeakerIds",
           "tags",
-          "submissionCount"
+          "submissionCount",
+          "invitedSpeakerIds",
+          "language",
+          "level",
+          "organizerNotes"
         ],
         "type": "object",
         "properties": {
@@ -6657,6 +7100,31 @@
               "string"
             ],
             "format": "int32"
+          },
+          "invitedSpeakerIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organizerNotes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6673,6 +7141,15 @@
               "string"
             ],
             "format": "int32"
+          },
+          "invitationCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -6769,6 +7246,18 @@
           "hasNewSchedule": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "InviteCoSpeakerDto": {
+        "required": [
+          "speakerId"
+        ],
+        "type": "object",
+        "properties": {
+          "speakerId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -7398,6 +7887,27 @@
           },
           "biography": {
             "type": "string"
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
