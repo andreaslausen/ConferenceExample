@@ -19,8 +19,6 @@ type ErrorText = string | ((match: RegExpMatchArray) => string);
 const ERROR_CODE_TEXTS: Record<string, string> = {
   "conference-name-taken": "Du hast bereits eine Konferenz mit diesem Namen.",
   "speaker-profile-required": "Lege zuerst dein Speaker-Profil an.",
-  "talk-in-published-program":
-    "Der Talk gehört zum veröffentlichten Programm einer Konferenz und kann nicht mehr geändert, gelöscht oder zurückgezogen werden.",
   "conference-not-accepting-submissions":
     "Die Konferenz nimmt keine Einreichungen mehr an (Call for Speakers geschlossen oder Einreichungsfrist abgelaufen).",
   "submission-accepted":
@@ -276,10 +274,6 @@ const DETAIL_PATTERNS: [RegExp, ErrorText][] = [
   ],
   [/^Talk with id .* not found/, "Der Talk wurde nicht gefunden."],
   [/^Talk '.*' has been deleted and cannot be changed/, "Der Talk wurde gelöscht und lässt sich nicht mehr ändern."],
-  [
-    /^The talk cannot be (changed|deleted|withdrawn): it is part of a published conference program/,
-    "Der Talk gehört zum veröffentlichten Programm einer Konferenz und kann nicht mehr geändert, gelöscht oder zurückgezogen werden.",
-  ],
   [
     /^Speaker '.*' owns talk '.*' and cannot also be its co-speaker/,
     "Der Owner des Talks kann nicht zugleich Co-Speaker sein.",
