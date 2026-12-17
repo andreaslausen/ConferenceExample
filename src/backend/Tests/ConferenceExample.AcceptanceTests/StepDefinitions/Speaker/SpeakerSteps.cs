@@ -162,6 +162,21 @@ public class SpeakerSteps(HttpClient httpClient, ScenarioState state)
         );
     }
 
+    [When("the speaker asks for their own profile")]
+    public async Task WhenTheSpeakerAsksForTheirOwnProfile()
+    {
+        state.SignInAsSpeaker();
+
+        state.LastResponse = await httpClient.GetAsync("/api/speakers/profile");
+    }
+
+    [Then("the answer is empty with status {int}")]
+    public async Task ThenTheAnswerIsEmptyWithStatus(int expectedStatusCode)
+    {
+        Assert.Equal(expectedStatusCode, (int)state.LastResponse.StatusCode);
+        Assert.Empty(await state.LastResponse.Content.ReadAsStringAsync());
+    }
+
     [When("the speaker creates a second profile")]
     public async Task WhenTheSpeakerCreatesASecondProfile()
     {
