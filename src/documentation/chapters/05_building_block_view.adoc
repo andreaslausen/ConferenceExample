@@ -83,7 +83,7 @@ att ..> idp : ACL
 Bounded contexts communicate through well-defined interfaces. The following integration patterns are used:
 
 * *ID references* — contexts reference entities from other contexts by ID only (e.g. `TalkId`, `AttendeeId`). No shared domain models.
-* *Domain events* — contexts publish what happened and let others react. Talk publishes `TalkSubmittedToConferenceEvent` (and `TalkWithdrawnFromConferenceEvent` when the speaker takes the submission back); Conference answers with `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`, and later with `TalkAcceptedEvent` / `TalkRejectedEvent`. Notification subscribes to program changes from Conference.
+* *Domain events* — contexts publish what happened and let others react. Talk publishes `TalkSubmittedToConferenceEvent` (and `TalkWithdrawnFromConferenceEvent` when the speaker takes the submission back); Conference answers with `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`, and later with `TalkAcceptedEvent`, `TalkRejectedEvent` or `TalkWaitlistedEvent`. Notification subscribes to program changes from Conference.
 * *Snapshots over synchronization* — a submission carries the talk's content and the ids of its owner and co-speakers, and the receiving conference stamps it with those speakers' details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile, or changing its co-speakers, affects future submissions only, so a conference always reviews and publishes what was actually submitted.
 * *Local projections for identity and display* — a context keeps a minimal projection of another context's data where it needs it: Talk maps accounts to speaker profiles (and knows which profiles exist, to validate co-speakers), Conference holds speaker names for submission snapshots. These are replicas fed by domain events, never a shared model or a synchronous call across the boundary.
 * *Anti-corruption layer (ACL)* — contexts that interact with the external identity provider translate external claims into internal role/permission concepts.
@@ -266,8 +266,8 @@ bus ..> conf : talk submitted
 | Talk event handlers (`TalkCreatedEventHandler`, `TalkTitleEditedEventHandler`, ...)
 | One handler per event of the context's own stream; they project into `talk_readmodels`. `TalkSubmittedToConferenceEventHandler` additionally creates the submission as `Pending` in `talk_submission_readmodels`, and `TalkWithdrawnFromConferenceEventHandler` marks it as withdrawn.
 
-| Submission outcome handlers (`TalkSubmissionRegisteredEventHandler`, `TalkSubmissionRejectedEventHandler`, `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`)
-| One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted` or `Rejected` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.
+| Submission outcome handlers (`TalkSubmissionRegisteredEventHandler`, `TalkSubmissionRejectedEventHandler`, `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`, `TalkWaitlistedEventHandler`)
+| One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted`, `Rejected` or `Waitlisted` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.
 
 | `SpeakerProfileCreatedEventHandler`, `ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `ConferenceDetailsUpdatedEventHandler`, `ConferenceStatusChangedEventHandler`
 | Maintain `talk_speaker_replica` and `talk_conference_replica` (the latter including the conference's status, its submission deadline).
@@ -352,8 +352,8 @@ bus ..> talk : conference and\nsubmission-outcome events
 | `TalkSubmittedToConferenceEventHandler`
 | The entry point for submissions. It loads the `Conference` and calls `SubmitTalk`; the aggregate raises `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`. On registration it writes the snapshot, combined with the speaker details from the local replica, to `conference_talk_readmodels`. If the conference does not exist, it publishes a transient rejection that is not persisted.
 
-| `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`, `TalkScheduledEventHandler`, `TalkAssignedToRoomEventHandler`, `TalkUnscheduledEventHandler`
-| Keep the talk's document in `conference_talk_readmodels` in step with the conference's own decisions, through the shared `ConferenceTalkDocumentUpdater`.
+| `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`, `TalkWaitlistedEventHandler`, `TalkReviewedEventHandler`, `TalkScheduledEventHandler`, `TalkAssignedToRoomEventHandler`, `TalkUnscheduledEventHandler`
+| Keep the talk's document in `conference_talk_readmodels` in step with the conference's own decisions and the organizer's internal review (rating and comment, which only the organizer's list reads), through the shared `ConferenceTalkDocumentUpdater`.
 
 | Conference event handlers (`ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `RoomAddedEventHandler`, ...)
 | One handler per conference event; they project into `conference_readmodels`.
@@ -362,4 +362,4 @@ bus ..> talk : conference and\nsubmission-outcome events
 | Keep `conference_speaker_replica` up to date from the Speaker events, so the speaker's name and biography can be frozen into a submission.
 |===
 
-*Interfaces to other contexts:* Conference consumes `TalkSubmittedToConferenceEvent` (Talk) and the two profile events (Speaker). It deliberately does *not* subscribe to Talk's edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (`TalkSubmissionRegisteredEvent`, `TalkSubmissionRejectedEvent`, `TalkAcceptedEvent`, `TalkRejectedEvent`), which Talk projects back to the speaker.
+*Interfaces to other contexts:* Conference consumes `TalkSubmittedToConferenceEvent` (Talk) and the two profile events (Speaker). It deliberately does *not* subscribe to Talk's edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (`TalkSubmissionRegisteredEvent`, `TalkSubmissionRejectedEvent`, `TalkAcceptedEvent`, `TalkRejectedEvent`, `TalkWaitlistedEvent`), which Talk projects back to the speaker.

@@ -19,6 +19,7 @@ using ConferenceExample.Conference.Application.RejectTalk;
 using ConferenceExample.Conference.Application.RemoveRoom;
 using ConferenceExample.Conference.Application.RemoveTimeSlot;
 using ConferenceExample.Conference.Application.RenameConference;
+using ConferenceExample.Conference.Application.ReviewTalk;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
 using ConferenceExample.Conference.Application.UpdateRoom;
@@ -50,10 +51,15 @@ public interface IConferenceService
     Task<Result<(IReadOnlyList<GetConferenceTalksDto> Items, int TotalCount)>> GetConferenceTalks(
         Guid conferenceId,
         int page,
-        int pageSize
+        int pageSize,
+        string? status = null,
+        int? minRating = null,
+        string? sort = null
     );
     Task<Result> AcceptTalk(Guid conferenceId, Guid talkId);
     Task<Result> RejectTalk(Guid conferenceId, Guid talkId, RejectTalkDto? dto);
+    Task<Result> WaitlistTalk(Guid conferenceId, Guid talkId);
+    Task<Result> ReviewTalk(Guid conferenceId, Guid talkId, ReviewTalkDto dto);
     Task<Result> ScheduleTalk(Guid conferenceId, Guid talkId, ScheduleTalkDto dto);
     Task<Result> AssignTalkToRoom(Guid conferenceId, Guid talkId, AssignTalkToRoomDto dto);
     Task<Result> UnscheduleTalk(Guid conferenceId, Guid talkId);

@@ -1,6 +1,7 @@
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
+using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 
 namespace ConferenceExample.Conference.Application.GetConferenceTalks;
@@ -36,7 +37,8 @@ public class GetConferenceTalksQueryHandler(
 
         var (talks, totalCount) = await talkReadModelRepository.GetByConferenceId(
             conferenceId,
-            query.PageRequest
+            query.PageRequest,
+            ToFilter(query)
         );
 
         var talkTypeNames = conference.TalkTypes.ToDictionary(t => t.Id, t => t.Name);
@@ -60,10 +62,39 @@ public class GetConferenceTalksQueryHandler(
                 talk.TalkTypeId,
                 // A talk type removed after the submission has no name any more.
                 talkTypeNames.GetValueOrDefault(talk.TalkTypeId, string.Empty),
-                talk.DecisionReason
+                talk.DecisionReason,
+                talk.Rating,
+                talk.ReviewComment
             ))
             .ToList();
 
         return (items, totalCount);
+    }
+
+    // Unknown values are ArgumentExceptions (400), as for the other inputs.
+    private static ConferenceTalkFilter ToFilter(GetConferenceTalksQuery query)
+    {
+        TalkStatus? status = null;
+        if (query.Status is not null)
+        {
+            // Only the names, not the numbers an enum parse would take as well.
+            if (!Enum.GetNames<TalkStatus>().Contains(query.Status))
+            {
+                throw new ArgumentException($"Unknown status '{query.Status}'.", nameof(query));
+            }
+
+            status = Enum.Parse<TalkStatus>(query.Status);
+        }
+
+        if (query.Sort is not null && query.Sort != GetConferenceTalksQuery.SortByRating)
+        {
+            throw new ArgumentException($"Unknown sort order '{query.Sort}'.", nameof(query));
+        }
+
+        return new ConferenceTalkFilter(
+            status,
+            ReviewRating.FromOptional(query.MinRating),
+            query.Sort == GetConferenceTalksQuery.SortByRating
+        );
     }
 }

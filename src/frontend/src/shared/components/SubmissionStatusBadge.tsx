@@ -3,6 +3,7 @@ const STATUS_LABELS: Record<string, string> = {
   Submitted: "Eingereicht",
   Accepted: "Angenommen",
   Rejected: "Abgelehnt",
+  Waitlisted: "Warteliste",
   Failed: "Nicht möglich",
 };
 
@@ -11,6 +12,7 @@ const STATUS_COLORS: Record<string, string> = {
   Submitted: "bg-secondary text-secondary-foreground",
   Accepted: "bg-primary/10 text-primary",
   Rejected: "bg-destructive/10 text-destructive",
+  Waitlisted: "bg-secondary text-secondary-foreground",
   Failed: "bg-destructive/10 text-destructive",
 };
 

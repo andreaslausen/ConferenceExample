@@ -12,5 +12,7 @@ public record GetConferenceTalksDto(
     IReadOnlyList<string> Tags,
     Guid TalkTypeId,
     string TalkTypeName,
-    string? DecisionReason = null
+    string? DecisionReason = null,
+    int? Rating = null,
+    string? ReviewComment = null
 );

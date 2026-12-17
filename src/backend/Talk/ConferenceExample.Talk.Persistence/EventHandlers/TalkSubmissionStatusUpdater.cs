@@ -51,7 +51,7 @@ public class TalkSubmissionStatusUpdater(
 
         if (IsDecision(status))
         {
-            // The organizer may change their mind (accept after reject and vice versa) until the
+            // The organizer may change their mind (accept, reject or waitlist, in any order) until the
             // program is published, so a decision is not "forward" or "backward" by itself. It
             // applies when it is newer than the one the document reflects, which also keeps a
             // repeat or a late delivery of an older decision from undoing a newer one.
@@ -80,7 +80,10 @@ public class TalkSubmissionStatusUpdater(
     }
 
     private static bool IsDecision(SubmissionStatus status) =>
-        status is SubmissionStatus.Accepted or SubmissionStatus.Rejected;
+        status
+            is SubmissionStatus.Accepted
+                or SubmissionStatus.Rejected
+                or SubmissionStatus.Waitlisted;
 
     // Pending, then either the conference's receipt or a refusal, then its decision.
     private static int Stage(SubmissionStatus status) =>
