@@ -13,6 +13,36 @@ export function formatDateRange(
   return `${DATE_FORMAT.format(new Date(start))} – ${DATE_FORMAT.format(new Date(end))}`;
 }
 
+/** Calendar day (`YYYY-MM-DD`, local time) the given instant falls on; used to group a program by day. */
+export function dayKey(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const DAY_LONG_FORMAT = new Intl.DateTimeFormat("de-DE", {
+  weekday: "long",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+const DAY_SHORT_FORMAT = new Intl.DateTimeFormat("de-DE", {
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+});
+
+/** E.g. "Montag, 18.05.2027". */
+export function formatDayLong(iso: string): string {
+  return DAY_LONG_FORMAT.format(new Date(iso));
+}
+
+/** E.g. "Mo., 18.05."; compact enough for a tab. */
+export function formatDayShort(iso: string): string {
+  return DAY_SHORT_FORMAT.format(new Date(iso));
+}
+
 /** Joins the parts of a location that are set; `null` when none is. */
 export function formatLocation(
   ...parts: (string | null | undefined)[]

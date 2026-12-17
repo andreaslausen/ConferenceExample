@@ -275,7 +275,7 @@ Sobald das Raster Zeilen hat:
 
 Beachte:
 
-- In der Zeitspalte steht über den Uhrzeiten der Wochentag mit Datum. Das öffentliche Programm zeigt weiterhin nur Uhrzeiten, nicht den Tag.
+- In der Zeitspalte steht über den Uhrzeiten der Wochentag mit Datum. Auch das öffentliche Programm nennt den Tag (Abschnitt 8).
 - Die Anwendung lehnt Pläne ab, die nicht funktionieren können. Der Talk springt dann an seine alte Stelle zurück, und eine rote Meldung „Einplanen fehlgeschlagen.“ nennt den Grund (der Text der Meldung ist derzeit englisch):
   - Der Raum ist zu dieser Zeit schon durch einen anderen angenommenen Talk belegt. Zeiten, die sich überschneiden, zählen als belegt; ein Talk, der genau dann beginnt, wenn der andere endet, ist in Ordnung. Ein abgelehnter Talk belegt keinen Raum.
   - Die Zeit liegt außerhalb der Konferenztage.
@@ -319,6 +319,7 @@ Besucher brauchen kein Konto.
 1. Öffne die Startseite. Die Liste **Konferenzen** zeigt alle Konferenzen, die den Entwurfsstatus verlassen haben, mit Zeitraum, Ort und Status.
 2. Klicke auf eine Konferenz.
 3. Die Seite zeigt Name, Zeitraum, Ort und unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen. Solange der Organizer das Programm nicht veröffentlicht hat, steht dort „Für diese Konferenz ist noch kein Programm veröffentlicht.“
+4. Liegt das Programm auf mehreren Tagen, steht über der Tabelle je Tag ein Reiter mit Wochentag und Datum (z. B. „Di., 18.05.“). Ein Klick darauf zeigt die Talks dieses Tages unter der Überschrift mit ausgeschriebenem Wochentag („Dienstag, 18.05.2027“). Geöffnet ist zuerst der erste Tag, während der Konferenz der heutige. Bei einem Programm an nur einem Tag gibt es keine Reiter.
 
 ![Konferenzliste mit veröffentlichter Konferenz](screenshots/36-oeffentliche-liste-veroeffentlicht.png)
 
