@@ -85,6 +85,36 @@ own test code. `appsettings.json` has **no** default: where no code is configure
 registration is disabled (`403`). Never reuse the development value outside local development,
 and configure the production code as a secret.
 
+## Logging
+
+The API logs with Serilog behind `ILogger<T>`, configured entirely by the `Serilog` section of
+`appsettings*.json` (`ReadFrom.Configuration`). Rules for writing log statements are in
+`.agents/backend.md`; this is the operation side.
+
+- **Console** (coloured when attached to a terminal) and **file** get the same lines:
+  `[12:34:56.789 INF] [<TraceId>] <SourceContext>: <message>`. The `TraceId` is empty for lines that
+  belong to no request (outbox dispatcher, event handlers).
+- **File:** `logs/conference-<yyyyMMdd>.log` relative to the working directory of the API (for
+  `dotnet run` that is `src/backend/API/ConferenceExample.API/logs/`, ignored by git). It rolls daily
+  and at 50 MB, and keeps the last 14 files. The `logs/` folder of a running container needs to be a
+  volume if the logs should outlive it.
+- **Levels:** `Information` by default; `Microsoft.AspNetCore`, `System.Net.Http` and `MongoDB`
+  on `Warning`; `appsettings.Development.json` sets `ConferenceExample` to `Debug`. Change them
+  without code, e.g. `Serilog__MinimumLevel__Default=Debug` or
+  `Serilog__MinimumLevel__Override__ConferenceExample.EventStore=Warning`, and turn a sink's path
+  with `Serilog__WriteTo__File__Args__path=/var/log/conference/api-.log`.
+- **One line per HTTP request** (`HTTP POST /api/… responded 200 in 12.3 ms`), one line per
+  command and per event handler (`Information`), per query (`Debug`), and per stored batch of events.
+  Refusals (refused login or registration, concurrency conflict, a rule that refused a request) are
+  `Warning`, unexpected failures `Error` with the stack trace, also those of event handlers and of the
+  outbox dispatcher.
+- **Start-up:** a bootstrap logger writes to the console until the configuration is read, so a
+  failure while building the host (configuration, services) is logged as `Fatal`; the logs are
+  flushed when the process ends.
+- **Not in the log:** passwords, tokens, secrets, connection strings, e-mail addresses, whole
+  commands. A central log management (Seq, ELK, Application Insights, OpenTelemetry) can be added
+  later as one more sink in the configuration.
+
 ## Details and troubleshooting
 
 Full script documentation (logs, keyfile regeneration, port conflicts, transaction errors,

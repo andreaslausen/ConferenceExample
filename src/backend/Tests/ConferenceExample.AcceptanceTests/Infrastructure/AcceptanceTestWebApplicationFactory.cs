@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MongoDB.Driver;
+using Serilog.Core;
 
 namespace ConferenceExample.AcceptanceTests.Infrastructure;
 
@@ -17,6 +18,9 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
 
     /// <summary>The API's clock; scenarios move it with <see cref="AdjustableTimeProvider.Shift"/>.</summary>
     public AdjustableTimeProvider Clock { get; } = new();
+
+    /// <summary>What the API logged, for scenarios that assert on the log.</summary>
+    public CapturedLogEvents Logs { get; } = new();
 
     /// <summary>
     /// Changes the invitation code the running API expects for organizers (the setting is read
@@ -43,6 +47,16 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
                         ["Jwt:Audience"] = "ConferenceExample.AcceptanceTests",
                         ["Jwt:ExpirationHours"] = "24",
                         [OrganizerInvitationCodeKey] = TestOrganizerInvitationCode,
+                        // Logging stays configuration: the development override to Debug is
+                        // dropped (so is its noise), and the log file goes to the temp directory
+                        // instead of the API project's logs folder.
+                        ["Serilog:MinimumLevel:Override:ConferenceExample"] = "Information",
+                        ["Serilog:MinimumLevel:Default"] = "Information",
+                        ["Serilog:WriteTo:File:Args:path"] = Path.Combine(
+                            Path.GetTempPath(),
+                            "conference-example-acceptance-tests",
+                            "api-.log"
+                        ),
                     }
                 );
             }
@@ -62,6 +76,9 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
             // The clock the handlers read "now" from, which a scenario can set back or forward.
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+
+            // One more Serilog sink, next to console and file, that the scenarios can read.
+            services.AddSingleton<ILogEventSink>(Logs);
         });
     }
 }

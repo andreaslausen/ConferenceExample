@@ -17,7 +17,7 @@ namespace ConferenceExample.EventStore;
 ///
 /// Run one dispatcher at a time: two would both deliver the same entries and lose the ordering.
 /// </summary>
-public class OutboxDispatcher(
+public partial class OutboxDispatcher(
     MongoDbOutbox outbox,
     IEventBus eventBus,
     ILogger<OutboxDispatcher> logger
@@ -31,6 +31,8 @@ public class OutboxDispatcher(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        LogStarted(logger);
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -51,7 +53,7 @@ public class OutboxDispatcher(
             catch (Exception ex)
             {
                 // The outbox itself could not be read or updated (e.g. MongoDB is unreachable).
-                logger.LogError(ex, "Outbox dispatch failed; retrying.");
+                LogDispatchFailed(logger, ex);
                 await Task.Delay(PollInterval, stoppingToken);
             }
         }
@@ -108,6 +110,14 @@ public class OutboxDispatcher(
             }
 
             await outbox.MarkDispatched(entry.Id, cancellationToken);
+            LogDelivered(
+                logger,
+                entry.EventType,
+                entry.Id,
+                entry.AggregateId,
+                entry.Version,
+                entry.Attempts + 1
+            );
             versionsToGo[entry.AggregateId].Dequeue();
             delivered++;
         }
@@ -126,15 +136,15 @@ public class OutboxDispatcher(
             Math.Min(MaxRetryDelay.Ticks, BaseRetryDelay.Ticks * (1L << Math.Min(attempts - 1, 16)))
         );
 
-        logger.LogError(
+        LogDeliveryFailed(
+            logger,
             exception,
-            "Delivery of {EventType} {EventId} (aggregate {AggregateId}, version {Version}) failed on attempt {Attempts}; retrying in {Delay}.",
             entry.EventType,
             entry.Id,
             entry.AggregateId,
             entry.Version,
             attempts,
-            delay
+            delay.TotalSeconds
         );
 
         await outbox.MarkFailed(
@@ -145,6 +155,40 @@ public class OutboxDispatcher(
             cancellationToken
         );
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Outbox dispatcher started")]
+    private static partial void LogStarted(ILogger logger);
+
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "Delivered {EventType} {StoredEventId} (aggregate {AggregateId}, version {Version}) on attempt {Attempt}"
+    )]
+    private static partial void LogDelivered(
+        ILogger logger,
+        string eventType,
+        Guid storedEventId,
+        Guid aggregateId,
+        long version,
+        int attempt
+    );
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Outbox dispatch failed; retrying.")]
+    private static partial void LogDispatchFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Delivery of {EventType} {StoredEventId} (aggregate {AggregateId}, version {Version}) failed on attempt {Attempts}; retrying in {DelaySeconds:0.0} s."
+    )]
+    private static partial void LogDeliveryFailed(
+        ILogger logger,
+        Exception exception,
+        string eventType,
+        Guid storedEventId,
+        Guid aggregateId,
+        long version,
+        int attempts,
+        double delaySeconds
+    );
 
     private static string Truncate(string text) =>
         text.Length <= MaxErrorLength ? text : text[..MaxErrorLength];

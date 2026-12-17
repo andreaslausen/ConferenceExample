@@ -45,6 +45,10 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   that every `I{Name}Handler` extends). Never add a
   second `Handle…` method to an existing handler. See "Handlers stay small" in
   `.agents/architecture.md`.
+- Logging uses `ILogger<T>` with message templates (no string interpolation) and never logs secrets,
+  tokens, e-mail addresses or whole commands; command, query and event handlers are logged by the
+  `HandlerLoggingProxy`, not by hand. Serilog is referenced by the API only. See "Logging" in
+  `.agents/backend.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
   see "UI texts" in `.agents/frontend.md`.
 
@@ -60,7 +64,7 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 | Working on...                                         | Read                          |
 |--------------------------------------------------------|--------------------------------|
 | Backend architecture, bounded contexts, layers, DDD, handlers | `.agents/architecture.md`      |
-| Backend build/test/mutation-testing details, code style | `.agents/backend.md`           |
+| Backend build/test/mutation-testing details, code style, logging | `.agents/backend.md`           |
 | Frontend build/lint/dev, API type generation            | `.agents/frontend.md`          |
 | Event store, MongoDB, local dev infrastructure          | `.agents/infrastructure.md`    |
 | Architecture documentation (arc42) / diagrams           | `.agents/documentation.md`     |

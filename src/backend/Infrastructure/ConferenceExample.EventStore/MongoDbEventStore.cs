@@ -1,20 +1,26 @@
+using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 
 namespace ConferenceExample.EventStore;
 
-public abstract class MongoDbEventStore : IEventStore
+public abstract partial class MongoDbEventStore : IEventStore
 {
     private readonly IMongoCollection<StoredEvent> _eventsCollection;
     private readonly MongoDbOutbox _outbox;
+    private readonly ILogger _logger;
+    private readonly string _collectionName;
 
     protected MongoDbEventStore(
         IMongoDatabase database,
         string collectionName,
-        MongoDbOutbox outbox
+        MongoDbOutbox outbox,
+        ILogger logger
     )
     {
         _eventsCollection = database.GetCollection<StoredEvent>(collectionName);
         _outbox = outbox;
+        _logger = logger;
+        _collectionName = collectionName;
         CreateIndexes();
     }
 
@@ -66,6 +72,13 @@ public abstract class MongoDbEventStore : IEventStore
 
                     if (currentVersion != expectedVersion)
                     {
+                        LogVersionConflict(
+                            _logger,
+                            _collectionName,
+                            aggregateId,
+                            expectedVersion,
+                            currentVersion
+                        );
                         throw new ConcurrencyException(
                             $"Expected version {expectedVersion} but found {currentVersion} for aggregate {aggregateId}."
                         );
@@ -88,19 +101,65 @@ public abstract class MongoDbEventStore : IEventStore
         catch (MongoWriteException ex)
             when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey)
         {
+            LogDuplicateEvent(_logger, _collectionName, aggregateId);
             throw DuplicateEvent(aggregateId, ex);
         }
         // InsertMany reports duplicate keys as a bulk write failure, not as a MongoWriteException.
         catch (MongoBulkWriteException ex)
             when (ex.WriteErrors.Any(e => e.Category == ServerErrorCategory.DuplicateKey))
         {
+            LogDuplicateEvent(_logger, _collectionName, aggregateId);
             throw DuplicateEvent(aggregateId, ex);
         }
+
+        LogAppended(
+            _logger,
+            eventsList.Count,
+            _collectionName,
+            aggregateId,
+            eventsList[^1].Version,
+            string.Join(", ", eventsList.Select(e => e.EventType))
+        );
 
         // Delivery is the dispatcher's job and does not depend on this call: if the process dies
         // right here, the outbox entries are still there. The signal just saves it a poll.
         _outbox.Signal();
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Stored {Count} event(s) in {Collection} for aggregate {AggregateId}, now at version {Version}: {EventTypes}"
+    )]
+    private static partial void LogAppended(
+        ILogger logger,
+        int count,
+        string collection,
+        Guid aggregateId,
+        long version,
+        string eventTypes
+    );
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Concurrency conflict in {Collection} for aggregate {AggregateId}: expected version {ExpectedVersion}, found {CurrentVersion}"
+    )]
+    private static partial void LogVersionConflict(
+        ILogger logger,
+        string collection,
+        Guid aggregateId,
+        long expectedVersion,
+        long currentVersion
+    );
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Concurrency conflict in {Collection} for aggregate {AggregateId}: another writer stored the same version first"
+    )]
+    private static partial void LogDuplicateEvent(
+        ILogger logger,
+        string collection,
+        Guid aggregateId
+    );
 
     private static ConcurrencyException DuplicateEvent(Guid aggregateId, Exception inner) =>
         new(

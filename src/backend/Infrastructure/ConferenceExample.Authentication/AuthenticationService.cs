@@ -3,15 +3,17 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using ConferenceExample.Authentication.ValueObjects.Ids;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ConferenceExample.Authentication;
 
-public class AuthenticationService(
+public partial class AuthenticationService(
     IUserRepository userRepository,
     JwtSettings jwtSettings,
-    IOptionsMonitor<RegistrationSettings> registrationSettings
+    IOptionsMonitor<RegistrationSettings> registrationSettings,
+    ILogger<AuthenticationService> logger
 ) : IAuthenticationService
 {
     public async Task<AuthenticationResult> Register(
@@ -26,6 +28,7 @@ public class AuthenticationService(
             var refusal = CheckOrganizerInvitation(invitationCode);
             if (refusal is not null)
             {
+                LogOrganizerRegistrationRefused(logger, refusal.Code);
                 return new AuthenticationResult(
                     false,
                     null,
@@ -39,6 +42,7 @@ public class AuthenticationService(
         var invalid = RegistrationRules.Validate(email, password);
         if (invalid is not null)
         {
+            LogRegistrationInvalid(logger, invalid.Code);
             return new AuthenticationResult(false, null, invalid.Message, ErrorCode: invalid.Code);
         }
 
@@ -46,6 +50,7 @@ public class AuthenticationService(
         var existingUser = await userRepository.GetByEmail(email);
         if (existingUser is not null)
         {
+            LogRegistrationRefusedEmailTaken(logger);
             return new AuthenticationResult(
                 false,
                 null,
@@ -65,6 +70,7 @@ public class AuthenticationService(
         };
 
         await userRepository.Add(user);
+        LogRegistered(logger, user.Id.Value.Value, user.Role);
 
         // Generate JWT token
         var token = GenerateJwtToken(user);
@@ -77,6 +83,7 @@ public class AuthenticationService(
         var user = await userRepository.GetByEmail(email);
         if (user is null)
         {
+            LogLoginFailedUnknownAccount(logger);
             return new AuthenticationResult(
                 false,
                 null,
@@ -87,6 +94,7 @@ public class AuthenticationService(
 
         if (!VerifyPassword(password, user.PasswordHash))
         {
+            LogLoginFailedWrongPassword(logger, user.Id.Value.Value);
             return new AuthenticationResult(
                 false,
                 null,
@@ -96,9 +104,48 @@ public class AuthenticationService(
         }
 
         var token = GenerateJwtToken(user);
+        LogLoggedIn(logger, user.Id.Value.Value, user.Role);
 
         return new AuthenticationResult(true, token, null);
     }
+
+    // The log never carries an e-mail address, a password, an invitation code or a token: an
+    // account is identified by its id, and an unknown account is not identified at all.
+    [LoggerMessage(Level = LogLevel.Information, Message = "User {UserId} registered as {Role}")]
+    private static partial void LogRegistered(ILogger logger, Guid userId, UserRole role);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Registration as organizer refused: {ErrorCode}"
+    )]
+    private static partial void LogOrganizerRegistrationRefused(ILogger logger, string? errorCode);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Registration refused, invalid input: {ErrorCode}"
+    )]
+    private static partial void LogRegistrationInvalid(ILogger logger, string? errorCode);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Registration refused: the e-mail address is already registered"
+    )]
+    private static partial void LogRegistrationRefusedEmailTaken(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "User {UserId} logged in as {Role}")]
+    private static partial void LogLoggedIn(ILogger logger, Guid userId, UserRole role);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Login failed: no account for the given e-mail address"
+    )]
+    private static partial void LogLoginFailedUnknownAccount(ILogger logger);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Login failed for user {UserId}: wrong password"
+    )]
+    private static partial void LogLoginFailedWrongPassword(ILogger logger, Guid userId);
 
     /// <summary>The reason the invitation does not allow an organizer registration, or <c>null</c>.</summary>
     private RegistrationRefusal? CheckOrganizerInvitation(string? invitationCode)
