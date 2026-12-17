@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useAuth } from "../shared/auth/useAuth";
+import { RETURN_PARAM, safeReturnPath, withReturnPath } from "../shared/lib/returnPath";
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const from =
-    (location.state as { from?: { pathname: string } } | null)?.from
-      ?.pathname ?? "/";
+  const [searchParams] = useSearchParams();
+  const next = safeReturnPath(searchParams.get(RETURN_PARAM));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,7 +20,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate(from, { replace: true });
+      navigate(next ?? "/", { replace: true });
     } catch {
       setError("E-Mail oder Passwort ungültig.");
     } finally {
@@ -87,7 +86,7 @@ export default function LoginPage() {
 
         <p className="text-muted-foreground text-center text-sm">
           Noch kein Konto?{" "}
-          <Link to="/register" className="text-primary underline">
+          <Link to={withReturnPath("/register", next)} className="text-primary underline">
             Registrieren
           </Link>
         </p>

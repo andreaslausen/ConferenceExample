@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { RegistrationError, useAuth } from "../shared/auth/useAuth";
+import { RETURN_PARAM, safeReturnPath, withReturnPath } from "../shared/lib/returnPath";
 import { emailError, invitationCodeError, passwordError } from "../shared/lib/validation";
 
 const ROLES = [
@@ -13,6 +14,8 @@ const ORGANIZER = 1;
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = safeReturnPath(searchParams.get(RETURN_PARAM));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,7 +52,7 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await register(email, password, role, needsCode ? invitationCode : undefined);
-      navigate("/", { replace: true });
+      navigate(next ?? "/", { replace: true });
     } catch (e) {
       if (e instanceof RegistrationError && e.failure === "invitation-code") {
         setCodeRefused(true);
@@ -191,7 +194,7 @@ export default function RegisterPage() {
 
         <p className="text-muted-foreground text-center text-sm">
           Bereits registriert?{" "}
-          <Link to="/login" className="text-primary underline">
+          <Link to={withReturnPath("/login", next)} className="text-primary underline">
             Anmelden
           </Link>
         </p>
