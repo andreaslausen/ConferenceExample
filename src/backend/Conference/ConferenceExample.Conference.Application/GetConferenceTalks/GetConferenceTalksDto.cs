@@ -14,5 +14,10 @@ public record GetConferenceTalksDto(
     string TalkTypeName,
     string? DecisionReason = null,
     int? Rating = null,
-    string? ReviewComment = null
+    string? ReviewComment = null,
+    string? SpeakerCompany = null,
+    IReadOnlyList<string>? SpeakerLinks = null,
+    string? Language = null,
+    string? Level = null,
+    string? OrganizerNotes = null
 );

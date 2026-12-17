@@ -14,7 +14,8 @@ Feature: Conference Program
     And another speaker is registered
     And the other speaker has a profile
     And the speaker has a talk titled "Introduction to DDD"
-    And the speaker has added the other speaker as co-speaker
+    And the speaker has invited the other speaker as co-speaker
+    And the other speaker has accepted the invitation
     When the speaker submits the talk to the conference
     Then the submission eventually has status Submitted
     When the organizer accepts the talk and schedules it in the room "Main Hall"
@@ -91,7 +92,8 @@ Feature: Conference Program
     And the speaker has a talk titled "Introduction to DDD"
     When the speaker submits the talk to the conference
     Then the submission eventually has status Submitted
-    When the speaker adds the other speaker as co-speaker
+    When the speaker invites the other speaker as co-speaker
+    And the other speaker accepts the invitation
     Then the talk has 1 co-speaker
     When the organizer accepts the talk and schedules it in the room "Main Hall"
     And the organizer publishes the program

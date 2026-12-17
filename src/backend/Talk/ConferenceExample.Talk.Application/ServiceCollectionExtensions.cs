@@ -1,11 +1,14 @@
-using ConferenceExample.Talk.Application.AddCoSpeaker;
+using ConferenceExample.Talk.Application.AcceptCoSpeakerInvitation;
 using ConferenceExample.Talk.Application.CreateTalk;
+using ConferenceExample.Talk.Application.DeclineCoSpeakerInvitation;
 using ConferenceExample.Talk.Application.DeleteTalk;
 using ConferenceExample.Talk.Application.EditTalk;
+using ConferenceExample.Talk.Application.GetCoSpeakerInvitations;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.InviteCoSpeaker;
 using ConferenceExample.Talk.Application.MarkTalksSeen;
 using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
@@ -22,7 +25,15 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICreateTalkCommandHandler, CreateTalkCommandHandler>();
         services.AddScoped<IEditTalkCommandHandler, EditTalkCommandHandler>();
         services.AddScoped<IDeleteTalkCommandHandler, DeleteTalkCommandHandler>();
-        services.AddScoped<IAddCoSpeakerCommandHandler, AddCoSpeakerCommandHandler>();
+        services.AddScoped<IInviteCoSpeakerCommandHandler, InviteCoSpeakerCommandHandler>();
+        services.AddScoped<
+            IAcceptCoSpeakerInvitationCommandHandler,
+            AcceptCoSpeakerInvitationCommandHandler
+        >();
+        services.AddScoped<
+            IDeclineCoSpeakerInvitationCommandHandler,
+            DeclineCoSpeakerInvitationCommandHandler
+        >();
         services.AddScoped<IRemoveCoSpeakerCommandHandler, RemoveCoSpeakerCommandHandler>();
         services.AddScoped<
             ISubmitTalkToConferenceCommandHandler,
@@ -39,6 +50,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGetTalkByIdQueryHandler, GetTalkByIdQueryHandler>();
         services.AddScoped<IGetTalkSubmissionsQueryHandler, GetTalkSubmissionsQueryHandler>();
         services.AddScoped<IGetTalkNotificationsQueryHandler, GetTalkNotificationsQueryHandler>();
+        services.AddScoped<
+            IGetCoSpeakerInvitationsQueryHandler,
+            GetCoSpeakerInvitationsQueryHandler
+        >();
 
         // Services
         services.AddScoped<ICurrentSpeakerProvider, CurrentSpeakerProvider>();

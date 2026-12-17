@@ -99,6 +99,8 @@ public class TalkSubmittedToConferenceEventHandler(
                     FirstName = coSpeaker?.FirstName ?? string.Empty,
                     LastName = coSpeaker?.LastName ?? string.Empty,
                     Biography = coSpeaker?.Biography ?? string.Empty,
+                    Company = coSpeaker?.Company,
+                    Links = coSpeaker?.Links ?? [],
                 }
             );
         }
@@ -114,9 +116,14 @@ public class TalkSubmittedToConferenceEventHandler(
             SpeakerFirstName = speaker?.FirstName ?? string.Empty,
             SpeakerLastName = speaker?.LastName ?? string.Empty,
             SpeakerBiography = speaker?.Biography ?? string.Empty,
+            SpeakerCompany = speaker?.Company,
+            SpeakerLinks = speaker?.Links ?? [],
             CoSpeakers = coSpeakers,
             TalkTypeId = payload.TalkTypeId.ToString(),
             Tags = payload.Tags,
+            Language = payload.Language,
+            Level = payload.Level,
+            OrganizerNotes = payload.OrganizerNotes,
             Status = TalkStatus.Submitted.ToString(),
             SubmittedAt = storedEvent.OccurredAt,
             LastModifiedAt = storedEvent.OccurredAt,
@@ -171,6 +178,10 @@ public class TalkSubmittedToConferenceEventHandler(
         string Title,
         string Abstract,
         List<string> Tags,
-        List<Guid>? CoSpeakerIds
+        List<Guid>? CoSpeakerIds,
+        // Language, level and notes are missing from submissions stored before they existed.
+        string? Language = null,
+        string? Level = null,
+        string? OrganizerNotes = null
     );
 }

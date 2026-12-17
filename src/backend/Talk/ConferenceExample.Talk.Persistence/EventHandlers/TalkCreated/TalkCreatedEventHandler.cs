@@ -20,6 +20,9 @@ public class TalkCreatedEventHandler(ITalkDocumentRepository readModelRepository
             Abstract = payload.Abstract,
             SpeakerId = payload.SpeakerId.ToString(),
             Tags = payload.Tags,
+            Language = payload.Language,
+            Level = payload.Level,
+            OrganizerNotes = payload.OrganizerNotes,
             SubmissionCount = 0,
             CreatedAt = storedEvent.OccurredAt,
             LastModifiedAt = storedEvent.OccurredAt,
@@ -29,5 +32,14 @@ public class TalkCreatedEventHandler(ITalkDocumentRepository readModelRepository
         await readModelRepository.Save(newReadModel);
     }
 
-    private record Payload(string Title, string Abstract, Guid SpeakerId, List<string> Tags);
+    // Language, level and notes are missing from events stored before they existed.
+    private record Payload(
+        string Title,
+        string Abstract,
+        Guid SpeakerId,
+        List<string> Tags,
+        string? Language = null,
+        string? Level = null,
+        string? OrganizerNotes = null
+    );
 }

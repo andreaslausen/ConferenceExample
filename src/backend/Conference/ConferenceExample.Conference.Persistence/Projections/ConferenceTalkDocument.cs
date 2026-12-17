@@ -48,6 +48,13 @@ public class ConferenceTalkDocument
     [BsonElement("speakerBiography")]
     public string SpeakerBiography { get; set; } = string.Empty;
 
+    [BsonElement("speakerCompany")]
+    public string? SpeakerCompany { get; set; }
+
+    /// <summary>The speaker's web site first, then their further links, as they were at submission time.</summary>
+    [BsonElement("speakerLinks")]
+    public List<string> SpeakerLinks { get; set; } = new();
+
     [BsonElement("coSpeakers")]
     public List<ConferenceTalkCoSpeakerDocument> CoSpeakers { get; set; } = new();
 
@@ -57,6 +64,21 @@ public class ConferenceTalkDocument
 
     [BsonElement("tags")]
     public List<string> Tags { get; set; } = new();
+
+    /// <summary>The language the talk is held in (the Talk BC's <c>TalkLanguage</c> name), if the speaker stated one.</summary>
+    [BsonElement("language")]
+    public string? Language { get; set; }
+
+    /// <summary>The level of the talk (the Talk BC's <c>TalkLevel</c> name), if the speaker stated one.</summary>
+    [BsonElement("level")]
+    public string? Level { get; set; }
+
+    /// <summary>
+    /// What the speaker wants the organizer to know about the talk. Only the organizer's list reads
+    /// it; it is never part of the program.
+    /// </summary>
+    [BsonElement("organizerNotes")]
+    public string? OrganizerNotes { get; set; }
 
     // Conference BC specific fields (managed by Conference aggregate)
     [BsonElement("status")]

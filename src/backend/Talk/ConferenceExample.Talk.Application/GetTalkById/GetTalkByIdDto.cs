@@ -7,5 +7,9 @@ public record GetTalkByIdDto(
     Guid SpeakerId,
     IReadOnlyList<Guid> CoSpeakerIds,
     IReadOnlyList<string> Tags,
-    int SubmissionCount
+    int SubmissionCount,
+    IReadOnlyList<Guid> InvitedSpeakerIds,
+    string? Language,
+    string? Level,
+    string? OrganizerNotes
 );

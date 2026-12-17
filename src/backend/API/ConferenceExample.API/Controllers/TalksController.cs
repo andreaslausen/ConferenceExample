@@ -1,13 +1,14 @@
 using ConferenceExample.API.Extensions;
 using ConferenceExample.Authentication;
 using ConferenceExample.Talk.Application;
-using ConferenceExample.Talk.Application.AddCoSpeaker;
 using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.EditTalk;
+using ConferenceExample.Talk.Application.GetCoSpeakerInvitations;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.InviteCoSpeaker;
 using ConferenceExample.Talk.Application.MarkTalksSeen;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using Microsoft.AspNetCore.Authorization;
@@ -119,10 +120,12 @@ public class TalksController(ITalkService talkService) : ControllerBase
     }
 
     /// <summary>
-    /// Adds another speaker as co-speaker. Only the talk's owner may do this; co-speakers can see
-    /// the talk but not change, delete or submit it.
+    /// Invites another speaker to be a co-speaker. Only the talk's owner may do this. The speaker is
+    /// a co-speaker only once they accept the invitation; until then they appear nowhere on the
+    /// talk, in a submission or in the program. Pending invitations count towards the maximum of
+    /// three co-speakers. Co-speakers can see the talk but not change, delete or submit it.
     /// </summary>
-    [HttpPost("{id:guid}/co-speakers", Name = "AddCoSpeaker")]
+    [HttpPost("{id:guid}/co-speakers", Name = "InviteCoSpeaker")]
     [Authorize(Roles = nameof(UserRole.Speaker))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -130,11 +133,61 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> AddCoSpeaker(Guid id, [FromBody] AddCoSpeakerDto dto)
+    public async Task<IActionResult> InviteCoSpeaker(Guid id, [FromBody] InviteCoSpeakerDto dto)
     {
-        return (await talkService.AddCoSpeaker(id, dto)).Match(NoContent);
+        return (await talkService.InviteCoSpeaker(id, dto)).Match(NoContent);
     }
 
+    /// <summary>
+    /// The talks the signed-in speaker has been invited to co-speak and has not answered yet.
+    /// </summary>
+    [HttpGet("invitations", Name = "GetCoSpeakerInvitations")]
+    [Authorize(Roles = nameof(UserRole.Speaker))]
+    [ProducesResponseType<IReadOnlyList<GetCoSpeakerInvitationsDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<
+        ActionResult<IReadOnlyList<GetCoSpeakerInvitationsDto>>
+    > GetCoSpeakerInvitations()
+    {
+        return (await talkService.GetCoSpeakerInvitations()).Match(invitations => Ok(invitations));
+    }
+
+    /// <summary>
+    /// Accepts the signed-in speaker's invitation to co-speak the talk: they become a co-speaker.
+    /// 404 for anyone who has no such invitation.
+    /// </summary>
+    [HttpPost("{id:guid}/invitation/accept", Name = "AcceptCoSpeakerInvitation")]
+    [Authorize(Roles = nameof(UserRole.Speaker))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AcceptCoSpeakerInvitation(Guid id)
+    {
+        return (await talkService.AcceptCoSpeakerInvitation(id)).Match(NoContent);
+    }
+
+    /// <summary>
+    /// Declines the signed-in speaker's invitation to co-speak the talk. 404 for anyone who has no
+    /// such invitation.
+    /// </summary>
+    [HttpPost("{id:guid}/invitation/decline", Name = "DeclineCoSpeakerInvitation")]
+    [Authorize(Roles = nameof(UserRole.Speaker))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeclineCoSpeakerInvitation(Guid id)
+    {
+        return (await talkService.DeclineCoSpeakerInvitation(id)).Match(NoContent);
+    }
+
+    /// <summary>
+    /// Takes a co-speaker off the talk, or withdraws an invitation that has not been answered yet.
+    /// Only the talk's owner may do this.
+    /// </summary>
     [HttpDelete("{id:guid}/co-speakers/{speakerId:guid}", Name = "RemoveCoSpeaker")]
     [Authorize(Roles = nameof(UserRole.Speaker))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -94,7 +94,7 @@ Feature: Talk Management
     Then the talk request is rejected with status 404
     When the other speaker tries to submit the talk to the conference
     Then the talk request is rejected with status 404
-    When the other speaker tries to add further speaker 1 as co-speaker
+    When the other speaker tries to invite further speaker 1 as co-speaker
     Then the talk request is rejected with status 404
     When the other speaker tries to remove themselves as co-speaker
     Then the talk request is rejected with status 404

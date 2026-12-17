@@ -7,5 +7,8 @@ public record SpeakerProfileUpdatedEvent(
     DateTimeOffset OccurredAt,
     string FirstName,
     string LastName,
-    string Biography
+    string Biography,
+    string? Company = null,
+    string? Website = null,
+    List<string>? Links = null
 ) : IDomainEvent;

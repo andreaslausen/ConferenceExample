@@ -3,15 +3,15 @@ using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 
-namespace ConferenceExample.Talk.Application.AddCoSpeaker;
+namespace ConferenceExample.Talk.Application.InviteCoSpeaker;
 
-public class AddCoSpeakerCommandHandler(
+public class InviteCoSpeakerCommandHandler(
     ITalkRepository talkRepository,
     ICurrentSpeakerProvider currentSpeakerProvider,
     ISpeakerReplica speakerReplica
-) : IAddCoSpeakerCommandHandler
+) : IInviteCoSpeakerCommandHandler
 {
-    public async Task<Result> Handle(AddCoSpeakerCommand command)
+    public async Task<Result> Handle(InviteCoSpeakerCommand command)
     {
         var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
         if (talkResult.IsFailure)
@@ -21,7 +21,7 @@ public class AddCoSpeakerCommandHandler(
 
         var talk = talkResult.Value;
 
-        // Only the owner manages co-speakers — a co-speaker cannot add further ones.
+        // Only the owner manages co-speakers — a co-speaker cannot invite further ones.
         var currentSpeakerResult = await currentSpeakerProvider.GetCurrentSpeakerId();
         if (currentSpeakerResult.IsFailure)
         {
@@ -47,11 +47,12 @@ public class AddCoSpeakerCommandHandler(
         if (!await speakerReplica.Exists(coSpeakerId))
         {
             return Error.NotFound(
-                $"Speaker profile {command.CoSpeakerId} does not exist and cannot be added as co-speaker."
+                $"Speaker profile {command.CoSpeakerId} does not exist and cannot be invited as co-speaker."
             );
         }
 
-        talk.AddCoSpeaker(coSpeakerId);
+        // The speaker is only invited; they become a co-speaker when they accept.
+        talk.InviteCoSpeaker(coSpeakerId);
 
         await talkRepository.Save(talk);
 

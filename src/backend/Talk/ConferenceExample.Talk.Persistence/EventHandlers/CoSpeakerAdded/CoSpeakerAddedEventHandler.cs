@@ -22,6 +22,8 @@ public class CoSpeakerAddedEventHandler(ITalkDocumentRepository readModelReposit
         {
             readModel.CoSpeakerIds.Add(coSpeakerId);
         }
+        // An accepted invitation: the speaker is a co-speaker now, no longer merely invited.
+        readModel.InvitedSpeakerIds.RemoveAll(id => id == coSpeakerId);
         readModel.LastModifiedAt = storedEvent.OccurredAt;
         readModel.Version = storedEvent.Version;
 

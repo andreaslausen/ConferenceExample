@@ -1,0 +1,3 @@
+namespace ConferenceExample.Talk.Application.GetCoSpeakerInvitations;
+
+public record GetCoSpeakerInvitationsQuery;

@@ -8,5 +8,8 @@ public record TalkCreatedEvent(
     string Title,
     string Abstract,
     Guid SpeakerId,
-    List<string> Tags
+    List<string> Tags,
+    string? Language = null,
+    string? Level = null,
+    string? OrganizerNotes = null
 ) : IDomainEvent;

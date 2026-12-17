@@ -6,12 +6,13 @@ Clean Architecture with Domain-Driven Design. Solution: `src/backend/ConferenceE
 
 Three bounded contexts are implemented today, each with its own layered stack:
 
-- **Speaker** — speaker profiles (name, biography). A profile has its own `SpeakerId`,
+- **Speaker** — speaker profiles (name, biography, optional company, website and up to 3 further links). A profile has its own `SpeakerId`,
   deliberately distinct from the account's `UserId`, so one account can hold several role
   profiles later on.
 - **Talk** — a speaker's talks, independent of any conference: created, edited, deleted, and
   submitted to conferences. The `Talk` aggregate also records each submission it made. A talk
-  has exactly one owner (`SpeakerId`) and up to 3 co-speakers (see below).
+  has exactly one owner (`SpeakerId`) and up to 3 co-speakers, who have to agree to an invitation (see below).
+  Optional details: language (`German`/`English`), level (`Beginner`/`Intermediate`/`Expert`) and notes for the organizer.
 - **Conference** — conferences, talk types, rooms, schedules, and the program. Receives talk
   submissions, decides on them, schedules accepted talks.
 
@@ -28,14 +29,15 @@ rationale.
 
 1. A speaker submits an existing talk: `Talk.SubmitToConference(conferenceId, talkTypeId)`
    raises `TalkSubmittedToConferenceEvent` on the **talk's own** stream, carrying the talk's
-   title, abstract and tags as a **snapshot**, plus the talk's `CoSpeakerIds` at that moment.
+   title, abstract, tags and optional language, level and organizer notes as a **snapshot**, plus the talk's `CoSpeakerIds` at that moment
+   (speakers who only have an open invitation are not co-speakers yet and are not part of it).
 2. The Conference BC handles that event (`Conference.Persistence`'s `TalkSubmittedToConferenceEventHandler`) and
    calls `Conference.SubmitTalk(talkId, talkTypeId)`, which either raises
    `TalkSubmissionRegisteredEvent` or turns the submission away with
    `TalkSubmissionRejectedEvent` (unknown conference, not accepting submissions, talk type not
    offered, already submitted). On registration it writes a `ConferenceTalkDocument` combining
-   the event's snapshot with name and biography of everyone involved (owner and co-speakers)
-   from its own speaker projection.
+   the event's snapshot with name, biography, company and links of everyone involved (owner and co-speakers)
+   from its own speaker projection. Company, links and the organizer notes are shown to organizers only; the public program gets language and level.
 3. The Talk BC projects the outcome back into its submission read model
    (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkWaitlisted`/`TalkSubmissionRejected` event handlers),
    so the speaker sees `Pending` → `Submitted` → `Accepted` /
@@ -155,11 +157,17 @@ conference's talk read model and the Talk BC's submission read model, and none o
 
 ### Co-speakers
 
-The owner (and only the owner) manages a talk's co-speakers via `Talk.AddCoSpeaker` /
-`RemoveCoSpeaker` (`POST`/`DELETE /api/talks/{id}/co-speakers`). The aggregate enforces: not the
-owner, no duplicates, at most `Talk.MaxCoSpeakers` (3), talk not deleted. That the added speaker
+A co-speaker joins a talk only with their consent. The owner (and only the owner) invites a speaker via
+`Talk.InviteCoSpeaker` (`POST /api/talks/{id}/co-speakers`, 204; raises `CoSpeakerInvitedEvent`), and takes an invitation back or removes a
+co-speaker via `RemoveCoSpeaker` (`DELETE /api/talks/{id}/co-speakers/{speakerId}`; `CoSpeakerInvitationWithdrawnEvent` or `CoSpeakerRemovedEvent`).
+The invited speaker answers with `POST /api/talks/{id}/invitation/accept` or `/decline` (`AcceptCoSpeakerInvitation` raises the existing
+`CoSpeakerAddedEvent`, which is why co-speakers from before the invitation flow count as agreed; `DeclineCoSpeakerInvitation` raises
+`CoSpeakerInvitationDeclinedEvent`). Only the invited speaker may answer: anyone else, and a deleted talk, get 404 (ADR-7). `GET /api/talks/invitations`
+lists a speaker's open invitations (`TalkDocument.InvitedSpeakerIds`, index `idx_invitedSpeakerIds`) and `GetTalkNotifications` counts them
+in `InvitationCount`. The aggregate enforces: not the owner, no duplicates, no invitation for someone already on the talk, open invitations
+and co-speakers together at most `Talk.MaxCoSpeakers` (3), talk not deleted. That the invited speaker
 has a profile is checked by the command handler via `ISpeakerReplica.Exists` — the aggregate
-cannot see other contexts. Co-speakers see the talk in "my talks" and via `GET /api/talks/{id}`
+cannot see other contexts. An invited speaker cannot read the talk, is not listed in "my talks" and is no part of a submission until they accept. Co-speakers see the talk in "my talks" and via `GET /api/talks/{id}`
 (read-only); edit, delete, submit and co-speaker management stay owner-only (403 for a co-speaker, 404 for any other speaker).
 Reading the submissions (`GET /api/talks/{id}/submissions`, and `submissions` in `my-talks`) is open to the co-speakers as well; withdrawing stays owner-only (403).
 
@@ -179,7 +187,7 @@ To find a co-speaker without knowing their id, speakers use the **speaker search
 read model), is open to the `Speaker` role only, needs at least 3 characters (`SearchTerm`),
 matches case-insensitive substrings of first/last name, never lists the searching speaker, is
 paginated (max. page size 20) and returns nothing but id and name. The Talk BC is not involved:
-the frontend picks a hit and then calls the usual add-co-speaker endpoint with its id.
+the frontend picks a hit and then calls the usual invite-co-speaker endpoint with its id.
 
 ### Cross-BC projections
 
@@ -187,7 +195,7 @@ A context keeps a minimal replica of another's data where it genuinely needs one
 domain events — never a synchronous call or a shared model across the boundary:
 
 - `Talk.Domain.SpeakerManagement.ISpeakerReplica` — `UserId` → `SpeakerId`, plus "does this
-  speaker profile exist?" (used when adding a co-speaker). An *identity index*, not a read
+  speaker profile exist?" (used when inviting a co-speaker). An *identity index*, not a read
   model: it answers "whose talks are these?", never "what does that profile say". Command handlers may use it (via `ICurrentSpeakerProvider`) to establish ownership
   before loading the aggregate from the event store; that's why it is deliberately not named
   `*ReadModelRepository` and not covered by the CQRS rule below.
