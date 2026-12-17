@@ -1,5 +1,4 @@
 using ConferenceExample.Talk.Domain;
-using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 
@@ -7,8 +6,7 @@ namespace ConferenceExample.Talk.Application.DeleteTalk;
 
 public class DeleteTalkCommandHandler(
     ITalkRepository talkRepository,
-    ICurrentSpeakerProvider currentSpeakerProvider,
-    IPublishedProgramReplica publishedProgram
+    ICurrentSpeakerProvider currentSpeakerProvider
 ) : IDeleteTalkCommandHandler
 {
     public async Task<Result> Handle(DeleteTalkCommand command)
@@ -33,12 +31,6 @@ public class DeleteTalkCommandHandler(
         if (ownershipError is not null)
         {
             return ownershipError;
-        }
-
-        // The published program still shows the talk, which would then outlive its speaker's talk.
-        if (await publishedProgram.IsInPublishedProgram(talk.Id))
-        {
-            return TalkInPublishedProgram.Error("deleted");
         }
 
         talk.Delete();

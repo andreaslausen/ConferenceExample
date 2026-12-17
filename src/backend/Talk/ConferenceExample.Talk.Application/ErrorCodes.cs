@@ -7,7 +7,6 @@ namespace ConferenceExample.Talk.Application;
 internal static class ErrorCodes
 {
     public const string SpeakerProfileRequired = "speaker-profile-required";
-    public const string TalkInPublishedProgram = "talk-in-published-program";
     public const string ConferenceNotAcceptingSubmissions = "conference-not-accepting-submissions";
     public const string SubmissionAccepted = "submission-accepted";
     public const string SubmissionNotConfirmed = "submission-not-confirmed";

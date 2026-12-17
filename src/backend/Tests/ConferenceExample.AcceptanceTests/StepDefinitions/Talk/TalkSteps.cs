@@ -64,6 +64,17 @@ public class TalkSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
+    [When("the speaker tries to rename the talk to {string}")]
+    public async Task WhenTheSpeakerTriesToRenameTheTalk(string title)
+    {
+        state.SignInAsSpeaker();
+
+        state.LastResponse = await httpClient.PutAsJsonAsync(
+            $"/api/talks/{state.TalkId}",
+            new EditTalkDto(title, "An overview of Domain-Driven Design", [])
+        );
+    }
+
     [When("the speaker renames the talk {int} times at once")]
     public async Task WhenTheSpeakerRenamesTheTalkConcurrently(int count)
     {
