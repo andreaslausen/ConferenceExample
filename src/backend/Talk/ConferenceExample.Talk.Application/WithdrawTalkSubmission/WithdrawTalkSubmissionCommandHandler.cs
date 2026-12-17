@@ -13,8 +13,7 @@ namespace ConferenceExample.Talk.Application.WithdrawTalkSubmission;
 public class WithdrawTalkSubmissionCommandHandler(
     ITalkRepository talkRepository,
     ISubmissionOutcomeReplica submissionOutcome,
-    ICurrentSpeakerProvider currentSpeakerProvider,
-    IPublishedProgramReplica publishedProgram
+    ICurrentSpeakerProvider currentSpeakerProvider
 ) : IWithdrawTalkSubmissionCommandHandler
 {
     public async Task<Result> Handle(WithdrawTalkSubmissionCommand command)
@@ -57,12 +56,10 @@ public class WithdrawTalkSubmissionCommandHandler(
 
         if (status == SubmissionStatus.Accepted)
         {
-            return await publishedProgram.IsInPublishedProgram(talk.Id)
-                ? TalkInPublishedProgram.Error("withdrawn")
-                : Error.Conflict(
-                    "The submission has been accepted by the conference and can no longer be withdrawn.",
-                    ErrorCodes.SubmissionAccepted
-                );
+            return Error.Conflict(
+                "The submission has been accepted by the conference and can no longer be withdrawn.",
+                ErrorCodes.SubmissionAccepted
+            );
         }
 
         if (status == SubmissionStatus.Pending)

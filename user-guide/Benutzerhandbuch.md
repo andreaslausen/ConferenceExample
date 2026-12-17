@@ -225,7 +225,7 @@ Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast od
 
 **Neuigkeiten:** Neben **Meine Talks** in der Kopfleiste steht eine Zahl, wenn der Organizer seit deinem letzten Besuch eine Einreichung deiner Talks angenommen, abgelehnt oder auf die Warteliste gesetzt oder ihren Zeitplan geändert hat (auch eine Ablehnung mit Begründung). Gezählt wird je Einreichung, auch wenn Entscheidung und Zeitplan zugleich neu sind. Öffnest du **Meine Talks**, gelten die dort angezeigten Talks als gesehen, die Zahl verschwindet, und die betroffenen Einreichungen tragen noch bis zum nächsten Laden der Seite die Markierung **Neu: Entscheidung** oder **Neu: Zeitplan**. Öffnest du einen Talk, gilt nur dieser als gesehen, auch hier mit der Markierung an der Einreichung. Owner und Co-Speaker haben je ihren eigenen Stand.
 
-Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort angenommener Talk nicht mehr bearbeiten, löschen oder zurückziehen; eine rote Meldung nennt den Grund. Das Programm zeigt den Talk so, wie er angenommen wurde.
+Auch nachdem die Konferenz ihr Programm veröffentlicht hat, kannst du den Talk weiter bearbeiten oder löschen, zum Beispiel um ihn für die nächste Konferenz zu überarbeiten. Das Programm zeigt den Talk so, wie er angenommen wurde, und ändert sich dadurch nicht.
 
 ![Angenommener Talk aus Sicht des Speakers](screenshots/33-talk-angenommen-speaker-sicht.png)
 
@@ -333,9 +333,8 @@ Mit der Veröffentlichung wird das Programm festgeschrieben. Alles, was es verä
 - Bei den **Einreichungen** sind **Annehmen**, **Ablehnen** und **Warteliste** deaktiviert. Ein abgelehnter Talk bleibt abgelehnt, ein angenommener bleibt angenommen, ein Talk auf der Warteliste bleibt dort. Bewertung und Kommentar lassen sich weiterhin ändern.
 - Ein Raum, in dem ein Talk eingeplant ist, lässt sich nicht löschen. **Bearbeiten** ist bei allen Räumen deaktiviert; ein Hinweis oben auf der Seite sagt das.
 - Name, Datum, Ort, Adresse und die Angaben zum Call for Speakers lassen sich nicht mehr ändern. Auf der Übersichtsseite steht „Nicht bearbeitbar“.
-- Der Speaker kann einen angenommenen Talk dieser Konferenz weder **bearbeiten** noch **löschen**. Die rote Meldung nennt den Grund. Abgelehnte Talks und Talks anderer Konferenzen sind nicht betroffen.
 
-Räume ohne Talks, Zeitslots und neue Räume kannst du weiterhin anlegen und entfernen. Eine Rücknahme der Veröffentlichung, um das Programm doch noch zu ändern, gibt es nicht. Prüfe den Plan daher gründlich, bevor du veröffentlichst.
+Räume ohne Talks, Zeitslots und neue Räume kannst du weiterhin anlegen und entfernen. Speaker können ihre Talks auch nach der Veröffentlichung weiter bearbeiten oder löschen; das Programm zeigt weiterhin den Stand, mit dem der Talk angenommen wurde. Eine Rücknahme der Veröffentlichung, um das Programm doch noch zu ändern, gibt es nicht. Prüfe den Plan daher gründlich, bevor du veröffentlichst.
 
 ## 8. Besucher: Programm ansehen
 
