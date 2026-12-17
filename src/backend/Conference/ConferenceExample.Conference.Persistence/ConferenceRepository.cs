@@ -20,6 +20,7 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         [nameof(ConferenceDetailsUpdatedEvent)] = typeof(ConferenceDetailsUpdatedEvent),
         [nameof(TalkSubmissionRegisteredEvent)] = typeof(TalkSubmissionRegisteredEvent),
         [nameof(TalkSubmissionRejectedEvent)] = typeof(TalkSubmissionRejectedEvent),
+        [nameof(TalkSubmissionWithdrawnEvent)] = typeof(TalkSubmissionWithdrawnEvent),
         [nameof(TalkAcceptedEvent)] = typeof(TalkAcceptedEvent),
         [nameof(TalkRejectedEvent)] = typeof(TalkRejectedEvent),
         [nameof(TalkScheduledEvent)] = typeof(TalkScheduledEvent),

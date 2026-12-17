@@ -16,7 +16,12 @@ namespace ConferenceExample.Talk.Persistence.EventHandlers;
 /// </summary>
 public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submissionRepository)
 {
-    public async Task Apply(StoredEvent storedEvent, SubmissionStatus status, string? reason)
+    public async Task Apply(
+        StoredEvent storedEvent,
+        SubmissionStatus status,
+        string? reason,
+        string? reasonCode = null
+    )
     {
         var payload = JsonSerializer.Deserialize<TalkReferencePayload>(storedEvent.Payload);
         if (payload is null)
@@ -31,6 +36,13 @@ public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submi
             throw new InvalidOperationException(
                 $"No submission of talk {payload.TalkId} to conference {storedEvent.AggregateId} has been projected yet."
             );
+        }
+
+        if (document.Withdrawn)
+        {
+            // The speaker took the submission back; whatever the conference said before it heard
+            // about that no longer matters.
+            return;
         }
 
         if (IsDecision(status))
@@ -56,6 +68,7 @@ public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submi
 
         document.Status = status.ToString();
         document.Reason = reason;
+        document.ReasonCode = reasonCode;
 
         await submissionRepository.Update(document);
     }

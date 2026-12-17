@@ -5,7 +5,10 @@ using MongoDB.Driver;
 
 namespace ConferenceExample.Talk.Persistence.Projections;
 
-public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferenceReplica
+public class MongoDbConferenceReplica
+    : IConferenceDocumentRepository,
+        IConferenceReplica,
+        ISubmissionWindowReplica
 {
     private readonly IMongoCollection<ConferenceDocument> _collection;
 
@@ -34,6 +37,34 @@ public class MongoDbConferenceReplica : IConferenceDocumentRepository, IConferen
             .Update.Set(d => d.Name, name)
             .Set(d => d.Version, version);
         await _collection.UpdateOneAsync(filter, update);
+    }
+
+    public async Task UpdateStatus(Guid conferenceId, string status, long version)
+    {
+        // Same guard as for the name: a repeated or late event changes nothing.
+        var filter = Builders<ConferenceDocument>.Filter.And(
+            Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
+            Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
+        );
+        var update = Builders<ConferenceDocument>
+            .Update.Set(d => d.Status, status)
+            .Set(d => d.Version, version);
+
+        await _collection.UpdateOneAsync(filter, update);
+    }
+
+    public async Task<bool> IsClosedForSubmissions(ConferenceId conferenceId)
+    {
+        var id = conferenceId.Value.Value.ToString();
+        var closed = new[]
+        {
+            ConferenceStatusNames.CallForSpeakersClosed,
+            ConferenceStatusNames.ProgramPublished,
+        };
+
+        return await _collection
+            .Find(d => d.Id == id && closed.Contains(d.Status))
+            .AnyAsync();
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetConferenceNames(

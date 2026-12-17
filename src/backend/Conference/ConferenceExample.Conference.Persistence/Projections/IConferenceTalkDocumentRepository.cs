@@ -6,4 +6,5 @@ public interface IConferenceTalkDocumentRepository
     Task<IReadOnlyList<ConferenceTalkDocument>> GetByConferenceId(Guid conferenceId);
     Task Save(ConferenceTalkDocument talkDocument);
     Task Update(ConferenceTalkDocument talkDocument);
+    Task Delete(Guid conferenceId, Guid talkId);
 }

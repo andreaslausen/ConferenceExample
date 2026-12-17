@@ -3,6 +3,7 @@ using ConferenceExample.Talk.Domain.TalkManagement.Events;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceStatusChanged;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
@@ -20,6 +21,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
@@ -30,8 +32,8 @@ namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
 ///
 /// Besides its own events, the Talk BC listens to two other contexts:
 /// the Speaker BC, to learn which speaker profile belongs to which account, and the Conference BC,
-/// to learn what became of a submission (registered, accepted, rejected, or refused outright) and
-/// when and where an accepted talk takes place.
+/// to learn what became of a submission (registered, accepted, rejected, or refused outright),
+/// when and where an accepted talk takes place, and which status the conference is in.
 /// It keeps no other copy of their state.
 /// </summary>
 public static class TalkEventSubscriptions
@@ -51,6 +53,7 @@ public static class TalkEventSubscriptions
     private const string ConferenceCreatedEventType = "ConferenceCreatedEvent";
     private const string ConferenceRenamedEventType = "ConferenceRenamedEvent";
     private const string ConferenceDetailsUpdatedEventType = "ConferenceDetailsUpdatedEvent";
+    private const string ConferenceStatusChangedEventType = "ConferenceStatusChangedEvent";
 
     public static void Subscribe(IEventBus eventBus, IServiceScopeFactory scopeFactory)
     {
@@ -107,6 +110,12 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             nameof(TalkSubmittedToConferenceEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkWithdrawnFromConferenceEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkWithdrawnFromConferenceEvent),
             (h, e) => h.Handle(e)
         );
 
@@ -181,6 +190,14 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             ConferenceDetailsUpdatedEventType,
+            (h, e) => h.Handle(e)
+        );
+
+        // Conference BC: the conference's status, which decides whether it still takes submissions
+        SubscribeHandler<IConferenceStatusChangedEventHandler>(
+            eventBus,
+            scopeFactory,
+            ConferenceStatusChangedEventType,
             (h, e) => h.Handle(e)
         );
     }

@@ -33,7 +33,7 @@ public class TalkSubmissionScheduleUpdater(ITalkSubmissionDocumentRepository sub
             );
         }
 
-        if (document.ScheduleVersion >= storedEvent.Version)
+        if (document.Withdrawn || document.ScheduleVersion >= storedEvent.Version)
             return;
 
         schedule(document);

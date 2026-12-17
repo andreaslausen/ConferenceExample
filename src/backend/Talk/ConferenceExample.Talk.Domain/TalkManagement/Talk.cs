@@ -173,6 +173,32 @@ public class Talk : AggregateRoot
         );
     }
 
+    /// <summary>
+    /// Takes the submission to a conference back. Whether the conference's decision allows it (an
+    /// accepted talk stays) is the conference's side of the story and is checked by the application
+    /// layer against the submission read model; the aggregate only knows that there is a submission
+    /// to take back. Afterwards the talk can be submitted to that conference again.
+    /// </summary>
+    public void WithdrawFromConference(ConferenceId conferenceId)
+    {
+        EnsureNotDeleted();
+
+        if (_submissions.All(s => s.ConferenceId != conferenceId))
+        {
+            throw new DomainException(
+                $"Talk '{Id.Value}' has not been submitted to conference '{conferenceId.Value}'."
+            );
+        }
+
+        RaiseEvent(
+            new TalkWithdrawnFromConferenceEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                conferenceId.Value
+            )
+        );
+    }
+
     protected override void ApplyEvent(IDomainEvent @event)
     {
         switch (@event)
@@ -216,6 +242,9 @@ public class Talk : AggregateRoot
                         e.Tags.Select(t => new TalkTag(t)).ToList()
                     )
                 );
+                break;
+            case TalkWithdrawnFromConferenceEvent e:
+                _submissions.RemoveAll(s => s.ConferenceId.Value == (GuidV7)e.ConferenceId);
                 break;
         }
     }

@@ -25,6 +25,7 @@ using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UnscheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
 using ConferenceExample.Conference.Domain;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
 
 namespace ConferenceExample.Conference.Application;
@@ -113,9 +114,9 @@ public class ConferenceService(
     public async Task<(
         IReadOnlyList<GetAllConferencesDto> Items,
         int TotalCount
-    )> GetAllConferences(int page, int pageSize)
+    )> GetAllConferences(int page, int pageSize, ConferenceStatus? status = null)
     {
-        var query = new GetAllConferencesQuery(new PageRequest(page, pageSize));
+        var query = new GetAllConferencesQuery(new PageRequest(page, pageSize), status);
         return await getAllConferencesQueryHandler.Handle(query);
     }
 

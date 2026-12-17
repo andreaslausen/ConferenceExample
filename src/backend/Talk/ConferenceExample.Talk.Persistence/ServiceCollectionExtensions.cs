@@ -5,6 +5,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
+using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceStatusChanged;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
@@ -22,6 +23,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -70,6 +72,12 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<MongoDbConferenceReplica>()
         );
 
+        services.AddScoped<ISubmissionWindowReplica>(sp =>
+            sp.GetRequiredService<MongoDbConferenceReplica>()
+        );
+
+        services.AddScoped<ISubmissionOutcomeReplica, MongoDbSubmissionOutcomeReplica>();
+
         // Event Handlers (one per event)
         services.AddScoped<ITalkCreatedEventHandler, TalkCreatedEventHandler>();
         services.AddScoped<ITalkTitleEditedEventHandler, TalkTitleEditedEventHandler>();
@@ -82,6 +90,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<
             ITalkSubmittedToConferenceEventHandler,
             TalkSubmittedToConferenceEventHandler
+        >();
+        services.AddScoped<
+            ITalkWithdrawnFromConferenceEventHandler,
+            TalkWithdrawnFromConferenceEventHandler
         >();
         services.AddScoped<
             ITalkSubmissionRegisteredEventHandler,
@@ -102,6 +114,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<
             IConferenceDetailsUpdatedEventHandler,
             ConferenceDetailsUpdatedEventHandler
+        >();
+        services.AddScoped<
+            IConferenceStatusChangedEventHandler,
+            ConferenceStatusChangedEventHandler
         >();
         services.AddScoped<TalkSubmissionStatusUpdater>();
         services.AddScoped<TalkSubmissionScheduleUpdater>();

@@ -6,12 +6,17 @@ import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadge";
 import { useToast } from "../shared/components/useToast";
+import { submissionReasonText } from "../shared/lib/submissionReason";
 
 type Talk = components["schemas"]["GetTalkByIdDto"];
 type Submission = components["schemas"]["GetTalkSubmissionsDto"];
 type SpeakerHit = components["schemas"]["SearchSpeakersDto"];
 
 const POLL_INTERVAL_MS = 3000;
+
+// What the conference has decided on a submission the speaker can still take back: everything but
+// an accepted talk, and a submission the conference has not confirmed yet.
+const WITHDRAWABLE_STATUSES = ["Submitted", "Rejected", "Failed"];
 
 // Mirrors Talk.MaxCoSpeakers in the backend domain.
 const MAX_CO_SPEAKERS = 3;
@@ -297,8 +302,11 @@ export default function TalkDetailPage() {
   const [talk, setTalk] = useState<Talk | null>(null);
   const [mySpeakerId, setMySpeakerId] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [withdrawnConferenceIds, setWithdrawnConferenceIds] = useState<string[]>([]);
+  const [withdrawing, setWithdrawing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
 
   // Reset to the loading state during render when the talk changes (not inside the effect).
   const [loadedId, setLoadedId] = useState(id);
@@ -375,6 +383,37 @@ export default function TalkDetailPage() {
   }
 
   const isOwner = mySpeakerId === talk.speakerId;
+  // The list is read from an eventually consistent read model, so a withdrawn submission can still
+  // be in a response that was already on its way.
+  const visibleSubmissions = submissions.filter(
+    (submission) => !withdrawnConferenceIds.includes(submission.conferenceId),
+  );
+
+  async function handleWithdraw(submission: Submission) {
+    const name = submission.conferenceName || submission.conferenceId;
+    if (!window.confirm(`Einreichung bei „${name}“ zurückziehen?`)) return;
+
+    setWithdrawing(true);
+    const { error: withdrawError, response } = await apiClient.DELETE(
+      "/api/Talks/{id}/submissions/{conferenceId}",
+      { params: { path: { id: talk!.id, conferenceId: submission.conferenceId } } },
+    );
+    setWithdrawing(false);
+
+    if (withdrawError) {
+      toast({
+        title:
+          response.status === 409
+            ? "Die Einreichung kann nicht zurückgezogen werden: Die Konferenz hat den Talk angenommen oder den Eingang noch nicht bestätigt."
+            : "Einreichung konnte nicht zurückgezogen werden.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setWithdrawnConferenceIds((current) => [...current, submission.conferenceId]);
+    toast({ title: "Einreichung zurückgezogen." });
+  }
 
   return (
     <PageLayout>
@@ -429,13 +468,13 @@ export default function TalkDetailPage() {
 
       <h2 className="mb-3 text-lg font-semibold">Einreichungen</h2>
 
-      {submissions.length === 0 ? (
+      {visibleSubmissions.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           Dieser Talk ist noch nirgends eingereicht.
         </p>
       ) : (
         <div className="space-y-2">
-          {submissions.map((submission) => (
+          {visibleSubmissions.map((submission) => (
             <div
               key={submission.conferenceId}
               className="border-border rounded-lg border p-4"
@@ -449,13 +488,28 @@ export default function TalkDetailPage() {
                     Eingereicht am {formatDate(submission.submittedAt)} als „{submission.title}“
                   </p>
                 </div>
-                <SubmissionStatusBadge status={submission.status} />
+                <div className="flex shrink-0 items-center gap-2">
+                  <SubmissionStatusBadge status={submission.status} />
+                  {isOwner && WITHDRAWABLE_STATUSES.includes(submission.status) && (
+                    <button
+                      type="button"
+                      onClick={() => handleWithdraw(submission)}
+                      disabled={withdrawing}
+                      aria-label={`Einreichung bei ${submission.conferenceName || submission.conferenceId} zurückziehen`}
+                      className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      Zurückziehen
+                    </button>
+                  )}
+                </div>
               </div>
               {submission.status === "Accepted" && formatSchedule(submission) && (
                 <p className="mt-2 text-sm font-medium">{formatSchedule(submission)}</p>
               )}
-              {submission.reason && (
-                <p className="text-muted-foreground mt-2 text-xs">{submission.reason}</p>
+              {submission.status === "Failed" && (
+                <p className="text-muted-foreground mt-2 text-xs">
+                  {submissionReasonText(submission.reasonCode)}
+                </p>
               )}
             </div>
           ))}

@@ -18,6 +18,14 @@ public class ConferenceDocument
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
+    /// The conference's status as of <see cref="Version"/>, kept as the name the Conference BC uses.
+    /// Empty for copies written before the status was replicated: such a conference is simply not
+    /// known to be past its call for speakers.
+    /// </summary>
+    [BsonElement("status")]
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary>
     /// Version of the conference's event stream this copy reflects, so an event delivered again —
     /// or out of date — does not overwrite a newer name.
     /// </summary>

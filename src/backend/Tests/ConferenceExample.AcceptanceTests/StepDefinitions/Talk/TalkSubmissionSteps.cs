@@ -4,6 +4,8 @@ using System.Text.Json;
 using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
+using ConferenceExample.Talk.Domain.ConferenceManagement;
+using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
@@ -23,6 +25,24 @@ public class TalkSubmissionSteps(HttpClient httpClient, ScenarioState state)
     {
         PropertyNameCaseInsensitive = true,
     };
+
+    [Given("the Talk context knows that the conference is closed for submissions")]
+    public async Task GivenTheTalkContextKnowsThatTheConferenceIsClosedForSubmissions()
+    {
+        // The Talk context learns of the status change from the Conference context's event.
+        await Eventually.Succeeds(
+            async () =>
+            {
+                using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+                var replica = scope.ServiceProvider.GetRequiredService<ISubmissionWindowReplica>();
+                var closed = await replica.IsClosedForSubmissions(
+                    new ConferenceId(new GuidV7(state.ConferenceId))
+                );
+                return closed ? "closed" : null;
+            },
+            $"Conference {state.ConferenceId} being known as closed for submissions in the Talk context"
+        );
+    }
 
     [When("the speaker submits the talk to the conference")]
     public async Task WhenTheSpeakerSubmitsTheTalkToTheConference()
@@ -70,6 +90,22 @@ public class TalkSubmissionSteps(HttpClient httpClient, ScenarioState state)
         var submission = await WaitForSubmissionResponse(s => s.Status == expectedStatus);
         Assert.Equal(expectedStatus, submission.Status);
         Assert.Equal(state.ConferenceId, submission.ConferenceId);
+    }
+
+    [Then("the failed submission eventually has the reason code {word}")]
+    public async Task ThenTheFailedSubmissionHasTheReasonCode(string expectedCode)
+    {
+        var document = await WaitForSubmissionDocument(d =>
+            d.Status == "Failed" && d.ReasonCode == expectedCode
+        );
+        Assert.Equal(expectedCode, document.ReasonCode);
+        Assert.False(string.IsNullOrEmpty(document.Reason));
+
+        var submission = await WaitForSubmissionResponse(s =>
+            s.Status == "Failed" && s.ReasonCode == expectedCode
+        );
+        Assert.Equal(expectedCode, submission.ReasonCode);
+        Assert.False(string.IsNullOrEmpty(submission.Reason));
     }
 
     [Then("the submission shows the conference name {string}")]

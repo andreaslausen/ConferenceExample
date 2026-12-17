@@ -115,7 +115,9 @@ public class TalksController(ITalkService talkService) : ControllerBase
 
     /// <summary>
     /// Submits an existing talk to a conference. The conference decides asynchronously whether it
-    /// takes the submission into review — poll the submission list for the outcome.
+    /// takes the submission into review — poll the submission list for the outcome. A conference
+    /// that is known to be past its call for speakers is refused right away (409), as is a talk
+    /// that is already submitted there.
     /// </summary>
     [HttpPost("{id:guid}/submissions", Name = "SubmitTalkToConference")]
     [Authorize(Roles = nameof(UserRole.Speaker))]
@@ -124,6 +126,7 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> SubmitTalkToConference(
         Guid id,
         [FromBody] SubmitTalkToConferenceDto dto
@@ -132,6 +135,23 @@ public class TalksController(ITalkService talkService) : ControllerBase
         return (await talkService.SubmitTalkToConference(id, dto)).Match(() =>
             Accepted($"/api/talks/{id}/submissions")
         );
+    }
+
+    /// <summary>
+    /// Takes the talk's submission back from one conference; the talk itself stays. Possible until
+    /// the conference has accepted the talk (409 afterwards, and while the conference has not
+    /// confirmed receipt yet). Only the talk's owner may do this.
+    /// </summary>
+    [HttpDelete("{id:guid}/submissions/{conferenceId:guid}", Name = "WithdrawTalkSubmission")]
+    [Authorize(Roles = nameof(UserRole.Speaker))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> WithdrawTalkSubmission(Guid id, Guid conferenceId)
+    {
+        return (await talkService.WithdrawTalkSubmission(id, conferenceId)).Match(NoContent);
     }
 
     [HttpGet("{id:guid}/submissions", Name = "GetTalkSubmissions")]

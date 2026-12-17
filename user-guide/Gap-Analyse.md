@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung) **und G-10** (reichhaltigeres öffentliches Programm, teilweise); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung), **G-10** (reichhaltigeres öffentliches Programm, teilweise) **und G-11** (Einreichung nach Ende des Call for Speakers); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -18,7 +18,7 @@ Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht k
 Entfernen, Neuladen und Drag & Drop im Editor.
 
 Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden. Das öffentliche Programm zeigt bei mehrtägigen Konferenzen seit G-06 den Tag (Reiter je Tag). Die Planung wird seit G-05 validiert, ein eingeplanter Talk
-lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen.
+lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen. Beim Einreichen werden seit G-11 nur Konferenzen mit geöffnetem Call for Speakers angeboten, eine Ablehnung wird sofort und auf Deutsch gemeldet, und ein Speaker kann eine Einreichung zurückziehen.
 Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigieren; eine Rücknahme der Veröffentlichung gibt es bewusst nicht (siehe „Bewusst nicht Teil von G-08“).
 
 ## Status je Prozessschritt
@@ -31,7 +31,7 @@ Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigie
 | 4 | Räume anlegen | ✅ mit Einschränkung | Nur Name, nicht editierbar (G-14) |
 | 5 | Call for Speakers öffnen | ✅ | Backend verlangt zusätzlich Daten + Adresse, UI prüft nur Talk-Typen (G-12) |
 | 6 | Speaker: Profil anlegen | ✅ | Minimales Profil (G-17) |
-| 7 | Speaker: Talk anlegen, bei Konferenz einreichen | ✅ | Einreichung nach Fristende wird erst später abgelehnt (G-11) |
+| 7 | Speaker: Talk anlegen, bei Konferenz einreichen | ✅ | Nur Konferenzen mit geöffnetem Call for Speakers wählbar, Ablehnung sofort und auf Deutsch, Einreichung zurückziehbar (G-11 behoben) |
 | 8 | Speaker: Co-Speaker hinzufügen | ✅ mit Einschränkung | Erscheint im Programm, wenn er vor dem Einreichen eingetragen war; später Hinzugefügte erreichen eine bestehende Einreichung nicht (G-10 teilweise behoben) |
 | 9 | Organizer: Einreichungen prüfen | ✅ | Inhalte im Detail-Sheet sichtbar (G-02 behoben), Review-Prozess bleibt minimal (G-16) |
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
@@ -287,11 +287,50 @@ PDF-Export, ein Kalenderfeed je Talk oder je Tag (der Export enthält immer das 
 die Übernahme von Co-Speakern, die erst nach der Einreichung hinzugefügt oder entfernt wurden (Snapshot-Prinzip, ADR-5), ein Filter, der in der URL steht, und das
 Schließen des Seitenfensters mit der Escape-Taste (wie bei den übrigen Seitenfenstern der Anwendung).
 
-**G-11 · Einreichung nach Ende des Call for Speakers wird unklar behandelt**
+**G-11 · Einreichung nach Ende des Call for Speakers wird unklar behandelt — ✅ behoben (16.12.2026)**
 Das UI bestätigt zuerst „Talk eingereicht — die Konferenz prüft die Einreichung“. Erst Sekunden später steht an der
 Einreichung „Nicht möglich“ mit englischem Text („Conference is not accepting talk submissions. Current status:
 CallForSpeakersClosed.“, Screenshot `32-einreichen-nach-cfs-ende.png`). Das Auswahlfeld listet auch Konferenzen, die keine
 Einreichungen mehr annehmen. Eine Einreichung lässt sich nicht zurückziehen (nur den ganzen Talk löschen).
+
+**Umsetzung:**
+- **Auswahlfeld:** `GET /api/Conferences` hat einen optionalen Parameter `status` (rückwärtskompatibel; ohne ihn bleibt die Liste, wie sie war). Der Filter
+  greift in der Datenbankabfrage, vor der Paginierung (`IConferenceReadModelRepository.GetAll(pageRequest, status)`). Die Seite „Talk einreichen“ fragt
+  mit `status=CallForSpeakers`; ohne eine solche Konferenz steht dort „Zurzeit nimmt keine Konferenz Einreichungen an.“ statt des Formulars. Ein Replikat im
+  Talk-BC war dafür nicht nötig, weil die öffentliche Konferenzliste den Status bereits liefert.
+- **Sofortige Ablehnung:** Das Talk-BC kennt jetzt den Status der Konferenz. `ConferenceDocument` (`talk_conference_replica`) hat ein Feld `status`, das
+  `ConferenceCreatedEventHandler` und `ConferenceStatusChangedEventHandler` pflegen (versionsgeschützt, wie der Name). Das neue Domain-Interface
+  `ISubmissionWindowReplica` (Mongo-Implementierung im bestehenden `MongoDbConferenceReplica`) antwortet nur auf „ist bekannt, dass der Call vorbei ist?“
+  (Status `CallForSpeakersClosed` oder veröffentlichtes Programm). `SubmitTalkToConferenceCommandHandler` fragt es nach der Besitzprüfung ab und liefert `409`,
+  bevor ein Event entsteht. Eine unbekannte oder noch im Entwurf stehende Konferenz geht weiter an das Conference-BC, damit ein Replikat, das einen Moment
+  hinterherhinkt, nie eine gültige Einreichung abweist. Das Conference-Aggregat bleibt die Autorität und lehnt wie bisher asynchron ab.
+- **Deutscher, verständlicher Text:** `TalkSubmissionRejectedEvent` trägt neben dem englischen `Reason` einen `ReasonCode` (`SubmissionRejectionReason`:
+  `ConferenceNotFound`, `NotAcceptingSubmissions`, `TalkTypeNotOffered`, `AlreadySubmitted`; Altereignisse ohne Code lesen sich als `null`). Das Talk-BC speichert ihn
+  an der Einreichung und liefert ihn in `GET /api/Talks/{id}/submissions` (`reasonCode`). Das UI zeigt statt des Rohtextes einen deutschen Satz je Code
+  (`submissionReason.ts`) und für Altdaten ohne Code einen allgemeinen Satz.
+- **Kein falsches „eingereicht“:** Nach dem Absenden wartet die Seite bis zu fünf Sekunden auf die Antwort der Konferenz (Abfrage der Einreichungsliste alle 0,5 s).
+  Lehnt die Konferenz ab, erscheint eine rote Meldung mit der Begründung; „Talk eingereicht“ erscheint nur bei angenommener Einreichung, und bleibt die Antwort
+  aus, steht dort „Die Konferenz hat die Einreichung noch nicht bestätigt.“ Die `409`-Antwort des Servers wird als deutsche Meldung gezeigt.
+- **Zurückziehen:** `DELETE /api/Talks/{id}/submissions/{conferenceId}` (`WithdrawTalkSubmissionCommandHandler`, nur der Owner; Co-Speaker `403`, fremde Speaker `404`).
+  `Talk.WithdrawFromConference` löst `TalkWithdrawnFromConferenceEvent` aus und vergisst die Einreichung (der Talk lässt sich dort erneut einreichen). Zurückziehbar sind
+  `Submitted`, `Rejected` und `Failed`; verweigert (`409`) wird `Accepted` (auch vor der Veröffentlichung des Programms)
+  und `Pending` (die Konferenz hat den Eingang noch nicht bestätigt; ein Zurückziehen könnte sich mit ihrer Antwort überkreuzen). Das Conference-BC erfährt es
+  über das Event: `TalkWithdrawnFromConferenceEventHandler` ruft `Conference.WithdrawTalk` (neues Event `TalkSubmissionWithdrawnEvent`; für einen Talk, den die Konferenz nie
+  registriert hat, ein No-op; ein angenommener Talk im veröffentlichten Programm bleibt, falls die Veröffentlichung dem Zurückziehen zuvorkam) und löscht im selben Schritt den
+  `ConferenceTalkDocument`, sodass der Talk aus der Einreichungsliste des Organizers und aus dem Programm verschwindet und ein sofortiges erneutes Einreichen nach dem Aufräumen
+  registriert wird. Im Talk-BC bleibt das Dokument der Einreichung als Markierung `withdrawn` stehen (wird nicht mehr gelistet, `submissionCount` sinkt), damit Events der Konferenz, die noch
+  unterwegs sind, verworfen statt endlos wiederholt werden; ein erneutes Einreichen bei derselben Konferenz ersetzt die Markierung. Im UI steht in der Talk-Detailseite bei
+  Einreichungen mit diesen Status **Zurückziehen** (nur für den Owner, mit Rückfrage).
+- **Tests:** Domain-Unit-Tests (Mutation-Score 100 %), neu `TalkSubmissionWithdrawal.feature` (8 Szenarien: zurückziehen, erneut einreichen, fehlgeschlagene Einreichung zurückziehen und später
+  erneut einreichen, abgelehnte zurückziehen, angenommene `409`, fremder Speaker `404`, Co-Speaker `403`, unbekannte Einreichung `404`), in `TalkSubmission.feature` die
+  sofortige Ablehnung nach Ende des Call und die Reason-Codes der asynchronen Ablehnungen, in `ConferenceQueries.feature` der Statusfilter der Konferenzliste. Es gibt keine Frontend-Tests im Projekt.
+
+**Bewusst nicht Teil von G-11:** Eine Einreichungsfrist mit Datum (G-12). Das erneute Einreichen unmittelbar nach dem Wiedereröffnen des Call: Das Talk-BC erfährt den neuen Status
+asynchron, in dieser kurzen Zeit wird noch abgelehnt. Das Zurückziehen einer angenommenen Einreichung (auch vor der Veröffentlichung; das bräuchte eine Absprache mit dem Organizer) und einer
+Einreichung mit dem Status „Wird geprüft“ (erst nach der Bestätigung durch die Konferenz). Ein Zurückziehen, das sich genau mit der Entscheidung des Organizers überkreuzt: Hat die Konferenz den
+Talk in diesem Augenblick angenommen, nimmt sie ihn auf den Rückzug hin trotzdem heraus, solange das Programm nicht veröffentlicht ist. Eine Benachrichtigung des Organizers über den Rückzug (Benachrichtigungen
+gibt es allgemein nicht, siehe G-03) und die englischen Fehlertexte der API (G-18); die Texte im UI zu dieser Einreichung sind deutsch. Der Screenshot `32-einreichen-nach-cfs-ende.png` zeigt das alte Verhalten
+und wird im Handbuch nicht mehr verwendet.
 
 **G-12 · Konferenz-Stammdaten und Call for Speakers unvollständig**
 Es gibt keine Konferenzbeschreibung, keine Webseite/Logo, keine Einreichungsfrist und keine Hinweise für Speaker.

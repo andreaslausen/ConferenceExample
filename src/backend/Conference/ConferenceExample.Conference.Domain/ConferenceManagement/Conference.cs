@@ -237,7 +237,8 @@ public class Conference : AggregateRoot
                     Id.Value,
                     DateTimeOffset.UtcNow,
                     talkId.Value,
-                    $"Conference is not accepting talk submissions. Current status: {Status}."
+                    $"Conference is not accepting talk submissions. Current status: {Status}.",
+                    nameof(SubmissionRejectionReason.NotAcceptingSubmissions)
                 )
             );
             return;
@@ -250,7 +251,8 @@ public class Conference : AggregateRoot
                     Id.Value,
                     DateTimeOffset.UtcNow,
                     talkId.Value,
-                    $"Talk type '{talkTypeId.Value}' is not offered by this conference."
+                    $"Talk type '{talkTypeId.Value}' is not offered by this conference.",
+                    nameof(SubmissionRejectionReason.TalkTypeNotOffered)
                 )
             );
             return;
@@ -263,7 +265,8 @@ public class Conference : AggregateRoot
                     Id.Value,
                     DateTimeOffset.UtcNow,
                     talkId.Value,
-                    "This talk has already been submitted to this conference."
+                    "This talk has already been submitted to this conference.",
+                    nameof(SubmissionRejectionReason.AlreadySubmitted)
                 )
             );
             return;
@@ -277,6 +280,30 @@ public class Conference : AggregateRoot
                 talkTypeId.Value
             )
         );
+    }
+
+    /// <summary>
+    /// Takes a submission out of the conference because the speaker withdrew it. A talk the conference
+    /// never registered (it turned it away, or it was withdrawn before) is nothing to take out, so
+    /// that is not an error. A talk in the published program stays: the program is what visitors
+    /// were shown.
+    /// </summary>
+    public void WithdrawTalk(TalkId talkId)
+    {
+        var talk = _talks.FirstOrDefault(t => t.Id == talkId);
+        if (talk is null)
+        {
+            return;
+        }
+
+        if (Status == ConferenceStatus.ProgramPublished && talk.Status == TalkStatus.Accepted)
+        {
+            throw new DomainException(
+                "The program has been published and can no longer be changed. A talk in the program cannot be withdrawn."
+            );
+        }
+
+        RaiseEvent(new TalkSubmissionWithdrawnEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
     }
 
     public void AcceptTalk(TalkId talkId)
@@ -608,6 +635,9 @@ public class Conference : AggregateRoot
                         new TalkTypeId(new GuidV7(e.TalkTypeId))
                     )
                 );
+                break;
+            case TalkSubmissionWithdrawnEvent e:
+                _talks.RemoveAll(t => t.Id.Value == (GuidV7)e.TalkId);
                 break;
             case TalkAcceptedEvent e:
                 FindTalk(e.TalkId).Accept();

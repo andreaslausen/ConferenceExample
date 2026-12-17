@@ -83,7 +83,7 @@ att ..> idp : ACL
 Bounded contexts communicate through well-defined interfaces. The following integration patterns are used:
 
 * *ID references* — contexts reference entities from other contexts by ID only (e.g. `TalkId`, `AttendeeId`). No shared domain models.
-* *Domain events* — contexts publish what happened and let others react. Talk publishes `TalkSubmittedToConferenceEvent`; Conference answers with `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`, and later with `TalkAcceptedEvent` / `TalkRejectedEvent`. Notification subscribes to program changes from Conference.
+* *Domain events* — contexts publish what happened and let others react. Talk publishes `TalkSubmittedToConferenceEvent` (and `TalkWithdrawnFromConferenceEvent` when the speaker takes the submission back); Conference answers with `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`, and later with `TalkAcceptedEvent` / `TalkRejectedEvent`. Notification subscribes to program changes from Conference.
 * *Snapshots over synchronization* — a submission carries the talk's content and the ids of its owner and co-speakers, and the receiving conference stamps it with those speakers' details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile, or changing its co-speakers, affects future submissions only, so a conference always reviews and publishes what was actually submitted.
 * *Local projections for identity and display* — a context keeps a minimal projection of another context's data where it needs it: Talk maps accounts to speaker profiles (and knows which profiles exist, to validate co-speakers), Conference holds speaker names for submission snapshots. These are replicas fed by domain events, never a shared model or a synchronous call across the boundary.
 * *Anti-corruption layer (ACL)* — contexts that interact with the external identity provider translate external claims into internal role/permission concepts.
@@ -249,31 +249,31 @@ bus ..> conf : talk submitted
 | Building block | Responsibility
 
 | `TalksController`
-| REST entry point: create, read, edit and delete a talk, submit it to a conference (`202 Accepted`) and list its submissions. All endpoints require the `Speaker` role.
+| REST entry point: create, read, edit and delete a talk, submit it to a conference (`202 Accepted`, `409` for a conference that is past its call for speakers), withdraw a submission and list its submissions. All endpoints require the `Speaker` role.
 
 | `CurrentSpeakerProvider`
 | Resolves the signed-in account to the `SpeakerId` that owns its talks, using `ISpeakerReplica`. Every handler goes through it, so ownership is checked before an aggregate is loaded.
 
 | Command and query handlers
-| One per use case. `SubmitTalkToConference` loads the `Talk`, lets it raise `TalkSubmittedToConferenceEvent` and returns without waiting for the conference. `GetTalkSubmissions` reads the submission read model and `IConferenceReplica` so the list shows conference names, not ids.
+| One per use case. `SubmitTalkToConference` loads the `Talk`, refuses a conference that is known to be past its call for speakers, lets the aggregate raise `TalkSubmittedToConferenceEvent` and returns without waiting for the conference. `WithdrawTalkSubmission` takes a submission back (not once the conference has accepted the talk) and raises `TalkWithdrawnFromConferenceEvent`. `GetTalkSubmissions` reads the submission read model and `IConferenceReplica` so the list shows conference names, not ids.
 
 | `Talk` aggregate
 | Title, abstract, tags and soft-delete flag, plus the list of `TalkSubmission` records it has made. Each submission freezes title, abstract and tags at that moment. A submission's outcome is the conference's decision and is *not* part of the aggregate.
 
-| `ISpeakerReplica`, `IConferenceReplica`
-| Minimal copies of other contexts' data: an identity index (`UserId` → `SpeakerId`) and conference names for display. Fed by events, never by a call across the boundary.
+| `ISpeakerReplica`, `IConferenceReplica`, `ISubmissionWindowReplica`, `ISubmissionOutcomeReplica`
+| Minimal copies of other contexts' data: an identity index (`UserId` → `SpeakerId`), conference names for display, whether a conference is known to be past its call for speakers (which refuses a submission right away) and what became of a submission (which decides whether it can be withdrawn). Fed by events, never by a call across the boundary.
 
 | Talk event handlers (`TalkCreatedEventHandler`, `TalkTitleEditedEventHandler`, ...)
-| One handler per event of the context's own stream; they project into `talk_readmodels`. `TalkSubmittedToConferenceEventHandler` additionally creates the submission as `Pending` in `talk_submission_readmodels`.
+| One handler per event of the context's own stream; they project into `talk_readmodels`. `TalkSubmittedToConferenceEventHandler` additionally creates the submission as `Pending` in `talk_submission_readmodels`, and `TalkWithdrawnFromConferenceEventHandler` marks it as withdrawn.
 
 | Submission outcome handlers (`TalkSubmissionRegisteredEventHandler`, `TalkSubmissionRejectedEventHandler`, `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`)
 | One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted` or `Rejected` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.
 
-| `SpeakerProfileCreatedEventHandler`, `ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `ConferenceDetailsUpdatedEventHandler`
-| Maintain `talk_speaker_replica` and `talk_conference_replica`.
+| `SpeakerProfileCreatedEventHandler`, `ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `ConferenceDetailsUpdatedEventHandler`, `ConferenceStatusChangedEventHandler`
+| Maintain `talk_speaker_replica` and `talk_conference_replica` (the latter including the conference's status).
 |===
 
-*Interfaces to other contexts:* Talk publishes `TalkSubmittedToConferenceEvent`, carrying the snapshot. It consumes `SpeakerProfileCreatedEvent` (Speaker) and the Conference's conference and submission events. It references the other contexts' types by ID only — the event class names are mirrored as string constants because `TalkDependencyRules` forbids referencing the other domains.
+*Interfaces to other contexts:* Talk publishes `TalkSubmittedToConferenceEvent`, carrying the snapshot, and `TalkWithdrawnFromConferenceEvent` when a speaker takes a submission back. It consumes `SpeakerProfileCreatedEvent` (Speaker) and the Conference's conference and submission events. It references the other contexts' types by ID only — the event class names are mirrored as string constants because `TalkDependencyRules` forbids referencing the other domains.
 
 === Whitebox Conference
 

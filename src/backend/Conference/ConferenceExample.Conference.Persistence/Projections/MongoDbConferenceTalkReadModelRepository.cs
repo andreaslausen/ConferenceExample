@@ -128,4 +128,13 @@ public class MongoDbConferenceTalkReadModelRepository
 
         _ = await _collection.ReplaceOneAsync(filter, talkDocument);
     }
+
+    public async Task Delete(Guid conferenceId, Guid talkId)
+    {
+        var filter = Builders<ConferenceTalkDocument>.Filter.Eq(
+            t => t.Id,
+            ConferenceTalkDocument.BuildId(conferenceId, talkId)
+        );
+        _ = await _collection.DeleteOneAsync(filter);
+    }
 }

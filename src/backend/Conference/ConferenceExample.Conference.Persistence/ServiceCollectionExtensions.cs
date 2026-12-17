@@ -18,6 +18,7 @@ using ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConf
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeDefined;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkUnscheduled;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotRemoved;
 using ConferenceExample.Conference.Persistence.Projections;
@@ -76,6 +77,10 @@ public static class ServiceCollectionExtensions
         >();
         services.AddScoped<ISpeakerProfileCreatedEventHandler, SpeakerProfileCreatedEventHandler>();
         services.AddScoped<ISpeakerProfileUpdatedEventHandler, SpeakerProfileUpdatedEventHandler>();
+        services.AddScoped<
+            ITalkWithdrawnFromConferenceEventHandler,
+            TalkWithdrawnFromConferenceEventHandler
+        >();
         services.AddScoped<ITalkAcceptedEventHandler, TalkAcceptedEventHandler>();
         services.AddScoped<ITalkRejectedEventHandler, TalkRejectedEventHandler>();
         services.AddScoped<ITalkScheduledEventHandler, TalkScheduledEventHandler>();

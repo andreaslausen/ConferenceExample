@@ -1,17 +1,29 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { submissionReasonText } from "../shared/lib/submissionReason";
 
 type Conference = components["schemas"]["GetAllConferencesDto"];
 type TalkType = components["schemas"]["GetConferenceTalkTypesDto"];
+type Submission = components["schemas"]["GetTalkSubmissionsDto"];
+
+// The conference answers asynchronously. Wait a few seconds for it, so a refusal is reported here
+// instead of after a "submitted" message.
+const OUTCOME_POLL_MS = 500;
+const OUTCOME_ATTEMPTS = 10;
+
+// ConferenceStatus.CallForSpeakers in the API's numeric enum.
+const CALL_FOR_SPEAKERS = 1;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Submits an existing talk to a conference. The talk type belongs to the conference, so it can
- * only be picked once a conference is chosen.
+ * Submits an existing talk to a conference that is currently accepting submissions. The talk type
+ * belongs to the conference, so it can only be picked once a conference is chosen.
  */
 export default function SubmitTalkPage() {
   const { id } = useParams<{ id: string }>();
@@ -27,9 +39,19 @@ export default function SubmitTalkPage() {
   const [conferenceId, setConferenceId] = useState("");
   const [talkTypeId, setTalkTypeId] = useState("");
 
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     apiClient
-      .GET("/api/Conferences", { params: { query: { page: 1, pageSize: 100 } } })
+      .GET("/api/Conferences", {
+        params: { query: { page: 1, pageSize: 100, status: CALL_FOR_SPEAKERS } },
+      })
       .then(({ data }) => {
         setConferences(data?.items ?? []);
         setLoadingConferences(false);
@@ -68,19 +90,53 @@ export default function SubmitTalkPage() {
     }
     setSubmitting(true);
 
-    const { error } = await apiClient.POST("/api/Talks/{id}/submissions", {
+    const { error, response } = await apiClient.POST("/api/Talks/{id}/submissions", {
       params: { path: { id } },
       body: { conferenceId, talkTypeId },
     });
 
     if (error) {
-      toast({ title: "Einreichung fehlgeschlagen.", variant: "destructive" });
+      toast({
+        title:
+          response.status === 409
+            ? "Einreichung nicht möglich: Die Konferenz nimmt keine Einreichungen mehr an, oder der Talk ist dort schon eingereicht."
+            : "Einreichung fehlgeschlagen.",
+        variant: "destructive",
+      });
       setSubmitting(false);
       return;
     }
 
-    toast({ title: "Talk eingereicht — die Konferenz prüft die Einreichung." });
+    const outcome = await waitForOutcome(id, conferenceId);
+    if (!mounted.current) return;
+
+    if (outcome?.status === "Failed") {
+      toast({
+        title: "Einreichung nicht möglich.",
+        description: submissionReasonText(outcome.reasonCode),
+        variant: "destructive",
+      });
+    } else if (outcome) {
+      toast({ title: "Talk eingereicht — die Konferenz prüft die Einreichung." });
+    } else {
+      toast({ title: "Die Konferenz hat die Einreichung noch nicht bestätigt." });
+    }
     navigate(`/my-talks/${id}`);
+  }
+
+  async function waitForOutcome(talkId: string, forConferenceId: string) {
+    for (let attempt = 0; attempt < OUTCOME_ATTEMPTS; attempt++) {
+      const { data } = await apiClient.GET("/api/Talks/{id}/submissions", {
+        params: { path: { id: talkId } },
+      });
+      const submission: Submission | undefined = data?.find(
+        (candidate) => candidate.conferenceId === forConferenceId,
+      );
+      if (submission && submission.status !== "Pending") return submission;
+      await sleep(OUTCOME_POLL_MS);
+      if (!mounted.current) return null;
+    }
+    return null;
   }
 
   return (
@@ -98,6 +154,10 @@ export default function SubmitTalkPage() {
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
+      ) : conferences.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          Zurzeit nimmt keine Konferenz Einreichungen an.
+        </p>
       ) : (
         <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
           <div>
