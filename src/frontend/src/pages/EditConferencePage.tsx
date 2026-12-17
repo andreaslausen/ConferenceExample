@@ -6,21 +6,15 @@ import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
 import { apiErrorText } from "../shared/lib/apiError";
+import {
+  conferenceDayToIso,
+  dateTimeInputToIso,
+  toConferenceDay,
+  toDateTimeInputValue,
+} from "../shared/lib/conferenceFormat";
 import { todayUtc } from "../shared/lib/validation";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
-
-function toLocalDateTimeValue(isoString: string | null | undefined): string {
-  if (!isoString) return "";
-  // Convert ISO string to local datetime-local format (YYYY-MM-DDTHH:MM)
-  const date = new Date(isoString);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
 
 const STATUS_ORDER = {
   Draft: 0,
@@ -55,6 +49,11 @@ export default function EditConferencePage() {
   // What the conference had when it was loaded: a start or deadline that has passed since is only
   // a problem when it is changed.
   const [saved, setSaved] = useState({ start: "", deadline: "" });
+  // Start and end as the conference has them (an older one may carry a time of day).
+  const [savedIso, setSavedIso] = useState<{ start: string | null; end: string | null }>({
+    start: null,
+    end: null,
+  });
 
   // The details stay editable until the program is published
   const isEditable =
@@ -69,10 +68,7 @@ export default function EditConferencePage() {
   const endBeforeStart = start !== "" && end !== "" && end < start;
   // Start and end belong together: either both are set or both are empty.
   const onlyOneDateSet = (start === "") !== (end === "");
-  const startInPast =
-    start !== "" &&
-    start !== saved.start &&
-    new Date(start).toISOString().slice(0, 10) < todayUtc();
+  const startInPast = start !== "" && start !== saved.start && start < todayUtc();
   const dateError = startInPast
     ? "Der Beginn darf nicht in der Vergangenheit liegen."
     : endBeforeStart
@@ -85,7 +81,9 @@ export default function EditConferencePage() {
     submissionDeadline !== saved.deadline &&
     new Date(submissionDeadline) < new Date()
       ? "Die Einreichungsfrist darf nicht in der Vergangenheit liegen."
-      : submissionDeadline !== "" && start !== "" && new Date(submissionDeadline) > new Date(start)
+      : submissionDeadline !== "" &&
+          start !== "" &&
+          new Date(submissionDeadline) > new Date(conferenceDayToIso(start, savedIso.start)!)
         ? "Die Einreichungsfrist darf nicht nach dem Beginn der Konferenz liegen."
         : null;
 
@@ -97,11 +95,12 @@ export default function EditConferencePage() {
         if (!data) return;
         setConference(data);
         setName(data.name);
-        setStart(toLocalDateTimeValue(data.startDate));
-        setEnd(toLocalDateTimeValue(data.endDate));
+        setStart(toConferenceDay(data.startDate));
+        setEnd(toConferenceDay(data.endDate));
+        setSavedIso({ start: data.startDate ?? null, end: data.endDate ?? null });
         setSaved({
-          start: toLocalDateTimeValue(data.startDate),
-          deadline: toLocalDateTimeValue(data.submissionDeadline),
+          start: toConferenceDay(data.startDate),
+          deadline: toDateTimeInputValue(data.submissionDeadline),
         });
         setLocationName(data.locationName ?? "");
         setStreet(data.street ?? "");
@@ -112,7 +111,7 @@ export default function EditConferencePage() {
         setDescription(data.description ?? "");
         setWebsite(data.website ?? "");
         setSpeakerNotes(data.speakerNotes ?? "");
-        setSubmissionDeadline(toLocalDateTimeValue(data.submissionDeadline));
+        setSubmissionDeadline(toDateTimeInputValue(data.submissionDeadline));
         setLoading(false);
       });
   }, [id]);
@@ -126,8 +125,8 @@ export default function EditConferencePage() {
       params: { path: { id } },
       body: {
         name: name.trim(),
-        start: start || null,
-        end: end || null,
+        start: conferenceDayToIso(start, savedIso.start),
+        end: conferenceDayToIso(end, savedIso.end),
         locationName: locationName.trim() || null,
         street: street.trim() || null,
         city: city.trim() || null,
@@ -137,9 +136,7 @@ export default function EditConferencePage() {
         description: description.trim() || null,
         website: website.trim() || null,
         speakerNotes: speakerNotes.trim() || null,
-        submissionDeadline: submissionDeadline
-          ? new Date(submissionDeadline).toISOString()
-          : null,
+        submissionDeadline: dateTimeInputToIso(submissionDeadline),
       },
     });
     setSaving(false);
@@ -252,7 +249,7 @@ export default function EditConferencePage() {
             </label>
             <input
               id="start"
-              type="datetime-local"
+              type="date"
               required={callOpened}
               disabled={!isEditable}
               max={end || undefined}
@@ -269,7 +266,7 @@ export default function EditConferencePage() {
             </label>
             <input
               id="end"
-              type="datetime-local"
+              type="date"
               required={callOpened}
               disabled={!isEditable}
               min={start || undefined}
