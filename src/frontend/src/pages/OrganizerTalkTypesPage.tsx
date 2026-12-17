@@ -6,10 +6,10 @@ import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { ConfirmDialog } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/useToast";
+import { apiErrorText } from "../shared/lib/apiError";
 import {
   TALK_TYPE_MAX_MINUTES,
   TALK_TYPE_MIN_MINUTES,
-  problemDetail,
   talkTypeDurationError,
 } from "../shared/lib/validation";
 
@@ -68,7 +68,7 @@ export default function OrganizerTalkTypesPage() {
     if (error || !data) {
       toast({
         title: "Talk-Typ konnte nicht angelegt werden.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -104,7 +104,7 @@ export default function OrganizerTalkTypesPage() {
     if (error) {
       toast({
         title: "Talk-Typ konnte nicht gespeichert werden.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -127,7 +127,7 @@ export default function OrganizerTalkTypesPage() {
     if (error) {
       toast({
         title: "Talk-Typ konnte nicht gelöscht werden.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;

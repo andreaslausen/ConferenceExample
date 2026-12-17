@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
-import { CONFERENCE_NAME_TAKEN, problemDetail, todayUtc } from "../shared/lib/validation";
+import { apiErrorText } from "../shared/lib/apiError";
+import { todayUtc } from "../shared/lib/validation";
 
 const INPUT_CLASS =
   "border-input bg-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none";
@@ -41,7 +42,7 @@ export default function OrganizerNewConferencePage() {
     e.preventDefault();
     if (dateError) return;
     setSubmitting(true);
-    const { data, error, response } = await apiClient.POST("/api/Conferences", {
+    const { data, error } = await apiClient.POST("/api/Conferences", {
       body: {
         name,
         start: start ? new Date(start).toISOString() : undefined,
@@ -57,7 +58,7 @@ export default function OrganizerNewConferencePage() {
     if (error || !data) {
       toast({
         title: "Konferenz konnte nicht erstellt werden.",
-        description: response.status === 409 ? CONFERENCE_NAME_TAKEN : problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       setSubmitting(false);

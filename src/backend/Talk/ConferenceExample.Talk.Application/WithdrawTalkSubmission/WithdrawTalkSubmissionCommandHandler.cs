@@ -60,7 +60,8 @@ public class WithdrawTalkSubmissionCommandHandler(
             return await publishedProgram.IsInPublishedProgram(talk.Id)
                 ? TalkInPublishedProgram.Error("withdrawn")
                 : Error.Conflict(
-                    "The submission has been accepted by the conference and can no longer be withdrawn."
+                    "The submission has been accepted by the conference and can no longer be withdrawn.",
+                    ErrorCodes.SubmissionAccepted
                 );
         }
 
@@ -69,7 +70,8 @@ public class WithdrawTalkSubmissionCommandHandler(
             // The conference has not confirmed receipt yet; taking it back now could cross its
             // answer and leave it with a submission the speaker no longer knows about.
             return Error.Conflict(
-                "The conference has not confirmed the submission yet. Try again in a moment."
+                "The conference has not confirmed the submission yet. Try again in a moment.",
+                ErrorCodes.SubmissionNotConfirmed
             );
         }
 

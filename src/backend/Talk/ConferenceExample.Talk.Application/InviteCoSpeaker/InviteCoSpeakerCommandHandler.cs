@@ -47,7 +47,8 @@ public class InviteCoSpeakerCommandHandler(
         if (!await speakerReplica.Exists(coSpeakerId))
         {
             return Error.NotFound(
-                $"Speaker profile {command.CoSpeakerId} does not exist and cannot be invited as co-speaker."
+                $"Speaker profile {command.CoSpeakerId} does not exist and cannot be invited as co-speaker.",
+                ErrorCodes.CoSpeakerProfileNotFound
             );
         }
 

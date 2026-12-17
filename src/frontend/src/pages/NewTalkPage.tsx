@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
-import { organizerNotesError, problemDetail, titleError } from "../shared/lib/validation";
+import { apiErrorText } from "../shared/lib/apiError";
+import { organizerNotesError, titleError } from "../shared/lib/validation";
 import {
   EMPTY_TALK_DETAILS,
   optionalValue,
@@ -39,7 +40,7 @@ export default function NewTalkPage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const { error, response } = await apiClient.POST("/api/Talks", {
+    const { error } = await apiClient.POST("/api/Talks", {
       body: {
         title: title.trim(),
         abstract,
@@ -53,8 +54,7 @@ export default function NewTalkPage() {
     if (error) {
       toast({
         title: "Talk konnte nicht angelegt werden.",
-        description:
-          response.status === 404 ? "Hast du schon ein Speaker-Profil?" : problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       setSubmitting(false);

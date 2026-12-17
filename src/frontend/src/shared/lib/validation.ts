@@ -109,27 +109,3 @@ export function titleError(title: string): string | null {
 export function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
-
-/**
- * The `detail` of a ProblemDetails error body, when the backend sent one, without the
- * "(Parameter '...')" suffix .NET appends to the message of an invalid argument.
- */
-export function problemDetail(error: unknown): string | undefined {
-  const detail = (error as { detail?: string | null } | undefined)?.detail;
-  return detail?.replace(/ \(Parameter '[^']*'\)$/, "") ?? undefined;
-}
-
-/** Said when the backend turns a conference name away because the organizer already uses it. */
-export const CONFERENCE_NAME_TAKEN = "Du hast bereits eine Konferenz mit diesem Namen.";
-
-/**
- * What to say when saving a conference's name or details failed: the German sentence when the name
- * is taken, else what the backend says (a conflict can also mean that dates would leave planned
- * time slots or talks behind, or that the program is already published).
- */
-export function conferenceSaveError(status: number, error: unknown): string | undefined {
-  const detail = problemDetail(error);
-  return status === 409 && detail?.includes("already have a conference named")
-    ? CONFERENCE_NAME_TAKEN
-    : detail;
-}

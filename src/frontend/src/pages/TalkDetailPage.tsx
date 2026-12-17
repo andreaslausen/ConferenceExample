@@ -7,6 +7,7 @@ import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { NewSubmissionChangeBadge } from "../shared/components/NewSubmissionChangeBadge";
 import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadge";
 import { useToast } from "../shared/components/useToast";
+import { apiErrorText } from "../shared/lib/apiError";
 import { submissionReasonText } from "../shared/lib/submissionReason";
 import { markTalksSeen } from "../shared/lib/talkNotifications";
 import { languageLabel, levelLabel } from "../shared/lib/talkDetails";
@@ -443,7 +444,7 @@ export default function TalkDetailPage() {
     if (!window.confirm(`Einreichung bei „${name}“ zurückziehen?`)) return;
 
     setWithdrawing(true);
-    const { error: withdrawError, response } = await apiClient.DELETE(
+    const { error: withdrawError } = await apiClient.DELETE(
       "/api/Talks/{id}/submissions/{conferenceId}",
       { params: { path: { id: talk!.id, conferenceId: submission.conferenceId } } },
     );
@@ -451,10 +452,8 @@ export default function TalkDetailPage() {
 
     if (withdrawError) {
       toast({
-        title:
-          response.status === 409
-            ? "Die Einreichung kann nicht zurückgezogen werden: Die Konferenz hat den Talk angenommen oder den Eingang noch nicht bestätigt."
-            : "Einreichung konnte nicht zurückgezogen werden.",
+        title: "Einreichung konnte nicht zurückgezogen werden.",
+        description: apiErrorText(withdrawError),
         variant: "destructive",
       });
       return;

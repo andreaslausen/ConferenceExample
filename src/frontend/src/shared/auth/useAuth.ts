@@ -14,8 +14,9 @@ export type RegistrationFailure = "invitation-code" | "organizer-disabled" | "ot
 export class RegistrationError extends Error {
   readonly failure: RegistrationFailure;
 
-  constructor(failure: RegistrationFailure) {
-    super("Registrierung fehlgeschlagen");
+  /** @param message What to tell the visitor, in German. */
+  constructor(failure: RegistrationFailure, message: string) {
+    super(message);
     this.failure = failure;
   }
 }

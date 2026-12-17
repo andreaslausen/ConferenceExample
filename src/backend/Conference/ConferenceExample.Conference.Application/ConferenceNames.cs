@@ -6,5 +6,8 @@ namespace ConferenceExample.Conference.Application;
 internal static class ConferenceNames
 {
     public static Error AlreadyTaken(Text name) =>
-        Error.Conflict($"You already have a conference named '{name.Value.Trim()}'.");
+        Error.Conflict(
+            $"You already have a conference named '{name.Value.Trim()}'.",
+            ErrorCodes.ConferenceNameTaken
+        );
 }

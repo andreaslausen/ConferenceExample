@@ -79,6 +79,7 @@ Feature: Talk Submission
     And the Talk context knows that the conference is closed for submissions
     When the speaker submits the talk to the conference
     Then the submission is rejected with status 409
+    And the refusal carries the error code "conference-not-accepting-submissions"
     And the talk has 0 submissions
 
   Scenario: The same talk cannot be submitted to the same conference twice

@@ -6,11 +6,11 @@ import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { ConfirmDialog } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/useToast";
+import { apiErrorText } from "../shared/lib/apiError";
 import {
   ROOM_MAX_CAPACITY,
   ROOM_MIN_CAPACITY,
   parseRoomCapacity,
-  problemDetail,
   roomCapacityError,
 } from "../shared/lib/validation";
 
@@ -83,7 +83,7 @@ export default function OrganizerRoomsPage() {
     if (error || !data) {
       toast({
         title: "Raum konnte nicht angelegt werden.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -119,7 +119,7 @@ export default function OrganizerRoomsPage() {
     if (error) {
       toast({
         title: "Raum konnte nicht gespeichert werden.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -142,7 +142,7 @@ export default function OrganizerRoomsPage() {
     if (error) {
       toast({
         title: "Raum konnte nicht gelöscht werden.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;

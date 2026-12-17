@@ -51,13 +51,14 @@ export default function RegisterPage() {
       await register(email, password, role, needsCode ? invitationCode : undefined);
       navigate("/", { replace: true });
     } catch (e) {
-      const failure = e instanceof RegistrationError ? e.failure : "other";
-      if (failure === "invitation-code") {
+      if (e instanceof RegistrationError && e.failure === "invitation-code") {
         setCodeRefused(true);
-      } else if (failure === "organizer-disabled") {
-        setError("Die Registrierung als Organizer ist auf diesem Server nicht freigeschaltet.");
       } else {
-        setError("Registrierung fehlgeschlagen. Bitte versuche es erneut.");
+        setError(
+          e instanceof RegistrationError
+            ? e.message
+            : "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
+        );
       }
     } finally {
       setLoading(false);

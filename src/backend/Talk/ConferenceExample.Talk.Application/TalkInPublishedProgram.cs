@@ -9,6 +9,7 @@ internal static class TalkInPublishedProgram
 {
     public static Error Error(string change) =>
         ConferenceExample.Talk.Domain.Error.Conflict(
-            $"The talk cannot be {change}: it is part of a published conference program."
+            $"The talk cannot be {change}: it is part of a published conference program.",
+            ErrorCodes.TalkInPublishedProgram
         );
 }

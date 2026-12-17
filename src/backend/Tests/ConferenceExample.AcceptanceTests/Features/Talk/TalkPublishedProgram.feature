@@ -22,6 +22,7 @@ Feature: Talk in a Published Program
     When the speaker deletes the talk
     Then the talk request is rejected with status 409
     And the talk request is refused because it is part of a published program
+    And the refusal carries the error code "talk-in-published-program"
     And the talk is stored titled "Introduction to DDD" with abstract "An overview of Domain-Driven Design"
     And the public program lists the talk "Introduction to DDD" by "Jane Doe" without co-speakers
 
@@ -35,6 +36,7 @@ Feature: Talk in a Published Program
     When the speaker tries to rename the talk to "Something Else"
     Then the talk request is rejected with status 409
     And the talk request is refused because it is part of a published program
+    And the refusal carries the error code "talk-in-published-program"
     And the talk is stored titled "Introduction to DDD" with abstract "An overview of Domain-Driven Design"
 
   Scenario: The speaker can still change a talk the conference accepted before it published the program

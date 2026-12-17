@@ -65,6 +65,7 @@ Feature: Withdrawing a talk submission
     Then the submission eventually has status Accepted
     When the speaker withdraws the submission
     Then the withdrawal is refused with status 409
+    And the refusal carries the error code "submission-accepted"
     And the submission eventually has status Accepted
     And the conference still has the talk
 
@@ -77,6 +78,7 @@ Feature: Withdrawing a talk submission
     When the speaker withdraws the submission
     Then the withdrawal is refused with status 409
     And the withdrawal is refused because the program is published
+    And the refusal carries the error code "talk-in-published-program"
     And the conference still has the talk
 
   Scenario: Only the owner can withdraw a submission

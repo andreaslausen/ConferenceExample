@@ -245,6 +245,7 @@ Feature: Talk Co-Speakers
     And the speaker has a talk titled "Introduction to DDD"
     When the speaker invites a speaker without a profile as co-speaker
     Then the talk request is rejected with status 404
+    And the refusal carries the error code "co-speaker-profile-not-found"
     And the talk has 0 pending invitations
 
   Scenario: A speaker who is neither co-speaker nor invited cannot be removed
