@@ -68,17 +68,6 @@ Feature: Withdrawing a talk submission
     And the submission eventually has status Accepted
     And the conference still has the talk
 
-  Scenario: A talk in the published program cannot be withdrawn
-    When the speaker submits the talk to the conference
-    Then the submission eventually has status Submitted
-    When the organizer accepts the talk and schedules it in the room "Main Hall"
-    And the organizer publishes the program
-    Then the talk is eventually part of a published program
-    When the speaker withdraws the submission
-    Then the withdrawal is refused with status 409
-    And the withdrawal is refused because the program is published
-    And the conference still has the talk
-
   Scenario: Only the owner can withdraw a submission
     Given another speaker is registered
     And the other speaker has a profile

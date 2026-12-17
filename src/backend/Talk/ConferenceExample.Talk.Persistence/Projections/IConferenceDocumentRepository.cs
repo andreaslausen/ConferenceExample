@@ -10,5 +10,5 @@ public interface IConferenceDocumentRepository
         DateTimeOffset? submissionDeadline,
         long version
     );
-    Task UpdateStatus(Guid conferenceId, string status, bool programPublished, long version);
+    Task UpdateStatus(Guid conferenceId, string status, long version);
 }
