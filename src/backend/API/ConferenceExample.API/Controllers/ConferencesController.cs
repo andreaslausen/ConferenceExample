@@ -175,6 +175,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> AcceptTalk(Guid conferenceId, Guid talkId)
     {
         return (await conferenceService.AcceptTalk(conferenceId, talkId)).Match(NoContent);
@@ -186,6 +187,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> RejectTalk(Guid conferenceId, Guid talkId)
     {
         return (await conferenceService.RejectTalk(conferenceId, talkId)).Match(NoContent);
@@ -313,6 +315,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> RemoveRoom(Guid conferenceId, Guid roomId)
     {
         return (await conferenceService.RemoveRoom(conferenceId, roomId)).Match(NoContent);

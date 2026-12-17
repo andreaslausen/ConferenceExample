@@ -63,6 +63,19 @@ room is validated as one final position; don't replace that with two separate ca
 `UnscheduleTalk` takes any talk that has a slot (also a rejected one) out of the schedule again; one
 `TalkUnscheduledEvent` clears slot and room (`DELETE .../talks/{talkId}/schedule`, 409 without a slot).
 
+### The published program is locked
+
+Once the conference status is `ProgramPublished` (which can't be undone), the Conference aggregate refuses
+`AcceptTalk`, `RejectTalk`, `ScheduleTalk`, `AssignTalkToRoom` and `UnscheduleTalk` with a `DomainException` (409),
+so the program can't drift from what was published. `RemoveRoom` refuses (409) any room a talk of the conference
+still has, regardless of status. There is no way to unpublish; that is deliberate.
+
+The Talk BC deliberately has no matching lock: a talk belongs to its speaker and is reused across conferences, so
+editing or deleting it must stay possible even while one conference has it in a published program (the speaker may be
+reworking it for the next one). That is safe because a submission is a snapshot (`TalkSubmittedToConferenceEvent`) and the
+conference's program shows that snapshot, not the live talk. Don't add a check that ties `EditTalk`/`DeleteTalk` to a
+conference's state.
+
 ### Co-speakers
 
 The owner (and only the owner) manages a talk's co-speakers via `Talk.AddCoSpeaker` /
@@ -198,7 +211,9 @@ events of the same aggregate have been applied. When you write or change a proje
   nothing. Replicas without a document version of their own guard the same way (`SpeakerDocument`,
   Talk's `ConferenceDocument`).
 - Handlers that move a status forward (Talk's `TalkSubmissionStatusUpdater`, used by the four submission-outcome
-  handlers) only move it forward.
+  handlers) only move it forward. The two decisions (`Accepted`, `Rejected`) are the exception: the organizer may change
+  their mind until the program is published, so a decision applies when its stream version is newer than the last one
+  (`TalkSubmissionDocument.DecisionVersion`).
 - Handlers that act on the write side (Conference's `TalkSubmittedToConferenceEventHandler` registering a submission)
   first check whether the work was already done.
 - If a handler needs data that comes from *another* aggregate's events and it is missing, **throw**

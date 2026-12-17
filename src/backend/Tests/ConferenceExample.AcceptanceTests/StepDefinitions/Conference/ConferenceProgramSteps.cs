@@ -9,6 +9,7 @@ using ConferenceExample.Conference.Application.GetConferenceRooms;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
+using Microsoft.AspNetCore.Mvc;
 using Reqnroll;
 using Xunit;
 
@@ -67,6 +68,51 @@ public class ConferenceProgramSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    [When("the organizer tries to accept the talk")]
+    public async Task WhenTheOrganizerTriesToAcceptTheTalk()
+    {
+        state.SignInAsOrganizer();
+        state.LastResponse = await httpClient.PutAsync(
+            $"/api/conferences/{state.ConferenceId}/talks/{state.TalkId}/accept",
+            null
+        );
+    }
+
+    [When("the organizer tries to reject the talk")]
+    public async Task WhenTheOrganizerTriesToRejectTheTalk()
+    {
+        state.SignInAsOrganizer();
+        state.LastResponse = await httpClient.PutAsync(
+            $"/api/conferences/{state.ConferenceId}/talks/{state.TalkId}/reject",
+            null
+        );
+    }
+
+    [Then("the conference request is refused because the program has been published")]
+    public Task ThenTheRequestIsRefusedBecauseTheProgramHasBeenPublished() =>
+        AssertRefusalMentions("program has been published");
+
+    [Then("the conference request is refused because the room is used by scheduled talks")]
+    public Task ThenTheRequestIsRefusedBecauseTheRoomIsUsed() =>
+        AssertRefusalMentions("used by scheduled talks");
+
+    [Then("the conference schedule eventually shows the talk {string} as {word}")]
+    public async Task ThenTheScheduleEventuallyShowsTheTalkAs(string title, string status)
+    {
+        state.SignInAsOrganizer();
+        await Eventually.Succeeds(
+            async () =>
+            {
+                var schedule = await httpClient.GetFromJsonAsync<List<GetConferenceScheduleDto>>(
+                    $"/api/conferences/{state.ConferenceId}/schedule",
+                    ResponseJsonOptions
+                );
+                return schedule?.FirstOrDefault(s => s.Title == title && s.Status == status);
+            },
+            $"GET /api/conferences/{state.ConferenceId}/schedule listing {title} as {status}"
+        );
+    }
+
     [Then("the public program is empty although the talk {string} is scheduled")]
     public async Task ThenTheProgramIsEmptyAlthoughTheTalkIsScheduled(string title)
     {
@@ -112,6 +158,16 @@ public class ConferenceProgramSteps(HttpClient httpClient, ScenarioState state)
 
         Assert.Equal(speaker, entry.SpeakerName);
         Assert.Empty(entry.CoSpeakerNames);
+    }
+
+    private async Task AssertRefusalMentions(string reason)
+    {
+        // The reason a client gets to see is the ProblemDetails' detail.
+        var problem = await state.LastResponse.Content.ReadFromJsonAsync<ProblemDetails>(
+            ResponseJsonOptions
+        );
+        Assert.NotNull(problem);
+        Assert.Contains(reason, problem.Detail);
     }
 
     private async Task<List<GetConferenceProgramDto>> GetPublicProgram()

@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung) **und G-07** (Talk ausplanen); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-07** (Talk ausplanen) **und G-08** (Sperre nach der Veröffentlichung); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -17,8 +17,9 @@ Damit ist der Ablauf von der Konferenzanlage bis zum veröffentlichten Programm 
 Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht komplett neu durchgespielt; geprüft wurden Anlegen,
 Entfernen, Neuladen und Drag & Drop im Editor.
 
-Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden, vor allem ein Programm, das sich nach der
-Veröffentlichung inkonsistent verhält (G-08). Die Planung wird seit G-05 validiert, und ein eingeplanter Talk lässt sich seit G-07 wieder ausplanen.
+Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden. Die Planung wird seit G-05 validiert, ein eingeplanter Talk
+lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden.
+Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigieren; eine Rücknahme der Veröffentlichung gibt es bewusst nicht (siehe „Bewusst nicht Teil von G-08“).
 
 ## Status je Prozessschritt
 
@@ -38,7 +39,7 @@ Veröffentlichung inkonsistent verhält (G-08). Die Planung wird seit G-05 valid
 | 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Talk lässt sich wieder ausplanen (G-07 behoben), Tag nur im Editor sichtbar (G-06) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
 | 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
-| 15 | Änderungen nach Veröffentlichung | ❌ | Programm wird inkonsistent (G-08) |
+| 15 | Änderungen nach Veröffentlichung | ✅ mit Einschränkung | Entscheidungen, Zeitplan und Räume in Benutzung sind gesperrt (G-08 behoben); eine gezielte Korrektur des veröffentlichten Programms gibt es nicht |
 
 ## Lücken
 
@@ -65,7 +66,7 @@ bleiben sichtbar). Regeln im Backend: Ende nach Beginn (sonst `409`), derselbe Z
 Talk nicht entfernbar (`409`), fremde Konferenzen `404`. Tests: Domain-Unit-Tests (Mutation-Score 100 %), 7 Gherkin-Szenarien
 (`ConferenceTimeSlots.feature`).
 
-**Bewusst nicht Teil von G-01** (bleibt bei den jeweiligen Findings): Prüfung gegen Konferenztage und Talk-Typ-Dauer (seit G-05 behoben), Tag im öffentlichen Programm (G-06), Sperre nach Veröffentlichung (G-08), Pausen und Rahmenprogramm,
+**Bewusst nicht Teil von G-01** (bleibt bei den jeweiligen Findings): Prüfung gegen Konferenztage und Talk-Typ-Dauer (seit G-05 behoben), Tag im öffentlichen Programm (G-06), Sperre nach Veröffentlichung (seit G-08 behoben), Pausen und Rahmenprogramm,
 Raster aus Talk-Typ-Dauer erzeugen, Umbenennen/Verschieben bestehender Slots.
 
 ### Hoch
@@ -124,7 +125,7 @@ Programm bereits „Für diese Konferenz ist noch kein Programm veröffentlicht.
 `ConferenceQueries.feature` (Programm eines Entwurfs `404`); die bestehenden Programm-Szenarien veröffentlichen das Programm jetzt zuerst.
 
 **Bewusst nicht Teil von G-04:** Vorschau des Programms für den Organizer vor der Veröffentlichung (er plant im Zeitplan-Editor),
-Talks ohne Raum in einem bereits veröffentlichten Programm (G-08).
+Talks ohne Raum in einem bereits veröffentlichten Programm (seit G-08 nicht mehr möglich, weil nach der Veröffentlichung nichts mehr entschieden oder verschoben wird).
 
 **G-05 · Keine Validierung bei der Planung (Backend) — ✅ behoben (16.12.2026)**
 Alle Fälle wurden per API geprüft und mit `204 No Content` akzeptiert:
@@ -158,7 +159,7 @@ jetzt fest am 18./19.05.2027 statt relativ zum heutigen Datum.
 **Bewusst nicht Teil von G-05:** Derselbe Speaker in zwei Räumen zur selben Zeit (der Speaker eines Talks steht nur im Read Model der
 Einreichung, nicht im Conference-Aggregat), die Bindung der Einplanung an definierte Zeitslots (ein Talk kann weiterhin in einen
 beliebigen Zeitraum auf den Konferenztagen gelegt werden), Zeitzonen der Konferenz (ein Slot am späten Abend kann in anderen Zeitzonen
-als UTC auf einem anderen Kalendertag liegen), Sperre nach der Veröffentlichung (G-08), englische Fehlertexte (G-18).
+als UTC auf einem anderen Kalendertag liegen), Sperre nach der Veröffentlichung (seit G-08 behoben), englische Fehlertexte (G-18).
 
 **G-06 · Kein Tageskonzept bei mehrtägigen Konferenzen** (teilweise behoben)
 Seit G-01 zeigt die Zeitspalte im Editor den Wochentag mit Datum, und neue Slots werden pro Tag angelegt. Das öffentliche Programm
@@ -183,21 +184,52 @@ Tests: Domain-Unit-Tests (Mutation-Score 100 %) und sechs Gherkin-Szenarien in `
 von Schedule-Read-Model, Einreichung des Speakers in DB und API, Raum wieder frei, abgelehnter Talk, nicht eingeplanter Talk `409`,
 unbekannter Talk und fremder Organizer `404`).
 
-**Bewusst nicht Teil von G-07:** Sperre des Ausplanens nach der Veröffentlichung des Programms (G-08; bis dahin lässt sich auch bei
-veröffentlichtem Programm ausplanen), Talks mit Slot, aber ohne Raum, sind im Editor weiterhin nicht sichtbar (über die API
+**Bewusst nicht Teil von G-07:** Sperre des Ausplanens nach der Veröffentlichung des Programms (seit G-08 behoben), Talks mit Slot, aber ohne Raum, sind im Editor weiterhin nicht sichtbar (über die API
 ausplanbar), Rückfrage vor dem Ausplanen und Benachrichtigung des Speakers (G-03).
 
-**G-08 · Programm wird nach der Veröffentlichung inkonsistent**
+**G-08 · Programm wird nach der Veröffentlichung inkonsistent — ✅ behoben (16.12.2026)**
 Der Status lässt sich nach der Veröffentlichung nicht zurücksetzen, die Inhalte aber weiterhin ändern. Im Test:
-- Ein im Programm stehender Talk wird abgelehnt → ~~bleibt im öffentlichen Programm~~ (seit G-04 erscheinen nur angenommene Talks im Programm; die Ablehnung nach der Veröffentlichung selbst ist weiterhin möglich).
+- Ein im Programm stehender Talk wird abgelehnt → ~~bleibt im öffentlichen Programm~~ (seit G-04 erscheinen nur angenommene Talks im Programm; die Ablehnung nach der Veröffentlichung selbst war weiterhin möglich).
 - Ein abgelehnter Talk wird nach der Veröffentlichung wieder angenommen (`204`), ohne Raum zu haben → der Talk steht
   ohne Raum in der Programm-API, und das Programm stimmt nicht mehr mit der Veröffentlichungsprüfung überein.
 - Ein Raum mit eingeplanten Talks wird gelöscht (`204`) → der Raumname bleibt im Programm.
 - Der Speaker löscht seinen angenommenen und eingeplanten Talk (`204`) → er bleibt im Programm.
 - Der Speaker ändert den Titel eines angenommenen Talks (`204`) → das Programm zeigt weiter den alten Titel.
 
+Die beiden letzten Punkte sind bei näherem Hinsehen keine Inkonsistenz: Das Programm zeigt den Schnappschuss, mit dem der Talk eingereicht und
+angenommen wurde (`TalkSubmittedToConferenceEvent`), und das ist gewollt. Ein Talk gehört dem Speaker und kann bei mehreren Konferenzen eingereicht
+werden; er muss sich auch dann weiter überarbeiten oder löschen lassen, wenn eine Konferenz ihn schon im veröffentlichten Programm hat (zum Beispiel
+für die nächste Konferenz).
+
 Empfehlung: nach der Veröffentlichung Änderungen sperren oder gezielt ermöglichen (mit Programmaktualisierung und
-Benachrichtigung), Löschen/Bearbeiten angenommener Talks einschränken, Räume und Talk-Typen in Benutzung nicht löschbar machen.
+Benachrichtigung), Räume und Talk-Typen in Benutzung nicht löschbar machen.
+
+**Umsetzung:** Es wurde die Variante „sperren“ gewählt. Je nachdem, welcher Kontext die Information hat, greift die Sperre an anderer Stelle:
+- **Conference-BC:** Das Aggregat `Conference` verweigert in `AcceptTalk`, `RejectTalk`, `ScheduleTalk`, `AssignTalkToRoom` und `UnscheduleTalk`
+  alles, sobald der Status „Programm veröffentlicht“ ist (`409`, Begründung „The program has been published and can no longer be changed. …“).
+  Dazu gehört auch das erneute Annehmen eines abgelehnten Talks. `RemoveRoom` verweigert (`409`) jeden Raum, den ein Talk der Konferenz als Raum hat,
+  unabhängig vom Status (die Meldung nennt den Raum); auch ein abgelehnter Talk mit altem Raum zählt, bis er ausgeplant ist. Talk-Typen waren bereits
+  nur im Status „Entwurf“ löschbar (`EnsureIsEditable`), also nie, wenn Einreichungen existieren können; dort war nichts zu ändern.
+- **Talk-BC:** Bearbeiten und Löschen eines Talks bleiben bewusst auch dann möglich, wenn eine Konferenz ihn in ihrem veröffentlichten Programm hat.
+  Das Programm zeigt den Schnappschuss der Einreichung und folgt späteren Änderungen am Talk ohnehin nicht; der Talk gehört dem Speaker und wird
+  über Konferenzen hinweg wiederverwendet. Eine erste Fassung hatte das Talk-BC dafür gesperrt (Replikat der Veröffentlichung, `409`); das wurde
+  wieder entfernt, weil es den Speaker daran hinderte, den Talk für die nächste Konferenz zu überarbeiten.
+- **Korrektur der Entscheidungs-Projektion:** Beim Prüfen fiel auf, dass das Talk-BC einen späteren Wechsel der Entscheidung nie übernommen hat
+  (`TalkSubmissionStatusUpdater` bewegte den Status nur „vorwärts“, Annehmen und Ablehnen galten als gleiche Stufe). Wer erst abgelehnt und dann
+  angenommen wurde, blieb für den Speaker „Abgelehnt“. Entscheidungen werden jetzt über die
+  Stream-Version (`decisionVersion` an der Einreichung) übernommen, wenn sie neuer sind als die letzte.
+- **UI:** Zeitplan-Editor: Hinweis „Das Programm ist veröffentlicht …“, Talks nicht mehr ziehbar, „Ausplanen“ entfällt. Einreichungen: Hinweis, „Annehmen“ und
+  „Ablehnen“ sind deaktiviert. Raum löschen zeigt bei einer Ablehnung die Begründung des Servers in der Meldung.
+- **Tests:** Domain-Unit-Tests (Mutation-Score 100 %), neues Gherkin-Feature `ConferencePublishedProgram.feature` (6 Szenarien: ablehnen, annehmen,
+  verschieben/Raum, ausplanen, Raum löschen mit und ohne Talks), zwei Szenarien in
+  `ConferenceRooms.feature` und „The speaker sees the organizer's changed mind“ in `TalkDecision.feature`.
+
+**Bewusst nicht Teil von G-08:** Eine gezielte Möglichkeit, das Programm nach der Veröffentlichung doch noch zu ändern (Rücknahme der Veröffentlichung oder
+Änderungen mit Programmaktualisierung und Benachrichtigung): Die Veröffentlichung bleibt endgültig, ein Tippfehler im Programm lässt sich danach nicht mehr beheben.
+Auch nach der Veröffentlichung weiter möglich ist, dass der Speaker seinen Talk bearbeitet oder löscht; das Programm zeigt weiterhin den eingereichten Stand.
+Dass das Programm dadurch vom aktuellen Talk abweichen kann, ist nicht gelöst (zum Beispiel ein Hinweis an den Speaker oder eine Möglichkeit, den Programmeintrag
+zu aktualisieren); das gehört zur gezielten Änderung des Programms.
+Außerdem nicht enthalten: ein Hinweis im Raum-UI, welche Räume in Benutzung sind, und englische Fehlertexte (G-18).
 
 **G-09 · Organizer-Rolle ist frei wählbar**
 Bei der Registrierung wählt jede Person selbst „Organizer“ (Screenshot `02-registrierung-organizer.png`). Es gibt keine
@@ -228,7 +260,7 @@ Vergangenheit; doppelter Konferenzname; Passwort `1` und die E-Mail `keine-mail`
 (Pflichtfelder, Ende vor Beginn) ab, die API selbst nicht durchgängig.
 
 **G-14 · Räume und Talk-Typen sind nur anlegen/löschen**
-Kein Umbenennen oder Ändern der Dauer, keine Kapazität am Raum, kein Hinweis, wenn ein Raum oder Talk-Typ schon verwendet wird.
+Kein Umbenennen oder Ändern der Dauer, keine Kapazität am Raum. Ein Raum, in dem Talks eingeplant sind, lässt sich seit G-08 nicht mehr löschen; einen Hinweis vorab gibt es nicht, nur die Meldung beim Löschen. Ein Talk-Typ lässt sich nur im Status „Entwurf“ löschen, wenn noch keine Einreichung existieren kann.
 
 **G-15 · Konferenz nach Öffnen des Call for Speakers nicht mehr korrigierbar**
 Ab diesem Status steht „Nicht bearbeitbar“ (Screenshot `08-call-for-speakers-geoeffnet.png`). Tippfehler in Name, Datum oder Ort
@@ -250,7 +282,7 @@ Profil nur aus Vor-/Nachname und Biografie (kein Foto, keine Firma, keine Links)
 
 **G-20 · Konsolenfehler** — `GET /api/Speakers/profile` liefert `404`, solange es noch kein Profil gibt (erwartetes Verhalten, aber Fehler in der Konsole).
 
-**G-21 · Entscheidungen ohne Rückfrage** — „Ablehnen“ wirkt sofort ohne Bestätigung und ohne Begründung; ein abgelehnter Talk lässt sich mit
+**G-21 · Entscheidungen ohne Rückfrage** — „Ablehnen“ wirkt sofort ohne Bestätigung und ohne Begründung; ein abgelehnter Talk lässt sich (bis zur Veröffentlichung) mit
 einem Klick wieder annehmen.
 
 **G-22 · Datumsfelder uneinheitlich** — Beim Anlegen nur Datum, beim Bearbeiten Datum mit Uhrzeit (`datetime-local`, Anzeige in Ortszeit).
@@ -259,7 +291,7 @@ einem Klick wieder annehmen.
 
 - Sicht eines Co-Speakers auf den gemeinsamen Talk (der Test-Workshop wurde im Zuge von G-08 gelöscht)
 - Derselbe Talk mehrfach bei derselben Konferenz; Speaker-Überschneidungen im Zeitplan
-- Löschen eines verwendeten Talk-Typs
+- Löschen eines verwendeten Talk-Typs (im Code gelesen: nur im Status „Entwurf“ möglich, dort kann es keine Einreichung geben; nicht ausgelöst)
 - Sperre der Veröffentlichung bei nicht eingeplanten Talks oder ohne angenommene Talks (nur im Code gelesen, nicht ausgelöst)
 - Talk anlegen ohne Speaker-Profil
 - Ablauf der Anmeldung (Token), Browser-Vielfalt, Tastaturbedienung/Barrierefreiheit, Performance, Mehrbenutzer-Last

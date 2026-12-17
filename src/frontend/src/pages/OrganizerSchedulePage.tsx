@@ -144,13 +144,16 @@ function TalkCard({ talk, isDragging = false }: { talk: ScheduledTalk; isDraggin
 /* ── Draggable sidebar item ──────────────────────────────────── */
 function DraggableTalk({
   talk,
+  locked,
   onUnschedule,
 }: {
   talk: ScheduledTalk;
+  locked: boolean;
   onUnschedule?: (talk: ScheduledTalk) => void;
 }) {
   // Only accepted talks can be planned; a talk rejected after it was scheduled stays where it is.
-  const movable = talk.status === "Accepted";
+  // Once the program is published, nothing moves any more.
+  const movable = talk.status === "Accepted" && !locked;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: talk.id,
     data: { talk },
@@ -167,7 +170,7 @@ function DraggableTalk({
       aria-disabled={!movable}
     >
       <TalkCard talk={talk} />
-      {onUnschedule && talk.slotStart && (
+      {onUnschedule && talk.slotStart && !locked && (
         <button
           type="button"
           // Keeps the click from being taken for the start of a drag.
@@ -188,11 +191,13 @@ function DropCell({
   slot,
   room,
   existing,
+  locked,
   onUnschedule,
 }: {
   slot: TimeSlot;
   room: Room;
   existing: ScheduledTalk | undefined;
+  locked: boolean;
   onUnschedule: (talk: ScheduledTalk) => void;
 }) {
   const dropId = `${slot.key}|${room.id}`;
@@ -206,7 +211,7 @@ function DropCell({
       }`}
     >
       {existing ? (
-        <DraggableTalk talk={existing} onUnschedule={onUnschedule} />
+        <DraggableTalk talk={existing} locked={locked} onUnschedule={onUnschedule} />
       ) : (
         <div className="min-h-[3.5rem]" />
       )}
@@ -217,7 +222,7 @@ function DropCell({
 /* ── Drop zone for talks that are taken out of the schedule ───── */
 const UNSCHEDULED_DROP_ID = "unscheduled";
 
-function UnscheduledZone({ talks }: { talks: ScheduledTalk[] }) {
+function UnscheduledZone({ talks, locked }: { talks: ScheduledTalk[]; locked: boolean }) {
   const { setNodeRef, isOver } = useDroppable({
     id: UNSCHEDULED_DROP_ID,
     data: { unschedule: true },
@@ -234,7 +239,7 @@ function UnscheduledZone({ talks }: { talks: ScheduledTalk[] }) {
       </p>
       <div className="min-h-[3.5rem] space-y-2">
         {talks.map((t) => (
-          <DraggableTalk key={t.id} talk={t} />
+          <DraggableTalk key={t.id} talk={t} locked={locked} />
         ))}
       </div>
     </aside>
@@ -251,6 +256,7 @@ export default function OrganizerSchedulePage() {
   const [timeSlots, setTimeSlots] = useState<ConferenceTimeSlot[]>([]);
   const [conferenceStart, setConferenceStart] = useState<string | null>(null);
   const [conferenceEnd, setConferenceEnd] = useState<string | null>(null);
+  const [programPublished, setProgramPublished] = useState(false);
   const [slotDay, setSlotDay] = useState("");
   const [slotFrom, setSlotFrom] = useState(DEFAULT_START);
   const [slotTo, setSlotTo] = useState(DEFAULT_END);
@@ -277,6 +283,7 @@ export default function OrganizerSchedulePage() {
       setTimeSlots(slotsRes.data ?? []);
       setConferenceStart(conferenceRes.data?.startDate ?? null);
       setConferenceEnd(conferenceRes.data?.endDate ?? null);
+      setProgramPublished(conferenceRes.data?.status === "ProgramPublished");
       setSlotDay(toDateInputValue(conferenceRes.data?.startDate) ?? "");
       const last = [...(slotsRes.data ?? [])].sort(
         (a, b) => new Date(a.end).getTime() - new Date(b.end).getTime(),
@@ -500,6 +507,12 @@ export default function OrganizerSchedulePage() {
       />
       <h1 className="mb-6 text-2xl font-semibold">Zeitplan-Editor</h1>
 
+      {programPublished && (
+        <p className="text-muted-foreground mb-4 text-sm">
+          Das Programm ist veröffentlicht. Talks lassen sich nicht mehr verschieben oder ausplanen.
+        </p>
+      )}
+
       {rooms.length === 0 && (
         <p className="text-muted-foreground mb-4 text-sm">
           Es sind noch keine Räume angelegt. Lege zuerst{" "}
@@ -591,7 +604,7 @@ export default function OrganizerSchedulePage() {
         <div className="flex gap-4">
           {/* Sidebar: unscheduled accepted talks, also the target for taking a talk out again */}
           {(unscheduled.length > 0 || hasScheduledTalks) && (
-            <UnscheduledZone talks={unscheduled} />
+            <UnscheduledZone talks={unscheduled} locked={programPublished} />
           )}
 
           {/* Grid */}
@@ -646,6 +659,7 @@ export default function OrganizerSchedulePage() {
                             slot={slot}
                             room={room}
                             existing={existing}
+                            locked={programPublished}
                             onUnschedule={handleUnschedule}
                           />
                         );

@@ -11,8 +11,8 @@ namespace ConferenceExample.Talk.Persistence.EventHandlers;
 ///
 /// All of these events are raised by the Conference BC, so <c>storedEvent.AggregateId</c> is the
 /// ConferenceId and the talk is identified by the payload's TalkId. The Conference's stream
-/// version is deliberately not stamped onto the document: it belongs to another aggregate's
-/// history.
+/// version is stamped onto the document only for decisions, which can follow one another (see
+/// <see cref="TalkSubmissionDocument.DecisionVersion"/>); the receipt and the refusal can not.
 /// </summary>
 public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submissionRepository)
 {
@@ -33,19 +33,35 @@ public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submi
             );
         }
 
-        // Events are delivered at least once, and a late repeat of an earlier outcome must not
-        // set the submission back (Accepted -> Submitted).
-        if (
+        if (IsDecision(status))
+        {
+            // The organizer may change their mind (accept after reject and vice versa) until the
+            // program is published, so a decision is not "forward" or "backward" by itself. It
+            // applies when it is newer than the one the document reflects, which also keeps a
+            // repeat or a late delivery of an older decision from undoing a newer one.
+            if (storedEvent.Version <= document.DecisionVersion)
+                return;
+
+            document.DecisionVersion = storedEvent.Version;
+        }
+        else if (
+            // Events are delivered at least once, and a late repeat of an earlier outcome must not
+            // set the submission back (Accepted -> Submitted).
             Enum.TryParse<SubmissionStatus>(document.Status, out var current)
             && Stage(current) >= Stage(status)
         )
+        {
             return;
+        }
 
         document.Status = status.ToString();
         document.Reason = reason;
 
         await submissionRepository.Update(document);
     }
+
+    private static bool IsDecision(SubmissionStatus status) =>
+        status is SubmissionStatus.Accepted or SubmissionStatus.Rejected;
 
     // Pending, then either the conference's receipt or a refusal, then its decision.
     private static int Stage(SubmissionStatus status) =>

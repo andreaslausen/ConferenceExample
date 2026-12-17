@@ -267,7 +267,7 @@ bus ..> conf : talk submitted
 | One handler per event of the context's own stream; they project into `talk_readmodels`. `TalkSubmittedToConferenceEventHandler` additionally creates the submission as `Pending` in `talk_submission_readmodels`.
 
 | Submission outcome handlers (`TalkSubmissionRegisteredEventHandler`, `TalkSubmissionRejectedEventHandler`, `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`)
-| One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted` or `Rejected` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward.
+| One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted` or `Rejected` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.
 
 | `SpeakerProfileCreatedEventHandler`, `ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `ConferenceDetailsUpdatedEventHandler`
 | Maintain `talk_speaker_replica` and `talk_conference_replica`.

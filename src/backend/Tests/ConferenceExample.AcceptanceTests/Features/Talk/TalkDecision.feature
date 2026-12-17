@@ -25,6 +25,21 @@ Feature: Talk Decision
     When the organizer rejects the talk
     Then the list of the speaker's talks eventually shows the talk "Introduction to DDD" as Rejected at "Test Conference"
 
+  Scenario: The speaker sees the organizer's changed mind
+    Given an organizer is registered
+    And a conference exists
+    And a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk
+    Then the list of the speaker's talks eventually shows the talk "Introduction to DDD" as Accepted at "Test Conference"
+    When the organizer rejects the talk
+    Then the list of the speaker's talks eventually shows the talk "Introduction to DDD" as Rejected at "Test Conference"
+    When the organizer accepts the talk
+    Then the list of the speaker's talks eventually shows the talk "Introduction to DDD" as Accepted at "Test Conference"
+
   Scenario: The speaker sees when and where an accepted talk takes place
     Given an organizer is registered
     And a conference exists
