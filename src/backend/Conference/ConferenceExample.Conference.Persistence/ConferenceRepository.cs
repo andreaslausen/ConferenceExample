@@ -24,6 +24,7 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         [nameof(TalkRejectedEvent)] = typeof(TalkRejectedEvent),
         [nameof(TalkScheduledEvent)] = typeof(TalkScheduledEvent),
         [nameof(TalkAssignedToRoomEvent)] = typeof(TalkAssignedToRoomEvent),
+        [nameof(TalkUnscheduledEvent)] = typeof(TalkUnscheduledEvent),
         [nameof(TalkTypeDefinedEvent)] = typeof(TalkTypeDefinedEvent),
         [nameof(TalkTypeRemovedEvent)] = typeof(TalkTypeRemovedEvent),
         [nameof(RoomAddedEvent)] = typeof(RoomAddedEvent),

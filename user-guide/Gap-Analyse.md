@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich) **und G-05** (Validierung der Planung); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung) **und G-07** (Talk ausplanen); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -18,7 +18,7 @@ Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht k
 Entfernen, Neuladen und Drag & Drop im Editor.
 
 Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden, vor allem ein Programm, das sich nach der
-Veröffentlichung inkonsistent verhält (G-08). Die Planung wird seit G-05 validiert.
+Veröffentlichung inkonsistent verhält (G-08). Die Planung wird seit G-05 validiert, und ein eingeplanter Talk lässt sich seit G-07 wieder ausplanen.
 
 ## Status je Prozessschritt
 
@@ -35,7 +35,7 @@ Veröffentlichung inkonsistent verhält (G-08). Die Planung wird seit G-05 valid
 | 9 | Organizer: Einreichungen prüfen | ✅ | Inhalte im Detail-Sheet sichtbar (G-02 behoben), Review-Prozess bleibt minimal (G-16) |
 | 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Keine Begründung, keine Benachrichtigung (G-03, G-21) |
 | 11 | Speaker sieht Entscheidung | ✅ mit Einschränkung | Status in „Meine Talks“, Zeit und Raum auf der Detailseite (G-03 teilweise behoben); keine Mail, Co-Speaker sehen nichts |
-| 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Tag nur im Editor sichtbar (G-06) |
+| 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Talk lässt sich wieder ausplanen (G-07 behoben), Tag nur im Editor sichtbar (G-06) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
 | 14 | Öffentliches Programm ansehen | ⚠️ | Funktioniert, aber sehr knapp (G-10) |
 | 15 | Änderungen nach Veröffentlichung | ❌ | Programm wird inkonsistent (G-08) |
@@ -166,9 +166,26 @@ zeigt weiterhin nur Uhrzeiten.
 Ursprünglicher Befund: Raster und öffentliches Programm zeigten nur Uhrzeiten. Welcher Tag gemeint ist (18. oder 19.05.), ist nirgends sichtbar
 oder auswählbar (`28-zeitplan-nach-drop.png`, `37-oeffentliches-programm.png`).
 
-**G-07 · Talk lässt sich nicht ausplanen**
+**G-07 · Talk lässt sich nicht ausplanen — ✅ behoben (16.12.2026)**
 Es gibt keinen Endpunkt und keine Aktion, um einen Talk wieder auf „nicht eingeplant“ zu setzen. Ein einmal eingeplanter
 Talk (auch ein später abgelehnter) behält seinen Slot.
+
+**Umsetzung:** `DELETE /api/Conferences/{conferenceId}/talks/{talkId}/schedule` (nur Organizer der Konferenz) ruft
+`Conference.UnscheduleTalk` auf und liefert `204`. Das Aggregat raised ein neues Event `TalkUnscheduledEvent`; der Talk verliert damit
+Zeit **und** Raum (ein Raum ohne Zeit ist nicht erlaubt), sein Status bleibt unverändert. Regeln: nur Talks mit Slot (sonst `409`), ein
+Talk, der nicht zur Konferenz gehört, und eine fremde Konferenz liefern `404`. Auch ein nach dem Einplanen abgelehnter Talk lässt sich
+ausplanen; ein ausgeplanter Talk gibt seinen Raum sofort wieder frei und lässt sich erneut einplanen. Je ein neuer Event-Handler
+(`TalkUnscheduledEventHandler`) setzt Slot und Raum auf `null` im Read Model der Konferenz (Zeitplan und Programm lesen daraus) und im
+Einreichungs-Read-Model des Talk-BC (Speaker-Sicht aus G-03, mit demselben Versionsschutz wie die Einplanungs-Events). Im
+Zeitplan-Editor hat jeder eingeplante Talk die Aktion „Ausplanen“; alternativ lässt er sich in die Spalte „Nicht eingeplant“ ziehen
+(sie erscheint jetzt auch, solange Talks eingeplant sind). Dadurch werden auch abgelehnte Talks mit Slot sichtbar und ausplanbar.
+Tests: Domain-Unit-Tests (Mutation-Score 100 %) und sechs Gherkin-Szenarien in `ConferenceScheduling.feature` (Ausplanen mit Prüfung
+von Schedule-Read-Model, Einreichung des Speakers in DB und API, Raum wieder frei, abgelehnter Talk, nicht eingeplanter Talk `409`,
+unbekannter Talk und fremder Organizer `404`).
+
+**Bewusst nicht Teil von G-07:** Sperre des Ausplanens nach der Veröffentlichung des Programms (G-08; bis dahin lässt sich auch bei
+veröffentlichtem Programm ausplanen), Talks mit Slot, aber ohne Raum, sind im Editor weiterhin nicht sichtbar (über die API
+ausplanbar), Rückfrage vor dem Ausplanen und Benachrichtigung des Speakers (G-03).
 
 **G-08 · Programm wird nach der Veröffentlichung inkonsistent**
 Der Status lässt sich nach der Veröffentlichung nicht zurücksetzen, die Inhalte aber weiterhin ändern. Im Test:

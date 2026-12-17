@@ -2339,6 +2339,104 @@ public class ConferenceTests
         Assert.Contains("no dates yet", exception.Message);
     }
 
+    [Fact]
+    public void UnscheduleTalk_ScheduledTalkInARoom_RemovesSlotAndRoom()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.UnscheduleTalk(talkIds[0]);
+
+        // Assert
+        var talk = Assert.Single(conference.Talks);
+        Assert.Null(talk.Slot);
+        Assert.Null(talk.Room);
+        Assert.Equal(TalkStatus.Accepted, talk.Status);
+        var unscheduled = Assert.IsType<TalkUnscheduledEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal((Guid)conference.Id.Value, unscheduled.AggregateId);
+        Assert.Equal((Guid)talkIds[0].Value, unscheduled.TalkId);
+    }
+
+    [Fact]
+    public void UnscheduleTalk_TalkWithSlotButWithoutRoom_RemovesTheSlot()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen());
+
+        // Act
+        conference.UnscheduleTalk(talkIds[0]);
+
+        // Assert
+        Assert.Null(conference.Talks[0].Slot);
+    }
+
+    [Fact]
+    public void UnscheduleTalk_TalkRejectedAfterScheduling_RemovesSlotAndRoom()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.RejectTalk(talkIds[0]);
+
+        // Act
+        conference.UnscheduleTalk(talkIds[0]);
+
+        // Assert
+        var talk = Assert.Single(conference.Talks);
+        Assert.Null(talk.Slot);
+        Assert.Null(talk.Room);
+        Assert.Equal(TalkStatus.Rejected, talk.Status);
+    }
+
+    [Fact]
+    public void UnscheduleTalk_TalkWithoutSlot_ThrowsDomainException()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+        conference.ClearUncommittedEvents();
+
+        // Act & Assert
+        var exception = Assert.Throws<DomainException>(() => conference.UnscheduleTalk(talkIds[0]));
+        Assert.Contains("not scheduled", exception.Message);
+        Assert.Empty(conference.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void UnscheduleTalk_UnknownTalk_ThrowsNotPartOfConferenceException()
+    {
+        // Arrange
+        var (conference, _, _) = CreateConferenceWithTalks(1);
+
+        // Act & Assert
+        Assert.Throws<NotPartOfConferenceException>(() =>
+            conference.UnscheduleTalk(new TalkId(GuidV7.NewGuid()))
+        );
+    }
+
+    [Fact]
+    public void UnscheduleTalk_FreesTheRoomAndTheTalkCanBeScheduledAgain()
+    {
+        // Arrange
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.UnscheduleTalk(talkIds[0]);
+
+        // Act
+        conference.ScheduleTalk(talkIds[1], NineToTen(), roomIds[0]);
+        conference.ScheduleTalk(talkIds[0], NineToTen());
+
+        // Assert
+        Assert.Equal(NineToTen(), conference.Talks[0].Slot);
+        Assert.Null(conference.Talks[0].Room);
+        Assert.Equal(roomIds[0], conference.Talks[1].Room!.Id);
+    }
+
     /// <summary>
     /// A conference on 18 and 19 May 2027 in call-for-speakers status, with the given number of
     /// submitted (and by default accepted) talks of one talk type, and two rooms.

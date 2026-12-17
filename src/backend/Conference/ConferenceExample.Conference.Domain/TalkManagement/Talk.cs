@@ -34,5 +34,11 @@ public class Talk
 
     internal void Schedule(Time slot) => Slot = slot;
 
+    internal void Unschedule()
+    {
+        Slot = null;
+        Room = null;
+    }
+
     internal void AssignRoom(RoomId roomId, Text roomName) => Room = new Room(roomId, roomName);
 }

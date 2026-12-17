@@ -19,6 +19,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
@@ -45,6 +46,7 @@ public static class TalkEventSubscriptions
     private const string TalkRejectedEventType = "TalkRejectedEvent";
     private const string TalkScheduledEventType = "TalkScheduledEvent";
     private const string TalkAssignedToRoomEventType = "TalkAssignedToRoomEvent";
+    private const string TalkUnscheduledEventType = "TalkUnscheduledEvent";
     private const string SpeakerProfileCreatedEventType = "SpeakerProfileCreatedEvent";
     private const string ConferenceCreatedEventType = "ConferenceCreatedEvent";
     private const string ConferenceRenamedEventType = "ConferenceRenamedEvent";
@@ -145,6 +147,12 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             TalkAssignedToRoomEventType,
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkUnscheduledEventHandler>(
+            eventBus,
+            scopeFactory,
+            TalkUnscheduledEventType,
             (h, e) => h.Handle(e)
         );
 

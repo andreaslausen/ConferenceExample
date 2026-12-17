@@ -1227,7 +1227,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <td class="tableblock halign-left valign-top"><p class="tableblock">The entry point for submissions. It loads the <code>Conference</code> and calls <code>SubmitTalk</code>; the aggregate raises <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>. On registration it writes the snapshot, combined with the speaker details from the local replica, to <code>conference_talk_readmodels</code>. If the conference does not exist, it publishes a transient rejection that is not persisted.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>, <code>TalkScheduledEventHandler</code>, <code>TalkAssignedToRoomEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>, <code>TalkScheduledEventHandler</code>, <code>TalkAssignedToRoomEventHandler</code>, <code>TalkUnscheduledEventHandler</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Keep the talk&#8217;s document in <code>conference_talk_readmodels</code> in step with the conference&#8217;s own decisions, through the shared <code>ConferenceTalkDocumentUpdater</code>.</p></td>
 </tr>
 <tr>
@@ -2769,7 +2769,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-16 07:44:56 UTC
+Last updated 2026-12-16 20:55:31 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

@@ -5,6 +5,10 @@ using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.Conference.Application.AssignTalkToRoom;
 using ConferenceExample.Conference.Application.GetConferenceSchedule;
 using ConferenceExample.Conference.Application.ScheduleTalk;
+using ConferenceExample.Conference.Domain.ConferenceManagement;
+using ConferenceExample.Conference.Domain.TalkManagement;
+using ConferenceExample.Conference.Domain.ValueObjects.Ids;
+using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 using Xunit;
 
@@ -84,6 +88,79 @@ public class ConferenceSchedulingSteps(HttpClient httpClient, ScenarioState stat
             $"/api/conferences/{state.ConferenceId}/talks/{state.TalkId}/room",
             new AssignTalkToRoomDto { RoomId = state.RoomIds[roomName] }
         );
+    }
+
+    [When("the organizer unschedules the talk")]
+    public async Task WhenTheOrganizerUnschedulesTheTalk()
+    {
+        await WhenTheOrganizerTriesToUnscheduleTheTalk();
+        Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
+    }
+
+    [When("the organizer tries to unschedule the talk")]
+    public async Task WhenTheOrganizerTriesToUnscheduleTheTalk()
+    {
+        state.SignInAsOrganizer();
+        state.LastResponse = await httpClient.DeleteAsync(
+            $"/api/conferences/{state.ConferenceId}/talks/{state.TalkId}/schedule"
+        );
+    }
+
+    [When("the other organizer tries to unschedule the talk")]
+    public async Task WhenTheOtherOrganizerTriesToUnscheduleTheTalk()
+    {
+        state.SignInAsOtherOrganizer();
+        state.LastResponse = await httpClient.DeleteAsync(
+            $"/api/conferences/{state.ConferenceId}/talks/{state.TalkId}/schedule"
+        );
+    }
+
+    [When("the organizer tries to unschedule a talk that is not part of the conference")]
+    public async Task WhenTheOrganizerTriesToUnscheduleAnUnknownTalk()
+    {
+        state.SignInAsOrganizer();
+        state.LastResponse = await httpClient.DeleteAsync(
+            $"/api/conferences/{state.ConferenceId}/talks/{Guid.CreateVersion7()}/schedule"
+        );
+    }
+
+    [Then("the talk {string} is eventually taken out of the schedule")]
+    public async Task ThenTheTalkIsEventuallyTakenOutOfTheSchedule(string title)
+    {
+        // Persisted state: the conference's talk read model in MongoDB.
+        await Eventually.Succeeds(
+            async () =>
+            {
+                using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+                var repository =
+                    scope.ServiceProvider.GetRequiredService<IConferenceTalkReadModelRepository>();
+                var talks = await repository.GetByConferenceId(
+                    new ConferenceId(new GuidV7(state.ConferenceId))
+                );
+                return talks.FirstOrDefault(t =>
+                    t.Title == title
+                    && t.SlotStart is null
+                    && t.SlotEnd is null
+                    && t.RoomId is null
+                    && t.RoomName is null
+                );
+            },
+            $"Talk {title} of conference {state.ConferenceId} without time and room in the database"
+        );
+
+        // The same through the organizer's schedule endpoint.
+        var entry = await Eventually.Succeeds(
+            async () =>
+                (await GetSchedule()).FirstOrDefault(s =>
+                    s.Title == title
+                    && s.SlotStart is null
+                    && s.SlotEnd is null
+                    && s.RoomId is null
+                    && s.RoomName is null
+                ),
+            $"GET /api/conferences/{state.ConferenceId}/schedule listing {title} without time and room"
+        );
+        Assert.NotNull(entry);
     }
 
     [Then("the talk {string} is in the schedule from {string} to {string} in the room {string}")]

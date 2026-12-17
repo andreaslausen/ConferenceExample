@@ -50,6 +50,7 @@ public interface IConferenceService
     Task<Result> RejectTalk(Guid conferenceId, Guid talkId);
     Task<Result> ScheduleTalk(Guid conferenceId, Guid talkId, ScheduleTalkDto dto);
     Task<Result> AssignTalkToRoom(Guid conferenceId, Guid talkId, AssignTalkToRoomDto dto);
+    Task<Result> UnscheduleTalk(Guid conferenceId, Guid talkId);
     Task<Result<TalkTypeDefinedDto>> DefineTalkType(Guid conferenceId, DefineTalkTypeDto dto);
     Task<Result> RemoveTalkType(Guid conferenceId, Guid talkTypeId);
     Task<Result<IReadOnlyList<GetConferenceTalkTypesDto>>> GetConferenceTalkTypes(

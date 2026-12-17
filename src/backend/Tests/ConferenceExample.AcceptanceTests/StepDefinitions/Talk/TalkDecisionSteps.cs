@@ -97,6 +97,20 @@ public class TalkDecisionSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(document.SlotEnd, submission.SlotEnd);
     }
 
+    [Then("the submission eventually has no time and room any more")]
+    public async Task ThenTheSubmissionEventuallyHasNoTimeAndRoomAnyMore()
+    {
+        var document = await WaitForSubmissionDocument(d =>
+            d.SlotStart is null && d.SlotEnd is null && d.RoomName is null
+        );
+        Assert.NotNull(document);
+
+        var submission = await WaitForSubmissionResponse(s =>
+            s.SlotStart is null && s.SlotEnd is null && s.RoomName is null
+        );
+        Assert.NotNull(submission);
+    }
+
     private async Task<List<GetMyTalksDto>?> GetMyTalks()
     {
         var response = await httpClient.GetAsync("/api/talks/my-talks?page=1&pageSize=50");

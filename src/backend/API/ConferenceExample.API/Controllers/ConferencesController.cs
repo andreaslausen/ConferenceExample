@@ -208,6 +208,18 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
         return (await conferenceService.ScheduleTalk(conferenceId, talkId, dto)).Match(NoContent);
     }
 
+    [HttpDelete("{conferenceId:guid}/talks/{talkId:guid}/schedule", Name = "UnscheduleTalk")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UnscheduleTalk(Guid conferenceId, Guid talkId)
+    {
+        return (await conferenceService.UnscheduleTalk(conferenceId, talkId)).Match(NoContent);
+    }
+
     [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/room", Name = "AssignTalkToRoom")]
     [Authorize(Roles = nameof(UserRole.Organizer))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
