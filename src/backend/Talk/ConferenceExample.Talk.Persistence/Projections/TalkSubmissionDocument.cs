@@ -46,6 +46,14 @@ public class TalkSubmissionDocument
     [BsonElement("decisionVersion")]
     public long DecisionVersion { get; set; } = -1;
 
+    /// <summary>
+    /// The organizer's reason for rejecting the submission, if they gave one (the conference's
+    /// <c>TalkRejectedEvent</c>). Cleared when the talk is accepted afterwards. Not to be confused
+    /// with <see cref="Reason"/>, the technical reason a submission was turned away.
+    /// </summary>
+    [BsonElement("decisionReason")]
+    public string? DecisionReason { get; set; }
+
     [BsonElement("reason")]
     public string? Reason { get; set; }
 

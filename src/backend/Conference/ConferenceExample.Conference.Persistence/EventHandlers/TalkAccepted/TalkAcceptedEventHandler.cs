@@ -10,6 +10,10 @@ namespace ConferenceExample.Conference.Persistence.EventHandlers.TalkAccepted;
 public class TalkAcceptedEventHandler(ConferenceTalkDocumentUpdater updater)
     : ITalkAcceptedEventHandler
 {
-    public Task Handle(StoredEvent storedEvent) =>
-        updater.Apply(storedEvent, document => document.Status = TalkStatus.Accepted.ToString());
+    public Task Handle(StoredEvent storedEvent) => updater.Apply(storedEvent, document =>
+        {
+            document.Status = TalkStatus.Accepted.ToString();
+            // Accepting after a rejection takes the rejection, and its reason, back.
+            document.DecisionReason = null;
+        });
 }

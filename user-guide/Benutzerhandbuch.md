@@ -217,7 +217,7 @@ Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast, j
 
 ![Meine Talks nach der Entscheidung](screenshots/31-meine-talks-nach-entscheidung.png)
 
-Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls. Auch eine geänderte Entscheidung (erst angenommen, dann abgelehnt oder umgekehrt) siehst du hier.
+Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls. Auch eine geänderte Entscheidung (erst angenommen, dann abgelehnt oder umgekehrt) siehst du hier. Hat der Organizer eine Einreichung mit Begründung abgelehnt, steht sie bei der abgelehnten Einreichung unter **Begründung des Organizers**; ohne Begründung steht dort nichts.
 
 Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort angenommener Talk nicht mehr bearbeiten, löschen oder zurückziehen; eine rote Meldung nennt den Grund. Das Programm zeigt den Talk so, wie er angenommen wurde.
 
@@ -230,7 +230,7 @@ Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort ange
 1. Öffne die Konferenz und klicke auf die Kachel **Einreichungen**.
 2. Die Tabelle zeigt alle Einreichungen mit Titel, Speaker und Status. Die Reiter **Alle**, **Ausstehend**, **Angenommen** und **Abgelehnt** filtern die Liste.
 3. Klicke auf den Titel (oder die Zeile), um die Details der Einreichung zu öffnen: Talk-Typ, Speaker und Co-Speaker mit Biografie, Status, Tags und Abstract. Angezeigt wird der Stand zum Zeitpunkt der Einreichung; spätere Änderungen des Speakers erscheinen hier nicht. Zieht ein Speaker seine Einreichung zurück, verschwindet sie aus dieser Tabelle.
-4. Klicke in der Tabelle oder in den Details auf **Annehmen** oder **Ablehnen**. Die Entscheidung gilt sofort, es gibt keine Rückfrage und keine Begründung.
+4. Klicke in der Tabelle oder in den Details auf **Annehmen** oder **Ablehnen**. **Annehmen** gilt sofort. **Ablehnen** fragt vorher nach: Im Dialog kannst du eine **Begründung (optional)** von bis zu 1000 Zeichen eingeben und mit **Ablehnen** bestätigen oder mit **Abbrechen** zurückgehen. Die Begründung sieht der Speaker bei seiner Einreichung; du siehst sie in den Details der abgelehnten Einreichung unter **Begründung der Ablehnung**.
 
 ![Details einer Einreichung](screenshots/22a-einreichung-details.png)
 
@@ -238,7 +238,7 @@ Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort ange
 
 ![Nach dem Ablehnen](screenshots/23-einreichung-ablehnen.png)
 
-Eine Entscheidung kannst du korrigieren, solange das Programm nicht veröffentlicht ist: Bei einem abgelehnten Talk steht wieder **Annehmen** zur Verfügung, bei einem angenommenen Talk **Ablehnen**. Nach der Veröffentlichung (Abschnitt 7) sind beide Schaltflächen deaktiviert.
+Eine Entscheidung kannst du korrigieren, solange das Programm nicht veröffentlicht ist: Bei einem abgelehnten Talk steht wieder **Annehmen** zur Verfügung, bei einem angenommenen Talk **Ablehnen**. Ein abgelehnter Talk wird erst nach einer Rückfrage („… doch annehmen?“) wieder angenommen; die Ablehnung und ihre Begründung entfallen damit. Nach der Veröffentlichung (Abschnitt 7) sind beide Schaltflächen deaktiviert.
 
 ![Alle Einreichungen entschieden](screenshots/24-einreichungen-entschieden.png)
 

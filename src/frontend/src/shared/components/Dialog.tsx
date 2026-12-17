@@ -8,6 +8,8 @@ interface Props {
   onConfirm: () => void;
   confirmLabel?: string;
   variant?: "default" | "destructive";
+  /** Further content between the description and the buttons, e.g. an input. */
+  children?: ReactNode;
 }
 
 export function ConfirmDialog({
@@ -18,6 +20,7 @@ export function ConfirmDialog({
   onConfirm,
   confirmLabel = "Bestätigen",
   variant = "default",
+  children,
 }: Props) {
   if (!open) return null;
 
@@ -40,6 +43,7 @@ export function ConfirmDialog({
         {description && (
           <p className="text-muted-foreground mb-4 text-sm">{description}</p>
         )}
+        {children}
         <div className="flex justify-end gap-2">
           <button
             onClick={onClose}

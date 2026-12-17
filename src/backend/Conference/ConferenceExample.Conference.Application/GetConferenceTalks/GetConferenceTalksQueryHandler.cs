@@ -59,7 +59,8 @@ public class GetConferenceTalksQueryHandler(
                 talk.Tags.ToList(),
                 talk.TalkTypeId,
                 // A talk type removed after the submission has no name any more.
-                talkTypeNames.GetValueOrDefault(talk.TalkTypeId, string.Empty)
+                talkTypeNames.GetValueOrDefault(talk.TalkTypeId, string.Empty),
+                talk.DecisionReason
             ))
             .ToList();
 
