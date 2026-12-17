@@ -206,7 +206,7 @@ Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast, j
 
 Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls. Auch eine geänderte Entscheidung (erst angenommen, dann abgelehnt oder umgekehrt) siehst du hier.
 
-Sobald die Konferenz ihr Programm veröffentlicht hat, lässt sich ein dort angenommener Talk nicht mehr bearbeiten oder löschen; eine rote Meldung nennt den Grund. Das Programm zeigt den Talk so, wie er angenommen wurde.
+Auch nachdem die Konferenz ihr Programm veröffentlicht hat, kannst du den Talk weiter bearbeiten oder löschen, zum Beispiel um ihn für die nächste Konferenz zu überarbeiten. Das Programm zeigt den Talk so, wie er angenommen wurde, und ändert sich dadurch nicht.
 
 ![Angenommener Talk aus Sicht des Speakers](screenshots/33-talk-angenommen-speaker-sicht.png)
 
@@ -311,9 +311,8 @@ Mit der Veröffentlichung wird das Programm festgeschrieben. Alles, was es verä
 - Im **Zeitplan-Editor** lassen sich Talks nicht mehr verschieben, einem anderen Raum zuweisen oder ausplanen. Ein Hinweis oben auf der Seite sagt das, die Karten sind nicht mehr ziehbar und **Ausplanen** entfällt.
 - Bei den **Einreichungen** sind **Annehmen** und **Ablehnen** deaktiviert. Ein abgelehnter Talk bleibt abgelehnt, ein angenommener bleibt angenommen.
 - Ein Raum, in dem ein Talk eingeplant ist, lässt sich nicht löschen.
-- Der Speaker kann einen angenommenen Talk dieser Konferenz weder **bearbeiten** noch **löschen**. Die rote Meldung nennt den Grund (der Text ist derzeit englisch). Abgelehnte Talks und Talks anderer Konferenzen sind nicht betroffen.
 
-Räume ohne Talks, Zeitslots und neue Räume kannst du weiterhin anlegen und entfernen. Eine Rücknahme der Veröffentlichung, um das Programm doch noch zu ändern, gibt es nicht. Prüfe den Plan daher gründlich, bevor du veröffentlichst.
+Räume ohne Talks, Zeitslots und neue Räume kannst du weiterhin anlegen und entfernen. Speaker können ihre Talks auch nach der Veröffentlichung weiter bearbeiten oder löschen; das Programm zeigt weiterhin den Stand, mit dem der Talk angenommen wurde. Eine Rücknahme der Veröffentlichung, um das Programm doch noch zu ändern, gibt es nicht. Prüfe den Plan daher gründlich, bevor du veröffentlichst.
 
 ## 8. Besucher: Programm ansehen
 

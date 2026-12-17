@@ -5,7 +5,6 @@ using ConferenceExample.Talk.Persistence.EventHandlers;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
 using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
-using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceStatusChanged;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
@@ -71,8 +70,6 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<MongoDbConferenceReplica>()
         );
 
-        services.AddScoped<IPublishedProgramReplica, MongoDbPublishedProgramReplica>();
-
         // Event Handlers (one per event)
         services.AddScoped<ITalkCreatedEventHandler, TalkCreatedEventHandler>();
         services.AddScoped<ITalkTitleEditedEventHandler, TalkTitleEditedEventHandler>();
@@ -105,10 +102,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<
             IConferenceDetailsUpdatedEventHandler,
             ConferenceDetailsUpdatedEventHandler
-        >();
-        services.AddScoped<
-            IConferenceStatusChangedEventHandler,
-            ConferenceStatusChangedEventHandler
         >();
         services.AddScoped<TalkSubmissionStatusUpdater>();
         services.AddScoped<TalkSubmissionScheduleUpdater>();

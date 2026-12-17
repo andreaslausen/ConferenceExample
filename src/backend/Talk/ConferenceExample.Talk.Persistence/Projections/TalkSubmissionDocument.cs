@@ -10,8 +10,6 @@ namespace ConferenceExample.Talk.Persistence.Projections;
 /// </summary>
 public class TalkSubmissionDocument
 {
-    public const string CollectionName = "talk_submission_readmodels";
-
     public static string BuildId(Guid talkId, Guid conferenceId) => $"{talkId}_{conferenceId}";
 
     [BsonId]

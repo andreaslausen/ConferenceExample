@@ -68,10 +68,13 @@ room is validated as one final position; don't replace that with two separate ca
 Once the conference status is `ProgramPublished` (which can't be undone), the Conference aggregate refuses
 `AcceptTalk`, `RejectTalk`, `ScheduleTalk`, `AssignTalkToRoom` and `UnscheduleTalk` with a `DomainException` (409),
 so the program can't drift from what was published. `RemoveRoom` refuses (409) any room a talk of the conference
-still has, regardless of status. The Talk BC has to apply the same lock to the speaker's own side: it can't see the
-conference, so `IPublishedProgramReplica` (see below) answers "was this talk accepted by a conference with a published
-program?", and `EditTalkCommandHandler`/`DeleteTalkCommandHandler` return `Error.Conflict` (409) when it does. There is no
-way to unpublish; that is deliberate.
+still has, regardless of status. There is no way to unpublish; that is deliberate.
+
+The Talk BC deliberately has no matching lock: a talk belongs to its speaker and is reused across conferences, so
+editing or deleting it must stay possible even while one conference has it in a published program (the speaker may be
+reworking it for the next one). That is safe because a submission is a snapshot (`TalkSubmittedToConferenceEvent`) and the
+conference's program shows that snapshot, not the live talk. Don't add a check that ties `EditTalk`/`DeleteTalk` to a
+conference's state.
 
 ### Co-speakers
 
@@ -102,10 +105,6 @@ domain events — never a synchronous call or a shared model across the boundary
   `*ReadModelRepository` and not covered by the CQRS rule below.
 - `Talk.Domain.ConferenceManagement.IConferenceReplica` — conference names, so a speaker's
   submission list reads as names rather than ids. Display data only.
-- `Talk.Domain.ConferenceManagement.IPublishedProgramReplica` — "is this talk part of a published program?". Combines the
-  submission read model (status `Accepted`, set by the Conference BC's decisions) with the conference replica's
-  `programPublished` flag (set by `ConferenceStatusChangedEventHandler`) at read time, so it doesn't depend on the order in
-  which the two events arrive. Command handlers use it; it is a `*Replica`, not a `*ReadModelRepository`.
 - `Conference.Persistence.Projections.ISpeakerDocumentRepository` — speaker profiles, read once
   when a submission is registered to freeze the speaker's details into it.
 
