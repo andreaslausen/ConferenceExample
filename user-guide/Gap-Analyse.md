@@ -39,7 +39,7 @@ Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigie
 | 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Talk lässt sich wieder ausplanen (G-07 behoben), Tag im Editor und im Programm sichtbar (G-06 behoben) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
 | 14 | Öffentliches Programm ansehen | ✅ mit Einschränkung | Talk-Typ, Tags, Abstract, Filter und Kalenderexport (.ics), Kopfzeile am Smartphone behoben (G-10 teilweise behoben); Sprache und Level des Talks (G-17); keine Speaker-Profile, Merkliste, PDF |
-| 15 | Änderungen nach Veröffentlichung | ✅ mit Einschränkung | Entscheidungen, Zeitplan, Räume in Benutzung, angenommene Talks und die Stammdaten der Konferenz sind gesperrt (G-08, G-15 behoben); eine gezielte Korrektur des veröffentlichten Programms gibt es nicht |
+| 15 | Änderungen nach Veröffentlichung | ✅ mit Einschränkung | Entscheidungen, Zeitplan, Räume in Benutzung und die Stammdaten der Konferenz sind gesperrt (G-08, G-15 behoben); eine gezielte Korrektur des veröffentlichten Programms gibt es nicht |
 
 ## Lücken
 
@@ -237,8 +237,13 @@ Der Status lässt sich nach der Veröffentlichung nicht zurücksetzen, die Inhal
 - Der Speaker löscht seinen angenommenen und eingeplanten Talk (`204`) → er bleibt im Programm.
 - Der Speaker ändert den Titel eines angenommenen Talks (`204`) → das Programm zeigt weiter den alten Titel.
 
+Die beiden letzten Punkte sind bei näherem Hinsehen keine Inkonsistenz: Das Programm zeigt den Schnappschuss, mit dem der Talk eingereicht und
+angenommen wurde (`TalkSubmittedToConferenceEvent`), und das ist gewollt. Ein Talk gehört dem Speaker und kann bei mehreren Konferenzen eingereicht
+werden; er muss sich auch dann weiter überarbeiten oder löschen lassen, wenn eine Konferenz ihn schon im veröffentlichten Programm hat (zum Beispiel
+für die nächste Konferenz).
+
 Empfehlung: nach der Veröffentlichung Änderungen sperren oder gezielt ermöglichen (mit Programmaktualisierung und
-Benachrichtigung), Löschen/Bearbeiten angenommener Talks einschränken, Räume und Talk-Typen in Benutzung nicht löschbar machen.
+Benachrichtigung), Räume und Talk-Typen in Benutzung nicht löschbar machen.
 
 **Umsetzung:** Es wurde die Variante „sperren“ gewählt. Je nachdem, welcher Kontext die Information hat, greift die Sperre an anderer Stelle:
 - **Conference-BC:** Das Aggregat `Conference` verweigert in `AcceptTalk`, `RejectTalk`, `ScheduleTalk`, `AssignTalkToRoom` und `UnscheduleTalk`
@@ -246,31 +251,26 @@ Benachrichtigung), Löschen/Bearbeiten angenommener Talks einschränken, Räume 
   Dazu gehört auch das erneute Annehmen eines abgelehnten Talks. `RemoveRoom` verweigert (`409`) jeden Raum, den ein Talk der Konferenz als Raum hat,
   unabhängig vom Status (die Meldung nennt den Raum); auch ein abgelehnter Talk mit altem Raum zählt, bis er ausgeplant ist. Talk-Typen waren bereits
   nur im Status „Entwurf“ löschbar (`EnsureIsEditable`), also nie, wenn Einreichungen existieren können; dort war nichts zu ändern.
-- **Talk-BC:** Das Talk-BC kennt weder die Veröffentlichung noch die Entscheidung der Konferenz, also projiziert es beides in seine Read Models,
-  wie bei G-03: Neu ist ein Event-Handler `ConferenceStatusChangedEventHandler`, der `ProgramPublished` im Konferenz-Replikat
-  (`talk_conference_replica`, Feld `programPublished`, versionsgeschützt) vermerkt. Die Entscheidung (Angenommen) steht bereits in der
-  Einreichung. Das neue `IPublishedProgramReplica` (Domain-Interface, Mongo-Implementierung `MongoDbPublishedProgramReplica`) verknüpft beides erst beim
-  Lesen („wurde der Talk von einer Konferenz mit veröffentlichtem Programm angenommen?“) und ist damit unabhängig von der Reihenfolge der Events.
-  `EditTalkCommandHandler` und `DeleteTalkCommandHandler` fragen es nach der Besitzprüfung ab und liefern bei einem Treffer das neue `Error.Conflict`
-  (`409`, „The talk cannot be changed/deleted: it is part of a published conference program.“). Gesperrt ist das ganze Bearbeiten (Titel, Abstract, Tags),
-  nicht nur der Titel; abgelehnte Talks und Talks bei Konferenzen ohne veröffentlichtes Programm bleiben frei.
+- **Talk-BC:** Bearbeiten und Löschen eines Talks bleiben bewusst auch dann möglich, wenn eine Konferenz ihn in ihrem veröffentlichten Programm hat.
+  Das Programm zeigt den Schnappschuss der Einreichung und folgt späteren Änderungen am Talk ohnehin nicht; der Talk gehört dem Speaker und wird
+  über Konferenzen hinweg wiederverwendet. Eine erste Fassung hatte das Talk-BC dafür gesperrt (Replikat der Veröffentlichung, `409`); das wurde
+  wieder entfernt, weil es den Speaker daran hinderte, den Talk für die nächste Konferenz zu überarbeiten.
 - **Korrektur der Entscheidungs-Projektion:** Beim Prüfen fiel auf, dass das Talk-BC einen späteren Wechsel der Entscheidung nie übernommen hat
   (`TalkSubmissionStatusUpdater` bewegte den Status nur „vorwärts“, Annehmen und Ablehnen galten als gleiche Stufe). Wer erst abgelehnt und dann
-  angenommen wurde, blieb für den Speaker „Abgelehnt“, und die Sperre hätte ihn weiter löschen lassen. Entscheidungen werden jetzt über die
+  angenommen wurde, blieb für den Speaker „Abgelehnt“. Entscheidungen werden jetzt über die
   Stream-Version (`decisionVersion` an der Einreichung) übernommen, wenn sie neuer sind als die letzte.
 - **UI:** Zeitplan-Editor: Hinweis „Das Programm ist veröffentlicht …“, Talks nicht mehr ziehbar, „Ausplanen“ entfällt. Einreichungen: Hinweis, „Annehmen“ und
-  „Ablehnen“ sind deaktiviert. Raum löschen, Talk bearbeiten und Talk löschen zeigen bei einer Ablehnung die Begründung des Servers in der Meldung.
-- **Tests:** Domain-Unit-Tests (Mutation-Score 100 %), neue Gherkin-Features `ConferencePublishedProgram.feature` (6 Szenarien: ablehnen, annehmen,
-  verschieben/Raum, ausplanen, Raum löschen mit und ohne Talks) und `TalkPublishedProgram.feature` (5 Szenarien: der Speaker kann einen Talk im veröffentlichten Programm
-  weder löschen noch ändern, wohl aber vor der Veröffentlichung ändern sowie einen abgelehnten oder zwischenzeitlich abgelehnten Talk löschen), zwei Szenarien in
+  „Ablehnen“ sind deaktiviert. Raum löschen zeigt bei einer Ablehnung die Begründung des Servers in der Meldung.
+- **Tests:** Domain-Unit-Tests (Mutation-Score 100 %), neues Gherkin-Feature `ConferencePublishedProgram.feature` (6 Szenarien: ablehnen, annehmen,
+  verschieben/Raum, ausplanen, Raum löschen mit und ohne Talks), zwei Szenarien in
   `ConferenceRooms.feature` und „The speaker sees the organizer's changed mind“ in `TalkDecision.feature`.
 
 **Bewusst nicht Teil von G-08:** Eine gezielte Möglichkeit, das Programm nach der Veröffentlichung doch noch zu ändern (Rücknahme der Veröffentlichung oder
 Änderungen mit Programmaktualisierung und Benachrichtigung): Die Veröffentlichung bleibt endgültig, ein Tippfehler im Programm lässt sich danach nicht mehr beheben.
-Außerdem nicht enthalten: eine Sperre der Co-Speaker-Verwaltung (das Programm zeigt nur die Co-Speaker, die bei der Einreichung eingetragen waren, G-10), Deaktivieren von „Bearbeiten“ und „Löschen“ im
-Speaker-UI schon vor dem Klick (das UI zeigt die Begründung erst nach der Ablehnung durch den Server), ein Hinweis im Raum-UI, welche Räume in Benutzung sind (seit G-14 behoben),
-englische Fehlertexte (G-18) und Konferenzen, die vor dieser Umsetzung veröffentlicht wurden: Das Talk-BC kennt deren Veröffentlichung nicht, weil nur neue Events
-projiziert werden. Die Sperre im Conference-BC gilt dort sofort, die für Speaker greift bei solchen Konferenzen nicht (dafür müsste die Veröffentlichung im Talk-BC nachprojiziert werden).
+Auch nach der Veröffentlichung weiter möglich ist, dass der Speaker seinen Talk bearbeitet oder löscht; das Programm zeigt weiterhin den eingereichten Stand.
+Dass das Programm dadurch vom aktuellen Talk abweichen kann, ist nicht gelöst (zum Beispiel ein Hinweis an den Speaker oder eine Möglichkeit, den Programmeintrag
+zu aktualisieren); das gehört zur gezielten Änderung des Programms.
+Außerdem nicht enthalten: ein Hinweis im Raum-UI, welche Räume in Benutzung sind (seit G-14 behoben), und englische Fehlertexte (G-18).
 
 **G-09 · Organizer-Rolle ist frei wählbar — ✅ teilweise behoben (16.12.2026)**
 Bei der Registrierung wählt jede Person selbst „Organizer“ (Screenshot `02-registrierung-organizer.png`). Es gibt keine
@@ -357,7 +357,7 @@ Einreichungen mehr annehmen. Eine Einreichung lässt sich nicht zurückziehen (n
   aus, steht dort „Die Konferenz hat die Einreichung noch nicht bestätigt.“ Die `409`-Antwort des Servers wird als deutsche Meldung gezeigt.
 - **Zurückziehen:** `DELETE /api/Talks/{id}/submissions/{conferenceId}` (`WithdrawTalkSubmissionCommandHandler`, nur der Owner; Co-Speaker `403`, fremde Speaker `404`).
   `Talk.WithdrawFromConference` löst `TalkWithdrawnFromConferenceEvent` aus und vergisst die Einreichung (der Talk lässt sich dort erneut einreichen). Zurückziehbar sind
-  `Submitted`, `Rejected` und `Failed`; verweigert (`409`) wird `Accepted` (auch vor der Veröffentlichung; nach ihr mit der Meldung aus G-08, die Sperre gilt also auch hier)
+  `Submitted`, `Rejected` und `Failed`; verweigert (`409`) wird `Accepted` (auch vor der Veröffentlichung des Programms)
   und `Pending` (die Konferenz hat den Eingang noch nicht bestätigt; ein Zurückziehen könnte sich mit ihrer Antwort überkreuzen). Das Conference-BC erfährt es
   über das Event: `TalkWithdrawnFromConferenceEventHandler` ruft `Conference.WithdrawTalk` (neues Event `TalkSubmissionWithdrawnEvent`; für einen Talk, den die Konferenz nie
   registriert hat, ein No-op; ein angenommener Talk im veröffentlichten Programm bleibt, falls die Veröffentlichung dem Zurückziehen zuvorkam) und löscht im selben Schritt den
@@ -365,8 +365,8 @@ Einreichungen mehr annehmen. Eine Einreichung lässt sich nicht zurückziehen (n
   registriert wird. Im Talk-BC bleibt das Dokument der Einreichung als Markierung `withdrawn` stehen (wird nicht mehr gelistet, `submissionCount` sinkt), damit Events der Konferenz, die noch
   unterwegs sind, verworfen statt endlos wiederholt werden; ein erneutes Einreichen bei derselben Konferenz ersetzt die Markierung. Im UI steht in der Talk-Detailseite bei
   Einreichungen mit diesen Status **Zurückziehen** (nur für den Owner, mit Rückfrage).
-- **Tests:** Domain-Unit-Tests (Mutation-Score 100 %), neu `TalkSubmissionWithdrawal.feature` (9 Szenarien: zurückziehen, erneut einreichen, fehlgeschlagene Einreichung zurückziehen und später
-  erneut einreichen, abgelehnte zurückziehen, angenommene und veröffentlichte `409`, fremder Speaker `404`, Co-Speaker `403`, unbekannte Einreichung `404`), in `TalkSubmission.feature` die
+- **Tests:** Domain-Unit-Tests (Mutation-Score 100 %), neu `TalkSubmissionWithdrawal.feature` (8 Szenarien: zurückziehen, erneut einreichen, fehlgeschlagene Einreichung zurückziehen und später
+  erneut einreichen, abgelehnte zurückziehen, angenommene `409`, fremder Speaker `404`, Co-Speaker `403`, unbekannte Einreichung `404`), in `TalkSubmission.feature` die
   sofortige Ablehnung nach Ende des Call und die Reason-Codes der asynchronen Ablehnungen, in `ConferenceQueries.feature` der Statusfilter der Konferenzliste. Es gibt keine Frontend-Tests im Projekt.
 
 **Bewusst nicht Teil von G-11:** Eine Einreichungsfrist mit Datum (seit G-12 umgesetzt). Das erneute Einreichen unmittelbar nach dem Wiedereröffnen des Call: Das Talk-BC erfährt den neuen Status
