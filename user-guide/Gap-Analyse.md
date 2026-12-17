@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung), **G-10** (reichhaltigeres öffentliches Programm, teilweise), **G-11** (Einreichung nach Ende des Call for Speakers), **G-12** (Konferenz-Stammdaten und Call for Speakers, teilweise), **G-13** (Eingabevalidierung im Backend), **G-14** (Räume und Talk-Typen bearbeiten, teilweise), **G-15** (Konferenz bis zur Veröffentlichung korrigierbar) **und G-21** (Rückfrage und Begründung bei Entscheidungen, teilweise); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für Owner und Co-Speaker, Hinweis auf Neuigkeiten in der Anwendung; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung), **G-10** (reichhaltigeres öffentliches Programm, teilweise), **G-11** (Einreichung nach Ende des Call for Speakers), **G-12** (Konferenz-Stammdaten und Call for Speakers, teilweise), **G-13** (Eingabevalidierung im Backend), **G-14** (Räume und Talk-Typen bearbeiten, teilweise), **G-15** (Konferenz bis zur Veröffentlichung korrigierbar) **und G-21** (Rückfrage und Begründung bei Entscheidungen, teilweise); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -18,7 +18,7 @@ Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht k
 Entfernen, Neuladen und Drag & Drop im Editor.
 
 Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden. Das öffentliche Programm zeigt bei mehrtägigen Konferenzen seit G-06 den Tag (Reiter je Tag). Die Planung wird seit G-05 validiert, ein eingeplanter Talk
-lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen. Beim Einreichen werden seit G-11 nur Konferenzen mit geöffnetem Call for Speakers angeboten, eine Ablehnung wird sofort und auf Deutsch gemeldet, und ein Speaker kann eine Einreichung zurückziehen. Seit G-12 hat eine Konferenz optional Beschreibung, Webseite, Hinweise für Speaker und eine Einreichungsfrist, und der Organizer erfährt vor dem Öffnen des Call for Speakers, was noch fehlt. Seit G-13 lehnt das Backend unsinnige Eingaben ab (Talk-Typ-Dauer, leerer Talk-Titel, Konferenzdatum und Einreichungsfrist in der Vergangenheit, doppelter Konferenzname, schwaches Passwort, ungültige E-Mail-Adresse), und das UI prüft dieselben Regeln vorab. Seit G-14 lassen sich Räume umbenennen und mit einer Kapazität versehen und Talk-Typen umbenennen und in der Dauer ändern; das UI zeigt, welche Räume in Benutzung sind. Seit G-15 lassen sich Name, Datum, Ort und die Angaben zum Call for Speakers auch nach dem Öffnen und Schließen des Call for Speakers korrigieren, bis das Programm veröffentlicht ist. Seit G-21 fragt das UI beim Ablehnen (und beim Wiederannehmen eines abgelehnten Talks) nach, und der Organizer kann beim Ablehnen eine Begründung angeben, die der Speaker sieht.
+lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen. Beim Einreichen werden seit G-11 nur Konferenzen mit geöffnetem Call for Speakers angeboten, eine Ablehnung wird sofort und auf Deutsch gemeldet, und ein Speaker kann eine Einreichung zurückziehen. Seit G-12 hat eine Konferenz optional Beschreibung, Webseite, Hinweise für Speaker und eine Einreichungsfrist, und der Organizer erfährt vor dem Öffnen des Call for Speakers, was noch fehlt. Seit G-13 lehnt das Backend unsinnige Eingaben ab (Talk-Typ-Dauer, leerer Talk-Titel, Konferenzdatum und Einreichungsfrist in der Vergangenheit, doppelter Konferenzname, schwaches Passwort, ungültige E-Mail-Adresse), und das UI prüft dieselben Regeln vorab. Seit G-14 lassen sich Räume umbenennen und mit einer Kapazität versehen und Talk-Typen umbenennen und in der Dauer ändern; das UI zeigt, welche Räume in Benutzung sind. Seit G-15 lassen sich Name, Datum, Ort und die Angaben zum Call for Speakers auch nach dem Öffnen und Schließen des Call for Speakers korrigieren, bis das Programm veröffentlicht ist. Seit G-03 sehen auch Co-Speaker die Einreichungen ihres Talks, und eine Zahl neben „Meine Talks“ weist Speaker auf neue Entscheidungen und Zeitplan-Änderungen hin. Seit G-21 fragt das UI beim Ablehnen (und beim Wiederannehmen eines abgelehnten Talks) nach, und der Organizer kann beim Ablehnen eine Begründung angeben, die der Speaker sieht.
 Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigieren; eine Rücknahme der Veröffentlichung gibt es bewusst nicht (siehe „Bewusst nicht Teil von G-08“).
 
 ## Status je Prozessschritt
@@ -34,8 +34,8 @@ Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigie
 | 7 | Speaker: Talk anlegen, bei Konferenz einreichen | ✅ | Nur Konferenzen mit geöffnetem Call for Speakers wählbar, Ablehnung sofort und auf Deutsch, Einreichung zurückziehbar (G-11 behoben) |
 | 8 | Speaker: Co-Speaker hinzufügen | ✅ mit Einschränkung | Erscheint im Programm, wenn er vor dem Einreichen eingetragen war; später Hinzugefügte erreichen eine bestehende Einreichung nicht (G-10 teilweise behoben) |
 | 9 | Organizer: Einreichungen prüfen | ✅ | Inhalte im Detail-Sheet sichtbar (G-02 behoben), Review-Prozess bleibt minimal (G-16) |
-| 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Ablehnen mit Rückfrage und optionaler Begründung (G-21 teilweise behoben); keine Benachrichtigung (G-03) |
-| 11 | Speaker sieht Entscheidung | ✅ mit Einschränkung | Status in „Meine Talks“, Zeit, Raum und Begründung einer Ablehnung auf der Detailseite (G-03, G-21 teilweise behoben); keine Mail, Co-Speaker sehen nichts |
+| 10 | Organizer: annehmen / ablehnen | ✅ mit Einschränkung | Ablehnen mit Rückfrage und optionaler Begründung (G-21 teilweise behoben); der Speaker sieht die Entscheidung als Neuigkeit in der Anwendung, eine Mail gibt es nicht (G-03 behoben) |
+| 11 | Speaker sieht Entscheidung | ✅ mit Einschränkung | Status in „Meine Talks“, Zeit, Raum und Begründung einer Ablehnung auf der Detailseite (G-03 behoben, G-21 teilweise behoben); Owner und Co-Speaker sehen dasselbe, Zahl neben „Meine Talks“ bei Neuigkeiten, keine Mail |
 | 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Talk lässt sich wieder ausplanen (G-07 behoben), Tag im Editor und im Programm sichtbar (G-06 behoben) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
 | 14 | Öffentliches Programm ansehen | ✅ mit Einschränkung | Talk-Typ, Tags, Abstract, Filter und Kalenderexport (.ics), Kopfzeile am Smartphone behoben (G-10 teilweise behoben); keine Speaker-Profile, Merkliste, PDF |
@@ -91,7 +91,7 @@ Test: Gherkin-Szenario „The organizer sees what the speaker submitted“ (`Con
 **Bewusst nicht Teil von G-02:** Bewertungen/Kommentare und weitere Reviewer (G-16), Begründung und Rückfrage bei Entscheidungen
 (G-21, inzwischen teilweise behoben), Speaker-Daten wie Foto oder Firma (G-17).
 
-**G-03 · Speaker werden nicht informiert** (teilweise behoben, 16.12.2026)
+**G-03 · Speaker werden nicht informiert — ✅ behoben (17.12.2026; ohne E-Mail)**
 Es gibt keine E-Mail- oder sonstige Benachrichtigung bei Annahme oder Ablehnung (im Backend existiert kein Mailversand).
 In „Meine Talks“ steht nur „1 Einreichung“ (Screenshot `31-meine-talks-nach-entscheidung.png`); die Entscheidung sieht man
 erst auf der Detailseite des Talks (`33-talk-angenommen-speaker-sicht.png`). Zeit und Raum des eigenen Talks sieht der Speaker
@@ -106,9 +106,37 @@ Konferenz ein Status-Badge, die Detailseite bei angenommenen, eingeplanten Talks
 ist als `SubmissionStatusBadge` geteilt. Tests: Gherkin-Feature `TalkDecision.feature` (4 Szenarien, DB und API) und Domain-Unit-Test
 für das Read Model.
 
-**Noch offen in G-03:** E-Mail- oder In-App-Benachrichtigung (kein Mailversand im Backend, daher bewusst nicht Teil dieser
-Umsetzung), Sicht der Co-Speaker auf Entscheidung und Zeit, Slots bereits vorhandener Einreichungen (nur Events nach der Umsetzung
-werden projiziert; für ältere Planungen genügt ein erneutes Einplanen).
+**Umsetzung, zweiter Teil (17.12.2026):** *Co-Speaker.* `GET /api/Talks/my-talks` füllt `submissions` jetzt für Owner und Co-Speaker,
+und `GET /api/Talks/{id}/submissions` liefert die Einreichungen auch dem Co-Speaker des Talks (bisher nur dem Owner; ein Speaker, der
+weder Owner noch Co-Speaker ist, bekommt weiterhin `404`). Rückzug, Einreichen und Bearbeiten bleiben dem Owner vorbehalten (`403` für
+den Co-Speaker, unverändert). Die Seiten „Meine Talks“ und die Talk-Detailseite brauchten dafür keine Änderung.
+*Hinweis auf Neuigkeiten.* Das Einreichungs-Read-Model (`TalkSubmissionDocument`) merkt sich, wann die Entscheidung
+(`DecisionChangedAt`, gesetzt vom Status-Updater bei Annahme und Ablehnung, die Begründung gehört zur Ablehnung) und wann der
+Zeitplan (`ScheduleChangedAt`, gesetzt vom Zeitplan-Updater bei Einplanen, Raumzuweisung und Ausplanen) zuletzt beim Talk-BC
+ankamen; gestempelt wird der Zeitpunkt der Projektion, nicht des Ereignisses, damit ein Speaker, der die Seite vor dem Nachziehen
+der Projektion öffnet, die Änderung danach trotzdem als neu erhält. Pro Speaker und Talk hält das neue, kleine Read Model
+`TalkSeenDocument` (`ITalkSeenStore` zum Schreiben, `ITalkSeenReadModelRepository` zum Lesen), wann der Speaker den Talk zuletzt
+gesehen hat. Neu ist, was nach diesem Zeitpunkt (oder, ohne Eintrag, überhaupt) geändert wurde.
+`GET /api/Talks/notifications` liefert die Zahl der neuen Einreichungen über alle Talks des Speakers (je Einreichung einmal, auch
+wenn Entscheidung und Zeitplan neu sind), `POST /api/Talks/seen` (`talkIds`, höchstens 100, sonst `400`) markiert Talks als gesehen. Die
+Einreichungen in `my-talks` und `submissions` tragen `hasNewDecision` und `hasNewSchedule`. Im UI zeigt die Kopfleiste neben „Meine
+Talks“ die Zahl (Aktualisierung beim Seitenwechsel, nach dem Markieren und alle 30 Sekunden); „Meine Talks“ markiert die angezeigte
+Seite, die Detailseite den Talk als gesehen, und die betroffene Einreichung trägt bis zum nächsten Laden die Markierung „Neu:
+Entscheidung“ bzw. „Neu: Zeitplan“. Tests: Gherkin-Feature `TalkNotifications.feature` (10 Szenarien: Entscheidung, Ablehnung mit
+Begründung, Zeitplan und Ausplanen, einmal je Einreichung, mehrere Talks, Owner und Co-Speaker getrennt, Fremde, nur Eingang der
+Einreichung, Grenze von 100 Talks, nur Speaker) und drei Szenarien in `TalkDecision.feature` (Co-Speaker sieht Entscheidung, Zeit, Raum und
+Begründung; Fremde bekommen `404`), jeweils mit Prüfung des Dokuments in der Datenbank und der API. Domain-Code ist unverändert.
+Im Browser geprüft: Zahl in der Kopfleiste und Markierungen in „Meine Talks“ und auf der Detailseite aus Sicht eines Co-Speakers.
+
+**Bewusst nicht Teil von G-03:** E-Mail oder andere Benachrichtigung außerhalb der Anwendung (das Backend hat keinen Mailversand
+und bekommt auch keinen), Push oder Live-Aktualisierung (die Zahl wird abgefragt), Benachrichtigung über Änderungen von Name, Datum
+oder Ort der Konferenz und über das Ende der Einreichungsfrist (G-12/G-15/G-21), eine Liste oder Übersicht der Neuigkeiten mit
+Text je Ereignis (es gibt nur Zahl und Markierung), ein Verlauf früherer Neuigkeiten, Einstellungen zum Abschalten. Ein Co-Speaker,
+der erst später eingetragen wird, sieht auch ältere Entscheidungen als neu; die Markierung wird nicht verfeinert, wenn nur ein Teil
+der Seiten von „Meine Talks“ gesehen wurde (gesehen ist, was die Seite zeigte). Einreichungen, die sich seit der Einführung nicht
+geändert haben, melden nichts; ein Nachfüllen alter Entscheidungen ist nicht nötig (und die Zeitplan-Slots der Einreichungen aus der Zeit vor dem ersten
+Teil von G-03 bleiben leer, ein erneutes Einplanen genügt). Neue Screenshots sind nicht aufgenommen; die vorhandenen Bilder im
+Handbuch bleiben richtig, zeigen die Markierung aber nicht.
 
 **G-04 · Programm ist vor der Veröffentlichung öffentlich — ✅ behoben (16.12.2026)**
 Die Seite `/conferences/{id}` und `GET /api/Conferences/{id}/program` liefern das Programm anonym schon im Status
@@ -198,7 +226,7 @@ von Schedule-Read-Model, Einreichung des Speakers in DB und API, Raum wieder fre
 unbekannter Talk und fremder Organizer `404`).
 
 **Bewusst nicht Teil von G-07:** Sperre des Ausplanens nach der Veröffentlichung des Programms (seit G-08 behoben), Talks mit Slot, aber ohne Raum, sind im Editor weiterhin nicht sichtbar (über die API
-ausplanbar), Rückfrage vor dem Ausplanen und Benachrichtigung des Speakers (G-03).
+ausplanbar), Rückfrage vor dem Ausplanen; den Speaker meldet seit G-03 die Zahl neben „Meine Talks“.
 
 **G-08 · Programm wird nach der Veröffentlichung inkonsistent — ✅ behoben (16.12.2026)**
 Der Status lässt sich nach der Veröffentlichung nicht zurücksetzen, die Inhalte aber weiterhin ändern. Im Test:
@@ -364,7 +392,7 @@ englische Meldung); das UI prüft vorab nur die Talk-Typen.
 **Bewusst nicht Teil von G-12:** Ein Logo (Datei-Upload gibt es im Projekt nicht). Die Eingabe der neuen Felder schon beim Anlegen im UI (die API nimmt sie an, das Formular „Konferenz erstellen“ bleibt unverändert; sie werden unter „Bearbeiten“ ergänzt).
 Das Ändern von Beschreibung, Webseite, Hinweisen oder Frist nach dem Öffnen des Call for Speakers (seit G-15 behoben). Eine Prüfung der Frist gegen
 heute oder gegen den Konferenzbeginn (seit G-13 behoben) und ein automatisches Schließen des Call for Speakers nach der Frist. Die Fristzeit gibt der Organizer in der Zeitzone seines Browsers ein, gespeichert wird sie als UTC-Zeitpunkt (Zeitzonen der Konferenz, vgl. G-10). Eine Erinnerung oder
-Benachrichtigung vor Fristende (G-03/G-21). Markdown oder Formatierung in Beschreibung und Hinweisen (reiner Text mit Zeilenumbrüchen).
+Benachrichtigung vor Fristende (G-21; die Neuigkeiten aus G-03 betreffen nur Entscheidung und Zeitplan). Markdown oder Formatierung in Beschreibung und Hinweisen (reiner Text mit Zeilenumbrüchen).
 
 **G-13 · Eingabevalidierung im Backend zu lax — ✅ behoben (16.12.2026)**
 Per API akzeptiert: Talk-Typ mit Dauer `0`, `-5` und `100000` Minuten; Talk mit leerem Titel; Konferenz mit Datum in der
@@ -433,7 +461,7 @@ lassen sich dann nicht mehr beheben, auch nicht für die Veröffentlichung. Das 
   Vergangenheit `400`, doppelter Name), ein Szenario in `ConferencePublishedProgram.feature` (nach der Veröffentlichung `409`); das Szenario „nach dem Öffnen nicht änderbar“ in `ConferenceCallForSpeakers.feature` entfällt. Es gibt keine Frontend-Tests im Projekt.
 
 **Bewusst nicht Teil von G-15:** Die Konferenz nach der Veröffentlichung zu korrigieren (Name, Datum, Ort bleiben dann gesperrt, siehe G-08; es gäbe keine Benachrichtigung der Besucher, die das Programm schon kennen). Das automatische Verschieben von Zeitslots und eingeplanten Talks, wenn das Datum der Konferenz
-wandert (bisher müssen sie vorher entfernt oder ausgeplant werden). Ein Hinweis im Formular, wie viele Slots und Talks ein neues Datum blockieren, und eine Benachrichtigung der Speaker über Änderungen von Name, Datum oder Ort (G-03/G-21). Das Ändern von Talk-Typen nach dem Öffnen (G-14). Der Screenshot
+wandert (bisher müssen sie vorher entfernt oder ausgeplant werden). Ein Hinweis im Formular, wie viele Slots und Talks ein neues Datum blockieren, und eine Benachrichtigung der Speaker über Änderungen von Name, Datum oder Ort (G-03 meldet nur Entscheidung und Zeitplan). Das Ändern von Talk-Typen nach dem Öffnen (G-14). Der Screenshot
 `08-call-for-speakers-geoeffnet.png` ist neu aufgenommen und zeigt eine andere Konferenz („DevConf Ost 2027“) als die übrigen Bilder des Handbuchs.
 
 **G-16 · Review-Prozess minimal**
@@ -464,7 +492,7 @@ einem Klick wieder annehmen.
 - **Sperre nach der Veröffentlichung (G-08):** unverändert, auch mit Begründung `409`.
 - **Tests:** Domain-Unit-Tests (`DecisionReasonTests`, `ConferenceRejectionReasonTests`; Mutation-Score 100 %), neun Gherkin-Szenarien in `TalkDecision.feature` (Begründung bei Speaker und Organizer, ohne Begründung, Wiederannehmen löscht sie, zweite Ablehnung ersetzt sie, Leerraum, 1000 und 1001 Zeichen, fremder Organizer `404`). Es gibt keine Frontend-Tests im Projekt.
 
-**Bewusst nicht Teil von G-21:** Benachrichtigung des Speakers per Mail (G-03), Warteliste (G-16), eine Begründung oder Rückfrage beim Annehmen, Vorlagen für Begründungen, Pflicht zur Begründung, die Begründung für Co-Speaker (sie sehen die Einreichungen weiterhin nicht, siehe G-03), die Begründung in der Liste „Meine Talks“ (nur auf der Detailseite), ein Verlauf früherer Begründungen (sichtbar ist nur die zuletzt gegebene; die Ereignisse im Event Store bleiben erhalten). Neue Screenshots des Dialogs und der Begründung sind nicht aufgenommen; die vorhandenen Bilder im Handbuch bleiben richtig, zeigen den Dialog aber nicht.
+**Bewusst nicht Teil von G-21:** Benachrichtigung des Speakers per Mail (G-03, bewusst nicht Teil), Warteliste (G-16), eine Begründung oder Rückfrage beim Annehmen, Vorlagen für Begründungen, Pflicht zur Begründung, die Begründung für Co-Speaker in der Liste (auf der Detailseite sehen sie seit G-03 dieselbe Begründung wie der Owner), die Begründung in der Liste „Meine Talks“ (nur auf der Detailseite), ein Verlauf früherer Begründungen (sichtbar ist nur die zuletzt gegebene; die Ereignisse im Event Store bleiben erhalten). Neue Screenshots des Dialogs und der Begründung sind nicht aufgenommen; die vorhandenen Bilder im Handbuch bleiben richtig, zeigen den Dialog aber nicht.
 
 **G-22 · Datumsfelder uneinheitlich** — Beim Anlegen nur Datum, beim Bearbeiten Datum mit Uhrzeit (`datetime-local`, Anzeige in Ortszeit).
 
@@ -484,3 +512,4 @@ Es wurden bewusst keine Daten zurückgesetzt. Angelegt sind: Organizer `olivia.o
 `oskar.organizer@example.com`, Speaker `sven.speaker@example.com` und `sophie.speaker@example.com`, zwei weitere Konten mit
 schwachem Passwort/ungültiger E-Mail (`schwach@example.com`, `keine-mail`), die Konferenzen „DevConf Nord 2027“ und „DevConf Süd 2027“ (mit fünf entschiedenen Einreichungen, Screenshots 22–24) sowie Talks.
 Alle Passwörter lauten `Test1234!`. Zurücksetzen mit `./scripts/dev-reset.sh`.
+Beim Prüfen von G-03 (Browser) kamen je ein Organizer, ein Owner und ein Co-Speaker (`org-…`, `owner-…`, `co-…@test.com`, Passwort `Passw0rd!1`) und die Konferenz „Demo Conf …“ mit zwei Talks hinzu.

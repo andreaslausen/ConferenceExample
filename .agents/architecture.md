@@ -145,7 +145,18 @@ owner, no duplicates, at most `Talk.MaxCoSpeakers` (3), talk not deleted. That t
 has a profile is checked by the command handler via `ISpeakerReplica.Exists` — the aggregate
 cannot see other contexts. Co-speakers see the talk in "my talks" and via `GET /api/talks/{id}`
 (read-only); edit, delete, submit and co-speaker management stay owner-only (403 for a co-speaker, 404 for any other speaker).
-Submission history (`GET /api/talks/{id}/submissions`) is also still owner-only.
+Reading the submissions (`GET /api/talks/{id}/submissions`, and `submissions` in `my-talks`) is open to the co-speakers as well; withdrawing stays owner-only (403).
+
+**What is new to a speaker.** The Talk BC tells a speaker what the conference decided or scheduled since they last looked, in the app
+only (there is no mail). `TalkSubmissionDocument` stamps `DecisionChangedAt` (`TalkSubmissionStatusUpdater`, for accept/reject) and
+`ScheduleChangedAt` (`TalkSubmissionScheduleUpdater`, for schedule/room/unschedule) with the time the event was *projected* (from
+`TimeProvider`), so a speaker who looks before the projection caught up is still told afterwards. What each speaker has seen is
+`TalkSeenDocument` (one per speaker and talk, so owner and co-speakers are told separately), written through `ITalkSeenStore` by
+`MarkTalksSeenCommandHandler` (`POST /api/talks/seen`, at most 100 ids; ids are not checked against ownership, the note is the speaker's own) and
+read through `ITalkSeenReadModelRepository`. A change is new if it is later than the seen time (or there is none); `TalkNotifications.IsNew`
+decides, and `GetMyTalks`/`GetTalkSubmissions` return `HasNewDecision`/`HasNewSchedule`, `GetTalkNotifications` (`GET /api/talks/notifications`)
+the number of new submissions for the badge in the navigation. The store is deliberately not a `*ReadModelRepository` because a command
+handler writes to it.
 
 To find a co-speaker without knowing their id, speakers use the **speaker search**
 (`GET /api/speakers?query=&page=&pageSize=`). It belongs to the Speaker BC (it owns the profile

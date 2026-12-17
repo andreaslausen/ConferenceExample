@@ -14,4 +14,9 @@ public interface ITalkReadModelRepository
         SpeakerId speakerId,
         PageRequest pageRequest
     );
+
+    /// <summary>
+    /// The ids of all talks the speaker owns or co-speaks, not paged.
+    /// </summary>
+    Task<IReadOnlyList<TalkId>> GetTalkIdsBySpeakerId(SpeakerId speakerId);
 }

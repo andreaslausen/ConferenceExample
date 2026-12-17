@@ -14,5 +14,7 @@ public record GetTalkSubmissionsDto(
     DateTimeOffset? SlotStart,
     DateTimeOffset? SlotEnd,
     string? RoomName,
-    string? DecisionReason = null
+    string? DecisionReason = null,
+    bool HasNewDecision = false,
+    bool HasNewSchedule = false
 );

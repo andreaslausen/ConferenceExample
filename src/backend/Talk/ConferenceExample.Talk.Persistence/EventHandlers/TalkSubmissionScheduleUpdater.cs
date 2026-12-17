@@ -15,7 +15,10 @@ namespace ConferenceExample.Talk.Persistence.EventHandlers;
 /// submission's status, so an event that is delivered again — or late — does not undo a newer
 /// scheduling.
 /// </summary>
-public class TalkSubmissionScheduleUpdater(ITalkSubmissionDocumentRepository submissionRepository)
+public class TalkSubmissionScheduleUpdater(
+    ITalkSubmissionDocumentRepository submissionRepository,
+    TimeProvider timeProvider
+)
 {
     public async Task Apply(StoredEvent storedEvent, Action<TalkSubmissionDocument> schedule)
     {
@@ -38,6 +41,7 @@ public class TalkSubmissionScheduleUpdater(ITalkSubmissionDocumentRepository sub
 
         schedule(document);
         document.ScheduleVersion = storedEvent.Version;
+        document.ScheduleChangedAt = timeProvider.GetUtcNow();
 
         await submissionRepository.Update(document);
     }

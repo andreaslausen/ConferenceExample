@@ -1,7 +1,8 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import { useTheme } from "../auth/useTheme";
 import type { Theme } from "../auth/useTheme";
+import { useNewTalkNotifications } from "../lib/useNewTalkNotifications";
 
 const THEMES: { id: Theme; label: string; swatch: string }[] = [
   {
@@ -51,6 +52,8 @@ function ThemeSwitcher() {
 export function Header() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const newTalkNotifications = useNewTalkNotifications(user?.role === "Speaker", pathname);
 
   function handleLogout() {
     logout();
@@ -91,9 +94,22 @@ export function Header() {
               </Link>
               <Link
                 to="/my-talks"
-                className="text-white/80 transition-colors hover:text-white"
+                className="inline-flex items-center gap-1.5 text-white/80 transition-colors hover:text-white"
+                aria-label={
+                  newTalkNotifications > 0
+                    ? `Meine Talks, ${newTalkNotifications} Neuigkeiten`
+                    : undefined
+                }
               >
                 Meine Talks
+                {newTalkNotifications > 0 && (
+                  <span
+                    className="inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold"
+                    style={{ color: "var(--primary)" }}
+                  >
+                    {newTalkNotifications}
+                  </span>
+                )}
               </Link>
             </>
           )}

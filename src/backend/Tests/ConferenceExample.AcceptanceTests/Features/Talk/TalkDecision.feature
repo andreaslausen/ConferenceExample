@@ -56,7 +56,7 @@ Feature: Talk Decision
     Then the submission eventually shows the time slot and the room "Main Hall"
     And the list of the speaker's talks eventually shows the talk "Introduction to DDD" as Accepted at "Test Conference"
 
-  Scenario: A co-speaker does not see the submissions of the talk in the list
+  Scenario: A co-speaker sees the decision in the list of talks like the owner
     Given an organizer is registered
     And a conference exists
     And a speaker is registered
@@ -67,7 +67,40 @@ Feature: Talk Decision
     And the speaker has added the other speaker as co-speaker
     When the speaker submits the talk to the conference
     Then the submission eventually has status Submitted
-    And the list of the other speaker's talks shows the talk "Introduction to DDD" without submissions
+    When the organizer accepts the talk
+    Then the list of the other speaker's talks eventually shows the talk "Introduction to DDD" as Accepted at "Test Conference"
+
+  Scenario: A co-speaker sees the time, the room and the rejection reason of the talk
+    Given an organizer is registered
+    And a conference exists
+    And the organizer has added the room "Main Hall" to the conference
+    And a speaker is registered
+    And the speaker has a profile
+    And another speaker is registered
+    And the other speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    And the speaker has added the other speaker as co-speaker
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk
+    And the organizer schedules the talk in the room "Main Hall"
+    Then the other speaker eventually sees the submission with the time slot and the room "Main Hall"
+    When the organizer rejects the talk with the reason "The topic does not fit our audience."
+    Then the other speaker eventually sees the submission as Rejected with the reason "The topic does not fit our audience."
+
+  Scenario: A speaker who is not on the talk cannot read its submissions
+    Given an organizer is registered
+    And a conference exists
+    And a speaker is registered
+    And the speaker has a profile
+    And another speaker is registered
+    And the other speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the other speaker tries to read the submissions of the talk
+    Then the talk request is rejected with status 404
+    And the list of the other speaker's talks does not show the talk "Introduction to DDD"
 
   Scenario: The speaker sees the organizer's reason for a rejection
     Given an organizer is registered

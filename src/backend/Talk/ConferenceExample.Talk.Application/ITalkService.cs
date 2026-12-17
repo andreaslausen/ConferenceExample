@@ -3,7 +3,9 @@ using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
+using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.MarkTalksSeen;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using ConferenceExample.Talk.Domain;
 
@@ -24,4 +26,6 @@ public interface ITalkService
     Task<Result> SubmitTalkToConference(Guid talkId, SubmitTalkToConferenceDto submitTalkDto);
     Task<Result> WithdrawTalkSubmission(Guid talkId, Guid conferenceId);
     Task<Result<IReadOnlyList<GetTalkSubmissionsDto>>> GetTalkSubmissions(Guid talkId);
+    Task<Result<GetTalkNotificationsDto>> GetTalkNotifications();
+    Task<Result> MarkTalksSeen(MarkTalksSeenDto markTalksSeenDto);
 }

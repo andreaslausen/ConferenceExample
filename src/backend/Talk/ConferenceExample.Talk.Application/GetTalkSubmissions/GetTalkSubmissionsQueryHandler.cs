@@ -8,11 +8,13 @@ namespace ConferenceExample.Talk.Application.GetTalkSubmissions;
 
 /// <summary>
 /// Answers "where did I submit this talk, and what came of it?". Each entry shows the content as
-/// it was submitted, plus the outcome the conference reported back.
+/// it was submitted, plus the outcome the conference reported back. The owner and the co-speakers
+/// see the same; anyone else gets 404.
 /// </summary>
 public class GetTalkSubmissionsQueryHandler(
     ITalkReadModelRepository talkReadModelRepository,
     ITalkSubmissionReadModelRepository submissionReadModelRepository,
+    ITalkSeenReadModelRepository seenReadModelRepository,
     IConferenceReplica conferenceReplica,
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IGetTalkSubmissionsQueryHandler
@@ -39,10 +41,19 @@ public class GetTalkSubmissionsQueryHandler(
 
         var currentSpeakerId = currentSpeakerIdResult.Value;
 
-        if (new SpeakerId(new GuidV7(talk.SpeakerId)) != currentSpeakerId)
+        var isOwner = new SpeakerId(new GuidV7(talk.SpeakerId)) == currentSpeakerId;
+        var isCoSpeaker = talk
+            .CoSpeakerIds.Select(id => new SpeakerId(new GuidV7(id)))
+            .Contains(currentSpeakerId);
+        if (!isOwner && !isCoSpeaker)
             return Error.NotFound($"Talk with id {query.TalkId} not found.");
 
         var submissions = await submissionReadModelRepository.GetByTalkId(talkId);
+        var seenAt = (
+            await seenReadModelRepository.GetSeenAt(currentSpeakerId, [talkId])
+        ).TryGetValue(query.TalkId, out var seen)
+            ? seen
+            : (DateTimeOffset?)null;
 
         var conferenceNames = await conferenceReplica.GetConferenceNames(
             submissions.Select(s => new ConferenceId(new GuidV7(s.ConferenceId))).ToList()
@@ -65,7 +76,9 @@ public class GetTalkSubmissionsQueryHandler(
                 submission.SlotStart,
                 submission.SlotEnd,
                 submission.RoomName,
-                submission.DecisionReason
+                submission.DecisionReason,
+                TalkNotifications.IsNew(submission.DecisionChangedAt, seenAt),
+                TalkNotifications.IsNew(submission.ScheduleChangedAt, seenAt)
             ))
             .ToList();
     }

@@ -14,7 +14,10 @@ namespace ConferenceExample.Talk.Persistence.EventHandlers;
 /// version is stamped onto the document only for decisions, which can follow one another (see
 /// <see cref="TalkSubmissionDocument.DecisionVersion"/>); the receipt and the refusal can not.
 /// </summary>
-public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submissionRepository)
+public class TalkSubmissionStatusUpdater(
+    ITalkSubmissionDocumentRepository submissionRepository,
+    TimeProvider timeProvider
+)
 {
     public async Task Apply(
         StoredEvent storedEvent,
@@ -56,6 +59,7 @@ public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submi
                 return;
 
             document.DecisionVersion = storedEvent.Version;
+            document.DecisionChangedAt = timeProvider.GetUtcNow();
         }
         else if (
             // Events are delivered at least once, and a late repeat of an earlier outcome must not

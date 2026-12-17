@@ -6,7 +6,9 @@ using ConferenceExample.Talk.Application.CreateTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
+using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.MarkTalksSeen;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -59,6 +61,38 @@ public class TalksController(ITalkService talkService) : ControllerBase
         return (await talkService.GetMyTalks(page, pageSize)).Match(talks =>
             Ok(new PagedResult<GetMyTalksDto>(talks.Items, talks.TotalCount, page, pageSize))
         );
+    }
+
+    /// <summary>
+    /// What is new to the signed-in speaker: how many submissions of their talks (as owner or
+    /// co-speaker) were decided or rescheduled since they last looked at the talk.
+    /// </summary>
+    [HttpGet("notifications", Name = "GetTalkNotifications")]
+    [Authorize(Roles = nameof(UserRole.Speaker))]
+    [ProducesResponseType<GetTalkNotificationsDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GetTalkNotificationsDto>> GetTalkNotifications()
+    {
+        return (await talkService.GetTalkNotifications()).Match(notifications => Ok(notifications));
+    }
+
+    /// <summary>
+    /// Records that the signed-in speaker has looked at these talks (the page of their talks, or
+    /// one talk), so what was decided or scheduled until now no longer counts as new. At most 100
+    /// talks at once.
+    /// </summary>
+    [HttpPost("seen", Name = "MarkTalksSeen")]
+    [Authorize(Roles = nameof(UserRole.Speaker))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> MarkTalksSeen([FromBody] MarkTalksSeenDto dto)
+    {
+        return (await talkService.MarkTalksSeen(dto)).Match(NoContent);
     }
 
     [HttpPut("{id:guid}", Name = "EditTalk")]
@@ -156,6 +190,10 @@ public class TalksController(ITalkService talkService) : ControllerBase
         return (await talkService.WithdrawTalkSubmission(id, conferenceId)).Match(NoContent);
     }
 
+    /// <summary>
+    /// Where the talk was submitted and what came of it, with the time and room of an accepted talk
+    /// and the organizer's reason for a rejection. The owner and the co-speakers can read it.
+    /// </summary>
     [HttpGet("{id:guid}/submissions", Name = "GetTalkSubmissions")]
     [Authorize(Roles = nameof(UserRole.Speaker))]
     [ProducesResponseType<IReadOnlyList<GetTalkSubmissionsDto>>(StatusCodes.Status200OK)]
