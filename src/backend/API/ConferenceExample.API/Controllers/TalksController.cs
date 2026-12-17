@@ -102,7 +102,6 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> EditTalk(Guid id, [FromBody] EditTalkDto dto)
     {
         return (await talkService.EditTalk(id, dto)).Match(NoContent);
@@ -114,7 +113,6 @@ public class TalksController(ITalkService talkService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteTalk(Guid id)
     {
         return (await talkService.DeleteTalk(id)).Match(NoContent);

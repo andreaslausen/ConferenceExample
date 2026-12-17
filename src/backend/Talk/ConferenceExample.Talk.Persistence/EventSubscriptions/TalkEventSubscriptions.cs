@@ -34,8 +34,7 @@ namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
 /// Besides its own events, the Talk BC listens to two other contexts:
 /// the Speaker BC, to learn which speaker profile belongs to which account, and the Conference BC,
 /// to learn what became of a submission (registered, accepted, rejected, put on the waiting list, or refused outright),
-/// when and where an accepted talk takes place, and whether the conference has published its
-/// program.
+/// when and where an accepted talk takes place, and which status the conference is in.
 /// It keeps no other copy of their state.
 /// </summary>
 public static class TalkEventSubscriptions
@@ -203,7 +202,7 @@ public static class TalkEventSubscriptions
             (h, e) => h.Handle(e)
         );
 
-        // Conference BC: publication of the program, which locks the accepted talks
+        // Conference BC: the conference's status, which decides whether it still takes submissions
         SubscribeHandler<IConferenceStatusChangedEventHandler>(
             eventBus,
             scopeFactory,
