@@ -38,6 +38,10 @@ cd src/frontend && npm run dev                               # 3. Frontend → h
 
 The frontend proxies `/api/*` to the backend. Mongo Express is available at http://localhost:8081.
 
+Registering as an organizer needs an invitation code. In the Development environment (the default
+launch profiles and `start-local.sh`) it is the development value `dev-organizer-code`, set in
+`appsettings.Development.json`. Speakers register freely.
+
 ```bash
 ./scripts/dev-stop.sh    # Stop dev services (keeps data)
 ./scripts/dev-reset.sh   # Reset dev services (deletes all data!)

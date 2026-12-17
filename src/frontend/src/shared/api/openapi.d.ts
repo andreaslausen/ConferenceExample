@@ -1037,6 +1037,7 @@ export interface components {
             email: string;
             password: string;
             role: components["schemas"]["UserRole"];
+            invitationCode?: null | string;
         };
         RegisterResponseDto: {
             token: string;
@@ -1172,6 +1173,17 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponseDto"];
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                    "text/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

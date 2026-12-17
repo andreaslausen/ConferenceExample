@@ -435,7 +435,14 @@ public class SpeakerSteps(HttpClient httpClient, ScenarioState state)
     {
         var response = await httpClient.PostAsJsonAsync(
             "/api/auth/register",
-            new RegisterRequestDto($"{Guid.CreateVersion7():N}@test.com", "Passw0rd!1", role)
+            new RegisterRequestDto(
+                $"{Guid.CreateVersion7():N}@test.com",
+                "Passw0rd!1",
+                role,
+                role == UserRole.Organizer
+                    ? AcceptanceTestWebApplicationFactory.TestOrganizerInvitationCode
+                    : null
+            )
         );
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 

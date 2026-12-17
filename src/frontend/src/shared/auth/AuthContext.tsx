@@ -4,7 +4,7 @@ import {
   type ReactNode,
 } from "react";
 import apiClient, { getToken, setToken, clearToken } from "../api/client";
-import { AuthContext, type AuthUser, type UserRole } from "./useAuth";
+import { AuthContext, RegistrationError, type AuthUser, type UserRole } from "./useAuth";
 
 function decodeJwt(token: string): AuthUser {
   const payload = JSON.parse(atob(token.split(".")[1])) as Record<
@@ -58,12 +58,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(
-    async (email: string, password: string, role: number) => {
-      const { data, error } = await apiClient.POST("/api/Auth/register", {
-        body: { email, password, role },
+    async (email: string, password: string, role: number, invitationCode?: string) => {
+      const { data, error, response } = await apiClient.POST("/api/Auth/register", {
+        body: { email, password, role, invitationCode: invitationCode?.trim() || null },
       });
       if (error || !data) {
-        throw new Error("Registrierung fehlgeschlagen");
+        if (response.status === 403) {
+          // The backend's messages are English; "no code configured" is the only 403 that is not
+          // about the code the visitor typed.
+          const disabled = (error as { message?: string } | undefined)?.message?.includes(
+            "configured",
+          );
+          throw new RegistrationError(disabled ? "organizer-disabled" : "invitation-code");
+        }
+        throw new RegistrationError("other");
       }
       const jwt = data.token;
       setToken(jwt);
