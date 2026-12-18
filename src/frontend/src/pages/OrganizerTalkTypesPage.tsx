@@ -6,6 +6,12 @@ import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { ConfirmDialog } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/useToast";
+import {
+  TALK_TYPE_MAX_MINUTES,
+  TALK_TYPE_MIN_MINUTES,
+  problemDetail,
+  talkTypeDurationError,
+} from "../shared/lib/validation";
 
 type TalkType = components["schemas"]["GetConferenceTalkTypesDto"];
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
@@ -24,6 +30,7 @@ export default function OrganizerTalkTypesPage() {
 
   // Check if conference is editable (only Draft status allows editing talk types)
   const isEditable = conference?.status === "Draft";
+  const durationError = talkTypeDurationError(newDuration);
 
   useEffect(() => {
     if (!id) return;
@@ -41,7 +48,7 @@ export default function OrganizerTalkTypesPage() {
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
-    if (!id || !newName.trim()) return;
+    if (!id || !newName.trim() || durationError) return;
     setAdding(true);
     const { data, error } = await apiClient.POST(
       "/api/Conferences/{id}/talk-types",
@@ -52,7 +59,11 @@ export default function OrganizerTalkTypesPage() {
     );
     setAdding(false);
     if (error || !data) {
-      toast({ title: "Talk-Typ konnte nicht angelegt werden.", variant: "destructive" });
+      toast({
+        title: "Talk-Typ konnte nicht angelegt werden.",
+        description: problemDetail(error),
+        variant: "destructive",
+      });
       return;
     }
     setTalkTypes((prev) => [
@@ -130,7 +141,7 @@ export default function OrganizerTalkTypesPage() {
             </ul>
           )}
 
-          <form onSubmit={handleAdd} className="flex gap-2">
+          <form onSubmit={handleAdd} noValidate className="flex flex-wrap gap-2">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -142,21 +153,29 @@ export default function OrganizerTalkTypesPage() {
             />
             <input
               type="number"
-              min={1}
+              min={TALK_TYPE_MIN_MINUTES}
+              max={TALK_TYPE_MAX_MINUTES}
               value={newDuration}
               onChange={(e) => setNewDuration(Number(e.target.value))}
               required
               disabled={!isEditable}
+              aria-invalid={durationError !== null}
+              aria-describedby={durationError ? "duration-error" : undefined}
               className="border-input bg-background focus-visible:ring-ring flex h-10 w-24 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
               aria-label="Dauer in Minuten"
             />
             <button
               type="submit"
-              disabled={adding || !newName.trim() || !isEditable}
+              disabled={adding || !newName.trim() || !isEditable || durationError !== null}
               className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-3 text-sm font-medium disabled:pointer-events-none disabled:opacity-50"
             >
               {adding ? "…" : "Hinzufügen"}
             </button>
+            {durationError && isEditable && (
+              <p id="duration-error" role="alert" className="text-destructive basis-full text-sm">
+                {durationError}
+              </p>
+            )}
           </form>
         </div>
       )}

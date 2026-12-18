@@ -41,7 +41,7 @@ Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **
 ### Registrieren
 
 1. Öffne die Startseite und klicke oben rechts auf **Registrieren**.
-2. Gib E-Mail-Adresse und Passwort ein.
+2. Gib E-Mail-Adresse und Passwort ein. Die E-Mail-Adresse muss die Form `name@beispiel.de` haben, das Passwort mindestens 8 Zeichen, darunter einen Buchstaben und eine Ziffer. Was nicht passt, steht in roter Schrift unter dem Feld.
 3. Wähle die Rolle **Speaker** oder **Organizer**.
 4. Klicke auf **Konto erstellen**. Du bist danach direkt angemeldet.
 
@@ -74,7 +74,7 @@ Wer nicht angemeldet ist und eine geschützte Seite aufruft, wird zur Anmeldung 
 
 ![Verwaltung ohne Konferenzen](screenshots/03-organizer-konferenzliste-leer.png)
 
-3. Fülle das Formular aus. Pflichtfeld ist nur der **Name**. Beginn, Ende, Veranstaltungsort und Adresse kannst du auch später ergänzen, brauchst sie aber, bevor du den Call for Speakers öffnest.
+3. Fülle das Formular aus. Pflichtfeld ist nur der **Name**; er muss unter deinen Konferenzen eindeutig sein (Groß- und Kleinschreibung zählt nicht), sonst erscheint „Du hast bereits eine Konferenz mit diesem Namen.“ Beginn, Ende, Veranstaltungsort und Adresse kannst du auch später ergänzen, brauchst sie aber, bevor du den Call for Speakers öffnest. Der Beginn darf nicht in der Vergangenheit liegen; heute ist erlaubt.
 4. Klicke auf **Erstellen**.
 
 ![Konferenz erstellen](screenshots/04-konferenz-erstellen.png)
@@ -88,8 +88,8 @@ Du landest auf der Übersichtsseite der Konferenz. Dort siehst du den Status **E
 Solange die Konferenz im Status **Entwurf** ist:
 
 - **Name ändern:** Klicke auf das Stift-Symbol neben dem Namen, tippe den neuen Namen und bestätige mit **OK**.
-- **Stammdaten ändern:** Klicke auf **Bearbeiten**, ändere Datum, Ort oder Adresse und klicke auf **Speichern**. Ist das Ende vor dem Beginn, bleibt **Speichern** deaktiviert.
-- **Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker:** Diese Angaben sind optional und stehen im selben Formular. Die **Webseite** muss eine vollständige Adresse mit `http://` oder `https://` sein. Die **Einreichungsfrist** ist der letzte Zeitpunkt, zu dem Speaker einen Talk einreichen können (Datum und Uhrzeit in deiner Zeitzone); ohne Frist nimmt die Konferenz Einreichungen an, solange der Call for Speakers geöffnet ist. In den **Hinweisen für Speaker** steht, was die Konferenz in einer Einreichung sehen möchte. Wie die übrigen Stammdaten lassen sich auch diese Angaben nur im Status **Entwurf** ändern.
+- **Stammdaten ändern:** Klicke auf **Bearbeiten**, ändere Datum, Ort oder Adresse und klicke auf **Speichern**. Ist das Ende vor dem Beginn oder der Beginn in der Vergangenheit, bleibt **Speichern** deaktiviert. Ein Beginn, der inzwischen verstrichen ist, blockiert das Speichern der übrigen Änderungen nicht, solange du ihn nicht änderst.
+- **Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker:** Diese Angaben sind optional und stehen im selben Formular. Die **Webseite** muss eine vollständige Adresse mit `http://` oder `https://` sein. Die **Einreichungsfrist** ist der letzte Zeitpunkt, zu dem Speaker einen Talk einreichen können (Datum und Uhrzeit in deiner Zeitzone); sie darf nicht in der Vergangenheit und nicht nach dem Beginn der Konferenz liegen; ohne Frist nimmt die Konferenz Einreichungen an, solange der Call for Speakers geöffnet ist. In den **Hinweisen für Speaker** steht, was die Konferenz in einer Einreichung sehen möchte. Wie die übrigen Stammdaten lassen sich auch diese Angaben nur im Status **Entwurf** ändern.
 - **Datum entfernen:** Leere beide Datumsfelder und speichere.
 - **Löschen:** Eine Konferenz im Entwurf ohne eingereichte Talks lässt sich mit **Konferenz löschen** unwiderruflich entfernen (mit Rückfrage).
 
@@ -105,7 +105,7 @@ Ein Talk-Typ ist ein Format mit fester Dauer, zum Beispiel „Vortrag, 45 Minute
 
 1. Öffne die Konferenz und klicke auf die Kachel **Talk-Typen**.
 2. Gib den Namen ein, zum Beispiel „Workshop“.
-3. Gib die Dauer in Minuten ein.
+3. Gib die Dauer in Minuten ein, mindestens 1 und höchstens 720 (12 Stunden).
 4. Klicke auf **Hinzufügen**. Wiederhole das für jedes Format.
 
 Mit **Löschen** entfernst du einen Talk-Typ. Ändern lässt sich ein Typ nicht; lege ihn dafür neu an.
@@ -158,7 +158,7 @@ Lege zuerst dein Profil an. Nur Speaker mit Profil erscheinen mit Namen bei Talk
 
 ![Meine Talks (noch leer)](screenshots/13-meine-talks-leer.png)
 
-2. Trage Titel und Abstract ein. Tags sind optional und werden durch Kommas getrennt, zum Beispiel „Architecture, CQRS“.
+2. Trage Titel und Abstract ein. Der Titel darf nicht leer sein. Tags sind optional und werden durch Kommas getrennt, zum Beispiel „Architecture, CQRS“.
 3. Klicke auf **Talk anlegen**.
 
 ![Talk anlegen](screenshots/14-talk-anlegen.png)

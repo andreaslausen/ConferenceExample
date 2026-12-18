@@ -10,7 +10,8 @@ namespace ConferenceExample.Conference.Persistence.Projections;
 
 public class MongoDbConferenceReadModelRepository
     : IConferenceDocumentRepository,
-        IConferenceReadModelRepository
+        IConferenceReadModelRepository,
+        IConferenceNameLookup
 {
     private static readonly string[] PublicConferenceStatuses =
     [
@@ -172,6 +173,27 @@ public class MongoDbConferenceReadModelRepository
             .ToList();
 
         return (items, (int)countTask.Result);
+    }
+
+    public async Task<bool> IsTaken(OrganizerId organizerId, Text name, ConferenceId? except = null)
+    {
+        var filter = Builders<ConferenceDocument>.Filter.Eq(
+            c => c.OrganizerId,
+            organizerId.Value.Value.ToString()
+        );
+        if (except is not null)
+        {
+            filter &= Builders<ConferenceDocument>.Filter.Ne(
+                c => c.Id,
+                except.Value.Value.ToString()
+            );
+        }
+
+        // An organizer has few conferences, so comparing in memory is simpler than a query that
+        // ignores case and surrounding white space.
+        var names = await _collection.Find(filter).Project(c => c.Name).ToListAsync();
+        var wanted = name.Value.Trim();
+        return names.Any(n => string.Equals(n.Trim(), wanted, StringComparison.OrdinalIgnoreCase));
     }
 
     public async Task Save(ConferenceDocument conferenceDocument)

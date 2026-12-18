@@ -13,6 +13,9 @@ namespace ConferenceExample.Conference.Domain.UnitTests;
 /// </summary>
 public class ConferenceCallDetailsTests
 {
+    // The moment the fixtures are created and changed at: fixed, so they stay valid as time passes.
+    private static readonly DateTimeOffset Today = new(2027, 1, 1, 9, 0, 0, TimeSpan.Zero);
+
     private static readonly DateTimeOffset Deadline = new(2027, 3, 1, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -137,6 +140,7 @@ public class ConferenceCallDetailsTests
             new Text("Test Conference"),
             null,
             EmptyLocation(),
+            Today,
             new Text("New description"),
             new Website("https://new.example.com"),
             new Text("New notes"),
@@ -170,7 +174,7 @@ public class ConferenceCallDetailsTests
         );
 
         // Act
-        conference.UpdateDetails(new Text("Test Conference"), null, EmptyLocation());
+        conference.UpdateDetails(new Text("Test Conference"), null, EmptyLocation(), Today);
 
         // Assert
         Assert.Null(conference.Description);
@@ -191,6 +195,7 @@ public class ConferenceCallDetailsTests
                 new Text("Test Conference"),
                 null,
                 EmptyLocation(),
+                Today,
                 new Text("Description")
             )
         );
@@ -334,6 +339,7 @@ public class ConferenceCallDetailsTests
                 new Address("123 Main St", "Springfield", "IL", "62701", "US")
             ),
             new OrganizerId(GuidV7.NewGuid()),
+            Today,
             description,
             website,
             speakerNotes,

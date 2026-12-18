@@ -49,8 +49,21 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
     }
 
     [Given("a conference exists whose submission deadline ended an hour ago")]
-    public async Task GivenAConferenceExistsWhoseSubmissionDeadlineEnded() =>
-        await CreateOpenConference(submissionDeadline: DateTimeOffset.UtcNow.AddHours(-1));
+    public async Task GivenAConferenceExistsWhoseSubmissionDeadlineEnded()
+    {
+        // A deadline in the past is refused, so the conference is created while the API's clock
+        // is set back and the deadline still lies ahead.
+        var clock = AcceptanceTestEnvironment.Factory.Clock;
+        clock.Shift(TimeSpan.FromHours(-2));
+        try
+        {
+            await CreateOpenConference(submissionDeadline: DateTimeOffset.UtcNow.AddHours(-1));
+        }
+        finally
+        {
+            clock.Reset();
+        }
+    }
 
     [Given("a conference exists whose submission deadline ends in an hour")]
     public async Task GivenAConferenceExistsWhoseSubmissionDeadlineEndsInAnHour() =>
@@ -80,6 +93,16 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         // Left in Draft status on purpose — the conference exists but isn't accepting talk
         // submissions yet.
         await CreateConferenceWithTalkType();
+
+        state.SignOut();
+    }
+
+    [Given("another conference named {string} exists that is not yet accepting submissions")]
+    public async Task GivenAnotherConferenceExistsThatIsNotYetAcceptingSubmissions(string name)
+    {
+        // An organizer's conferences have different names, so a scenario that needs a second
+        // conference has to name it.
+        await CreateConferenceWithTalkType(name);
 
         state.SignOut();
     }
@@ -331,6 +354,18 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         state.SignOut();
     }
 
+    // Far in the future, so the fixtures stay valid however long the suite lives: conferences
+    // cannot start in the past.
+    private static readonly DateTimeOffset ConferenceStart = new(
+        2099,
+        5,
+        18,
+        0,
+        0,
+        0,
+        TimeSpan.Zero
+    );
+
     private async Task CreateConferenceWithTalkType(
         string name = "Test Conference",
         string? description = null,
@@ -346,8 +381,8 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
             new CreateConferenceDto
             {
                 Name = name,
-                Start = new DateTimeOffset(2027, 5, 18, 0, 0, 0, TimeSpan.Zero),
-                End = new DateTimeOffset(2027, 5, 19, 0, 0, 0, TimeSpan.Zero),
+                Start = ConferenceStart,
+                End = ConferenceStart.AddDays(1),
                 LocationName = "Test Location",
                 Street = "123 Test St",
                 City = "Test City",

@@ -4,6 +4,7 @@ import apiClient from "../shared/api/client";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { titleError } from "../shared/lib/validation";
 
 export default function EditTalkPage() {
   const { id } = useParams<{ id: string }>();
@@ -17,6 +18,8 @@ export default function EditTalkPage() {
   const [title, setTitle] = useState("");
   const [abstract, setAbstract] = useState("");
   const [tagsInput, setTagsInput] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const titleMessage = submitted ? titleError(title) : null;
 
   useEffect(() => {
     if (!id) return;
@@ -35,6 +38,8 @@ export default function EditTalkPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!id) return;
+    setSubmitted(true);
+    if (titleError(title)) return;
     setSaving(true);
 
     const tags = tagsInput
@@ -44,7 +49,7 @@ export default function EditTalkPage() {
 
     const { error } = await apiClient.PUT("/api/Talks/{id}", {
       params: { path: { id } },
-      body: { title, abstract, tags },
+      body: { title: title.trim(), abstract, tags },
     });
 
     if (error) {
@@ -87,7 +92,7 @@ export default function EditTalkPage() {
       />
       <h1 className="mb-6 text-2xl font-semibold">Talk bearbeiten</h1>
 
-      <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="max-w-lg space-y-4">
         <div className="space-y-1.5">
           <label htmlFor="title" className="text-sm font-medium">
             Titel <span aria-hidden="true" className="text-destructive">*</span>
@@ -99,7 +104,14 @@ export default function EditTalkPage() {
             onChange={(e) => setTitle(e.target.value)}
             className="border-input bg-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
             aria-required="true"
+            aria-invalid={titleMessage !== null}
+            aria-describedby={titleMessage ? "title-error" : undefined}
           />
+          {titleMessage && (
+            <p id="title-error" role="alert" className="text-destructive text-sm">
+              {titleMessage}
+            </p>
+          )}
         </div>
 
         <div className="space-y-1.5">

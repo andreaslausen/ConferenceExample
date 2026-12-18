@@ -12,6 +12,12 @@ public class AuthenticationService(IUserRepository userRepository, JwtSettings j
 {
     public async Task<AuthenticationResult> Register(string email, string password, UserRole role)
     {
+        var invalid = RegistrationRules.Validate(email, password);
+        if (invalid is not null)
+        {
+            return new AuthenticationResult(false, null, invalid);
+        }
+
         // Check if user already exists
         var existingUser = await userRepository.GetByEmail(email);
         if (existingUser is not null)

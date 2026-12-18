@@ -8,24 +8,24 @@ Feature: Conference master data and the submission deadline
 
   Scenario: An organizer creates a conference with description, website, notes and deadline
     Given an organizer is registered
-    When the organizer creates a conference named "Described Conference" with the description "All about software", the website "https://example.com/conf", the speaker notes "Keep it practical" and the submission deadline "2027-03-01T12:00:00Z"
+    When the organizer creates a conference named "Described Conference" with the description "All about software", the website "https://example.com/conf", the speaker notes "Keep it practical" and the submission deadline "2099-03-01T12:00:00Z"
     Then the conference is created
-    And the conference details eventually show the description "All about software", the website "https://example.com/conf", the speaker notes "Keep it practical" and the submission deadline "2027-03-01T12:00:00Z"
+    And the conference details eventually show the description "All about software", the website "https://example.com/conf", the speaker notes "Keep it practical" and the submission deadline "2099-03-01T12:00:00Z"
 
   Scenario: An organizer replaces and removes the description, website, notes and deadline
     Given an organizer is registered
     And a conference exists that is not yet accepting submissions
-    When the organizer updates the conference with the description "Old", the website "https://old.example.com", the speaker notes "Old notes" and the submission deadline "2027-02-01T10:00:00Z"
-    Then the conference details eventually show the description "Old", the website "https://old.example.com", the speaker notes "Old notes" and the submission deadline "2027-02-01T10:00:00Z"
-    When the organizer updates the conference with the description "New", the website "https://new.example.com", the speaker notes "New notes" and the submission deadline "2027-03-01T12:00:00Z"
-    Then the conference details eventually show the description "New", the website "https://new.example.com", the speaker notes "New notes" and the submission deadline "2027-03-01T12:00:00Z"
+    When the organizer updates the conference with the description "Old", the website "https://old.example.com", the speaker notes "Old notes" and the submission deadline "2099-02-01T10:00:00Z"
+    Then the conference details eventually show the description "Old", the website "https://old.example.com", the speaker notes "Old notes" and the submission deadline "2099-02-01T10:00:00Z"
+    When the organizer updates the conference with the description "New", the website "https://new.example.com", the speaker notes "New notes" and the submission deadline "2099-03-01T12:00:00Z"
+    Then the conference details eventually show the description "New", the website "https://new.example.com", the speaker notes "New notes" and the submission deadline "2099-03-01T12:00:00Z"
     When the organizer updates the conference with only its name
     Then the conference details eventually show no description, website, speaker notes or submission deadline
 
   Scenario: Blank description and notes count as not provided
     Given an organizer is registered
     And a conference exists that is not yet accepting submissions
-    When the organizer updates the conference with the description "Old", the website "https://old.example.com", the speaker notes "Old notes" and the submission deadline "2027-02-01T10:00:00Z"
+    When the organizer updates the conference with the description "Old", the website "https://old.example.com", the speaker notes "Old notes" and the submission deadline "2099-02-01T10:00:00Z"
     And the organizer updates the conference with a blank description, website and speaker notes
     Then the conference details eventually show no description, website, speaker notes or submission deadline
 
@@ -55,7 +55,7 @@ Feature: Conference master data and the submission deadline
   Scenario: The description, website and notes cannot be changed once the call for speakers is open
     Given an organizer is registered
     And a conference exists
-    When the organizer updates the conference with the description "Too late", the website "https://example.com", the speaker notes "Too late" and the submission deadline "2027-03-01T12:00:00Z"
+    When the organizer updates the conference with the description "Too late", the website "https://example.com", the speaker notes "Too late" and the submission deadline "2099-03-01T12:00:00Z"
     Then the conference request fails with status 409
 
   Scenario: Everybody sees the description, website and notes of a conference that is accepting submissions

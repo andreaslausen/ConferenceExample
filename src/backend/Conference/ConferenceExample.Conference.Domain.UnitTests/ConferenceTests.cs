@@ -16,6 +16,9 @@ public class ConferenceTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
+    // "Today" for the fixtures dated in May 2027: fixed, so they stay valid as time passes.
+    private static readonly DateTimeOffset Today = new(2027, 1, 1, 9, 0, 0, TimeSpan.Zero);
+
     [Fact]
     public void Create_ValidParameters_InitializesProperties()
     {
@@ -39,7 +42,8 @@ public class ConferenceTests
             new Text("Name Only Conference"),
             null,
             new Location(null, new Address(null, null, null, null, null)),
-            new OrganizerId(GuidV7.NewGuid())
+            new OrganizerId(GuidV7.NewGuid()),
+            Today
         );
 
         // Assert
@@ -60,7 +64,8 @@ public class ConferenceTests
                 new Text("Name Only Conference"),
                 null,
                 new Location(null, new Address(null, null, null, null, null)),
-                new OrganizerId(GuidV7.NewGuid())
+                new OrganizerId(GuidV7.NewGuid()),
+                Today
             )
             .GetUncommittedEvents();
 
@@ -126,7 +131,8 @@ public class ConferenceTests
         conference.UpdateDetails(
             new Text("Name Only Conference"),
             null,
-            new Location(null, new Address(null, null, null, null, null))
+            new Location(null, new Address(null, null, null, null, null)),
+            Today
         );
 
         // Assert
@@ -1255,7 +1261,7 @@ public class ConferenceTests
         );
 
         // Act
-        conference.UpdateDetails(newName, newTime, newLocation);
+        conference.UpdateDetails(newName, newTime, newLocation, Now);
 
         // Assert
         Assert.Equal(newName, conference.Name);
@@ -1283,7 +1289,7 @@ public class ConferenceTests
 
         // Act & Assert
         var exception = Assert.Throws<DomainException>(() =>
-            conference.UpdateDetails(newName, newTime, newLocation)
+            conference.UpdateDetails(newName, newTime, newLocation, Now)
         );
         Assert.Contains("cannot be edited", exception.Message);
         Assert.Contains("CallForSpeakers", exception.Message);
@@ -1307,7 +1313,7 @@ public class ConferenceTests
 
         // Act & Assert
         var exception = Assert.Throws<DomainException>(() =>
-            conference.UpdateDetails(newName, newTime, newLocation)
+            conference.UpdateDetails(newName, newTime, newLocation, Now)
         );
         Assert.Contains("cannot be edited", exception.Message);
     }
@@ -1505,7 +1511,8 @@ public class ConferenceTests
             new Text("Test Conference"),
             time,
             location,
-            new OrganizerId(GuidV7.NewGuid())
+            new OrganizerId(GuidV7.NewGuid()),
+            Now
         );
     }
 
@@ -2348,7 +2355,8 @@ public class ConferenceTests
             new Text("Undated Conference"),
             null,
             new Location(null, new Address(null, null, null, null, null)),
-            new OrganizerId(GuidV7.NewGuid())
+            new OrganizerId(GuidV7.NewGuid()),
+            Today
         );
 
         // Act & Assert
@@ -2816,6 +2824,6 @@ public class ConferenceTests
         );
         var organizerId = new OrganizerId(GuidV7.NewGuid());
 
-        return ConferenceAggregate.Create(id, name, time, location, organizerId);
+        return ConferenceAggregate.Create(id, name, time, location, organizerId, Today);
     }
 }

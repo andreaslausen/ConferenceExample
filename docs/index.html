@@ -1929,7 +1929,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <div class="sect2">
 <h3 id="concept-error-handling">8.2. Error Handling</h3>
 <div class="paragraph">
-<p>Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a <code>Result</code> / <code>Result&lt;T&gt;</code> from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 <code>NotFound</code>, 403 <code>Forbidden</code>, both as <code>ProblemDetails</code>). A caller without access to a resource gets 404, as if it did not exist (non-disclosure, <a href="#adr-7">ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a>); 403 is left for a wrong role and for co-speakers. Violated business invariants raise a <code>DomainException</code> (409); the Conference aggregate raises a <code>NotPartOfConferenceException</code> (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <a href="#adr-6">ADR-6: Result Pattern for Expected Failures</a>.</p>
+<p>Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a <code>Result</code> / <code>Result&lt;T&gt;</code> from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 <code>NotFound</code>, 403 <code>Forbidden</code>, both as <code>ProblemDetails</code>). A caller without access to a resource gets 404, as if it did not exist (non-disclosure, <a href="#adr-7">ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a>); 403 is left for a wrong role and for co-speakers. Violated business invariants raise a <code>DomainException</code> (409); input that makes no sense (an empty title, a talk type of 0 minutes, a conference starting in the past) raises an <code>ArgumentException</code> from a value object or from the aggregate method that takes it (400), and a name an organizer already uses is a <code>Result</code> with <code>Error.Conflict</code> (409), found through an <code>IConferenceNameLookup</code>; the Conference aggregate raises a <code>NotPartOfConferenceException</code> (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <a href="#adr-6">ADR-6: Result Pattern for Expected Failures</a>.</p>
 </div>
 </div>
 </div>
@@ -2772,7 +2772,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-17 10:29:58 UTC
+Last updated 2026-12-17 10:31:52 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

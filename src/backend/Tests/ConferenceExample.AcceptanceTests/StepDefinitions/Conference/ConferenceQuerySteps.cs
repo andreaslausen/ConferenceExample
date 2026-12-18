@@ -120,7 +120,7 @@ public class ConferenceQuerySteps(HttpClient httpClient, ScenarioState state)
         state.SignInAsOrganizer();
 
         // The first of the two days the test conference takes place on.
-        var start = new DateTimeOffset(2027, 5, 18, 9, 0, 0, TimeSpan.Zero);
+        var start = new DateTimeOffset(2099, 5, 18, 9, 0, 0, TimeSpan.Zero);
         var scheduleResponse = await httpClient.PutAsJsonAsync(
             $"/api/conferences/{state.ConferenceId}/talks/{state.TalkId}/schedule",
             new { Start = start, End = start.AddMinutes(30) }

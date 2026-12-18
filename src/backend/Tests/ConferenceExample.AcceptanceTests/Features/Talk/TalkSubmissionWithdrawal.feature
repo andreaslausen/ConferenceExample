@@ -36,7 +36,7 @@ Feature: Withdrawing a talk submission
     And the talk has 1 submission
 
   Scenario: A submission the conference turned away can be withdrawn and submitted again later
-    Given a conference exists that is not yet accepting submissions
+    Given another conference named "Draft Conference" exists that is not yet accepting submissions
     When the speaker submits the talk to the conference
     Then the submission eventually has status Failed
     When the speaker withdraws the submission

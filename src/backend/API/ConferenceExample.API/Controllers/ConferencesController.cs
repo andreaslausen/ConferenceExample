@@ -80,12 +80,14 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ConferenceCreatedDto>> CreateConference(
         [FromBody] CreateConferenceDto dto
     )
     {
-        var result = await conferenceService.CreateConference(dto);
-        return Created($"/api/conferences/{result.Id}", result);
+        return (await conferenceService.CreateConference(dto)).Match(created =>
+            Created($"/api/conferences/{created.Id}", created)
+        );
     }
 
     [HttpDelete("{id:guid}", Name = "DeleteConference")]
@@ -105,6 +107,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> UpdateConferenceDetails(
@@ -120,6 +123,7 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> RenameConference(Guid id, [FromBody] RenameConferenceDto dto)

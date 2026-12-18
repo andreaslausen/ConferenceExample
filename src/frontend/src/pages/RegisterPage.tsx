@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { useAuth } from "../shared/auth/useAuth";
+import { emailError, passwordError } from "../shared/lib/validation";
 
 const ROLES = [
   { label: "Speaker", value: 0 },
@@ -17,10 +18,17 @@ export default function RegisterPage() {
   const [role, setRole] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  // Shown once the form was submitted, and kept up to date while the visitor corrects it.
+  const emailMessage = submitted ? emailError(email) : null;
+  const passwordMessage = submitted ? passwordError(password) : null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setSubmitted(true);
+    if (emailError(email) || passwordError(password)) return;
     setLoading(true);
     try {
       await register(email, password, role);
@@ -42,7 +50,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="email" className="text-sm font-medium">
               E-Mail
@@ -54,8 +62,15 @@ export default function RegisterPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={emailMessage !== null}
+              aria-describedby={emailMessage ? "email-error" : undefined}
               className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             />
+            {emailMessage && (
+              <p id="email-error" role="alert" className="text-destructive text-sm">
+                {emailMessage}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -69,8 +84,15 @@ export default function RegisterPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={passwordMessage !== null}
+              aria-describedby={passwordMessage ? "password-error" : undefined}
               className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             />
+            {passwordMessage && (
+              <p id="password-error" role="alert" className="text-destructive text-sm">
+                {passwordMessage}
+              </p>
+            )}
           </div>
 
           <fieldset className="space-y-2">

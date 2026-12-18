@@ -33,6 +33,64 @@ public class TalkTests
         Assert.False(talk.IsDeleted);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\t\n")]
+    public void Create_BlankTitle_ThrowsArgumentException(string blank)
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            TalkAggregate.Create(
+                new TalkId(GuidV7.NewGuid()),
+                new TalkTitle(blank),
+                new Abstract("Test Abstract"),
+                [],
+                new SpeakerId(GuidV7.NewGuid())
+            )
+        );
+
+        Assert.Equal("title", exception.ParamName);
+        Assert.Contains("must not be empty", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void EditTitle_BlankTitle_ThrowsArgumentExceptionAndKeepsTheTitle(string blank)
+    {
+        var talk = CreateTalk();
+        talk.ClearUncommittedEvents();
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            talk.EditTitle(new TalkTitle(blank))
+        );
+
+        Assert.Equal("title", exception.ParamName);
+        Assert.Equal(new TalkTitle("Test Title"), talk.Title);
+        Assert.Empty(talk.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void LoadFromHistory_TitleStoredBeforeBlankTitlesWereRefused_StillLoads()
+    {
+        var talkId = Guid.CreateVersion7();
+        var created = new TalkCreatedEvent(
+            talkId,
+            DateTimeOffset.UtcNow,
+            "",
+            "Abstract",
+            Guid.CreateVersion7(),
+            []
+        );
+        var edited = new TalkTitleEditedEvent(talkId, DateTimeOffset.UtcNow, "  ");
+
+        var createdOnly = TalkAggregate.LoadFromHistory([created]);
+        var afterEdit = TalkAggregate.LoadFromHistory([created, edited]);
+
+        Assert.Equal("", createdOnly.Title.Title);
+        Assert.Equal("  ", afterEdit.Title.Title);
+    }
+
     [Fact]
     public void Create_HasNoConferenceAttached()
     {

@@ -1,3 +1,4 @@
+using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
@@ -7,17 +8,25 @@ namespace ConferenceExample.Conference.Application.CreateConference;
 
 public class CreateConferenceCommandHandler(
     IConferenceRepository conferenceRepository,
-    ICurrentUserService currentUserService
+    IConferenceNameLookup conferenceNameLookup,
+    ICurrentUserService currentUserService,
+    TimeProvider timeProvider
 ) : ICreateConferenceCommandHandler
 {
-    public async Task<ConferenceCreatedDto> Handle(CreateConferenceCommand command)
+    public async Task<Result<ConferenceCreatedDto>> Handle(CreateConferenceCommand command)
     {
         var currentUserId = currentUserService.GetCurrentUserId();
         var organizerId = new OrganizerId(new GuidV7(currentUserId));
 
+        var name = new Text(command.Name);
+        if (await conferenceNameLookup.IsTaken(organizerId, name))
+        {
+            return ConferenceNames.AlreadyTaken(name);
+        }
+
         var conference = ConferenceAggregate.Create(
             new ConferenceId(GuidV7.NewGuid()),
-            new Text(command.Name),
+            name,
             ConferenceDetailsMapper.ToTime(command.Start, command.End),
             ConferenceDetailsMapper.ToLocation(
                 command.LocationName,
@@ -28,6 +37,7 @@ public class CreateConferenceCommandHandler(
                 command.Country
             ),
             organizerId,
+            timeProvider.GetUtcNow(),
             ConferenceDetailsMapper.ToText(command.Description),
             ConferenceDetailsMapper.ToWebsite(command.Website),
             ConferenceDetailsMapper.ToText(command.SpeakerNotes),

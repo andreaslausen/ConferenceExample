@@ -50,6 +50,7 @@ public class Talk : AggregateRoot
     )
     {
         ArgumentNullException.ThrowIfNull(tags);
+        EnsureTitleIsNotBlank(title);
 
         var talk = new Talk();
         talk.RaiseEvent(
@@ -67,9 +68,20 @@ public class Talk : AggregateRoot
 
     public void EditTitle(TalkTitle title)
     {
+        EnsureTitleIsNotBlank(title);
         EnsureNotDeleted();
 
         RaiseEvent(new TalkTitleEditedEvent(Id.Value, DateTimeOffset.UtcNow, title.Title));
+    }
+
+    // Checked here and not in the TalkTitle constructor: events replay through that constructor,
+    // and a title stored before this rule existed must still load.
+    private static void EnsureTitleIsNotBlank(TalkTitle title)
+    {
+        if (string.IsNullOrWhiteSpace(title.Title))
+        {
+            throw new ArgumentException("The title must not be empty.", nameof(title));
+        }
     }
 
     public void EditAbstract(Abstract @abstract)

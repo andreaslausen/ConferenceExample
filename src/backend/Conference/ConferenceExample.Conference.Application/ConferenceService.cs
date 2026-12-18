@@ -59,7 +59,7 @@ public class ConferenceService(
     IGetConferenceTimeSlotsQueryHandler getConferenceTimeSlotsQueryHandler
 ) : IConferenceService
 {
-    public async Task<ConferenceCreatedDto> CreateConference(CreateConferenceDto dto)
+    public async Task<Result<ConferenceCreatedDto>> CreateConference(CreateConferenceDto dto)
     {
         var command = new CreateConferenceCommand(
             dto.Name,

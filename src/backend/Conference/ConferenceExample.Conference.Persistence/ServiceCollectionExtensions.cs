@@ -41,6 +41,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IConferenceReadModelRepository>(sp =>
             (IConferenceReadModelRepository)sp.GetRequiredService<IConferenceDocumentRepository>()
         );
+        services.AddScoped<IConferenceNameLookup>(sp =>
+            (IConferenceNameLookup)sp.GetRequiredService<IConferenceDocumentRepository>()
+        );
         services.AddScoped<
             IConferenceTalkDocumentRepository,
             MongoDbConferenceTalkReadModelRepository
