@@ -13,6 +13,24 @@ export function formatDateRange(
   return `${DATE_FORMAT.format(new Date(start))} – ${DATE_FORMAT.format(new Date(end))}`;
 }
 
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat("de-DE", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** E.g. "01.03.2027, 12:00", in the viewer's time zone. */
+export function formatDateTime(iso: string): string {
+  return DATE_TIME_FORMAT.format(new Date(iso));
+}
+
+/** Whether the conference's submission deadline (if it has one) is behind us. */
+export function isSubmissionDeadlinePassed(deadline: string | null | undefined): boolean {
+  return !!deadline && new Date(deadline).getTime() < Date.now();
+}
+
 /** Calendar day (`YYYY-MM-DD`, local time) the given instant falls on; used to group a program by day. */
 export function dayKey(iso: string): string {
   const d = new Date(iso);

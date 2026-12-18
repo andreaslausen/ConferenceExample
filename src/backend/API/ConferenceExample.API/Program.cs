@@ -7,6 +7,7 @@ using ConferenceExample.Speaker.Application;
 using ConferenceExample.Speaker.Persistence;
 using ConferenceExample.Talk.Application;
 using ConferenceExample.Talk.Persistence;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,9 @@ builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+// The clock handlers read "now" from, so deadlines are judged by a time source that can be replaced.
+builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddEventStore(builder.Configuration);
 builder.Services.AddAuthenticationServices(builder.Configuration);
 builder.Services.AddConferencePersistence();

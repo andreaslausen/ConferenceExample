@@ -20,6 +20,17 @@ public class Conference : AggregateRoot
     public Text Name { get; private set; } = null!;
     public Time? ConferenceTime { get; private set; }
     public Location Location { get; private set; } = null!;
+    public Text? Description { get; private set; }
+    public Website? Website { get; private set; }
+
+    /// <summary>Free text for speakers: what the conference wants to see in a submission.</summary>
+    public Text? SpeakerNotes { get; private set; }
+
+    /// <summary>
+    /// The last moment a talk can be submitted. Without one, submissions are accepted for as long
+    /// as the call for speakers is open.
+    /// </summary>
+    public DateTimeOffset? SubmissionDeadline { get; private set; }
     public OrganizerId OrganizerId { get; private set; } = null!;
     public ConferenceStatus Status { get; private set; }
     public bool IsDeleted { get; private set; }
@@ -42,7 +53,11 @@ public class Conference : AggregateRoot
         Text name,
         Time? conferenceTime,
         Location location,
-        OrganizerId organizerId
+        OrganizerId organizerId,
+        Text? description = null,
+        Website? website = null,
+        Text? speakerNotes = null,
+        DateTimeOffset? submissionDeadline = null
     )
     {
         var conference = new Conference();
@@ -60,7 +75,11 @@ public class Conference : AggregateRoot
                 location.Address.PostalCode,
                 location.Address.Country,
                 organizerId.Value,
-                ConferenceStatus.Draft.ToString()
+                ConferenceStatus.Draft.ToString(),
+                description?.Value,
+                website?.Value,
+                speakerNotes?.Value,
+                submissionDeadline
             )
         );
         return conference;
@@ -201,7 +220,15 @@ public class Conference : AggregateRoot
         }
     }
 
-    public void UpdateDetails(Text name, Time? conferenceTime, Location location)
+    public void UpdateDetails(
+        Text name,
+        Time? conferenceTime,
+        Location location,
+        Text? description = null,
+        Website? website = null,
+        Text? speakerNotes = null,
+        DateTimeOffset? submissionDeadline = null
+    )
     {
         EnsureIsEditable();
 
@@ -217,7 +244,11 @@ public class Conference : AggregateRoot
                 location.Address.City,
                 location.Address.State,
                 location.Address.PostalCode,
-                location.Address.Country
+                location.Address.Country,
+                description?.Value,
+                website?.Value,
+                speakerNotes?.Value,
+                submissionDeadline
             )
         );
     }
@@ -226,9 +257,12 @@ public class Conference : AggregateRoot
 
     /// <summary>
     /// Takes a talk into review, or turns the submission away with a reason. Both outcomes are
-    /// recorded: a speaker who submitted a talk is always told what became of it.
+    /// recorded: a speaker who submitted a talk is always told what became of it. A submission
+    /// that arrives after the submission deadline is turned away, also while the call for speakers
+    /// is still open; the call itself is only closed by the organizer.
     /// </summary>
-    public void SubmitTalk(TalkId talkId, TalkTypeId talkTypeId)
+    /// <param name="submittedAt">When the speaker submitted the talk, as the deadline is judged by that moment and not by the moment the conference gets round to processing it.</param>
+    public void SubmitTalk(TalkId talkId, TalkTypeId talkTypeId, DateTimeOffset submittedAt)
     {
         if (!IsAcceptingTalkSubmissions())
         {
@@ -239,6 +273,20 @@ public class Conference : AggregateRoot
                     talkId.Value,
                     $"Conference is not accepting talk submissions. Current status: {Status}.",
                     nameof(SubmissionRejectionReason.NotAcceptingSubmissions)
+                )
+            );
+            return;
+        }
+
+        if (SubmissionDeadline is { } deadline && submittedAt > deadline)
+        {
+            RaiseEvent(
+                new TalkSubmissionRejectedEvent(
+                    Id.Value,
+                    DateTimeOffset.UtcNow,
+                    talkId.Value,
+                    $"The deadline for talk submissions ended at {deadline:O}.",
+                    nameof(SubmissionRejectionReason.SubmissionDeadlinePassed)
                 )
             );
             return;
@@ -610,6 +658,7 @@ public class Conference : AggregateRoot
                 );
                 OrganizerId = new OrganizerId(new GuidV7(e.OrganizerId));
                 Status = Enum.Parse<ConferenceStatus>(e.Status);
+                ApplyCallDetails(e.Description, e.Website, e.SpeakerNotes, e.SubmissionDeadline);
                 break;
             case ConferenceRenamedEvent e:
                 Name = new Text(e.Name);
@@ -627,6 +676,7 @@ public class Conference : AggregateRoot
                     e.LocationName is null ? null : new Text(e.LocationName),
                     new Address(e.Street, e.City, e.State, e.PostalCode, e.Country)
                 );
+                ApplyCallDetails(e.Description, e.Website, e.SpeakerNotes, e.SubmissionDeadline);
                 break;
             case TalkSubmissionRegisteredEvent e:
                 _talks.Add(
@@ -687,6 +737,19 @@ public class Conference : AggregateRoot
                 _talkTypes.Remove(talkTypeToRemove);
                 break;
         }
+    }
+
+    private void ApplyCallDetails(
+        string? description,
+        string? website,
+        string? speakerNotes,
+        DateTimeOffset? submissionDeadline
+    )
+    {
+        Description = description is null ? null : new Text(description);
+        Website = website is null ? null : new Website(website);
+        SpeakerNotes = speakerNotes is null ? null : new Text(speakerNotes);
+        SubmissionDeadline = submissionDeadline;
     }
 
     private bool HasCompleteDetails() =>

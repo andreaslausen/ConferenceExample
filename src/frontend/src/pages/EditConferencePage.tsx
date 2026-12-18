@@ -46,6 +46,10 @@ export default function EditConferencePage() {
   const [state, setState] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [country, setCountry] = useState("");
+  const [description, setDescription] = useState("");
+  const [website, setWebsite] = useState("");
+  const [speakerNotes, setSpeakerNotes] = useState("");
+  const [submissionDeadline, setSubmissionDeadline] = useState("");
 
   // Check if conference is editable (only Draft status can be edited)
   const isEditable =
@@ -79,6 +83,10 @@ export default function EditConferencePage() {
         setState(data.state ?? "");
         setPostalCode(data.postalCode ?? "");
         setCountry(data.country ?? "");
+        setDescription(data.description ?? "");
+        setWebsite(data.website ?? "");
+        setSpeakerNotes(data.speakerNotes ?? "");
+        setSubmissionDeadline(toLocalDateTimeValue(data.submissionDeadline));
         setLoading(false);
       });
   }, [id]);
@@ -100,6 +108,12 @@ export default function EditConferencePage() {
         state: state.trim() || null,
         postalCode: postalCode.trim() || null,
         country: country.trim() || null,
+        description: description.trim() || null,
+        website: website.trim() || null,
+        speakerNotes: speakerNotes.trim() || null,
+        submissionDeadline: submissionDeadline
+          ? new Date(submissionDeadline).toISOString()
+          : null,
       },
     });
     setSaving(false);
@@ -165,6 +179,38 @@ export default function EditConferencePage() {
             disabled={!isEditable}
             value={name}
             onChange={(e) => setName(e.target.value)}
+            className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+          />
+        </div>
+
+        {/* Description and website */}
+        <div>
+          <label htmlFor="description" className="mb-1 block text-sm font-medium">
+            Beschreibung
+          </label>
+          <textarea
+            id="description"
+            rows={4}
+            maxLength={4000}
+            disabled={!isEditable}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="website" className="mb-1 block text-sm font-medium">
+            Webseite
+          </label>
+          <input
+            id="website"
+            type="url"
+            maxLength={2048}
+            placeholder="https://"
+            disabled={!isEditable}
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
             className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
@@ -299,6 +345,36 @@ export default function EditConferencePage() {
               className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
+        </div>
+
+        {/* Call for Speakers */}
+        <div>
+          <label htmlFor="submissionDeadline" className="mb-1 block text-sm font-medium">
+            Einreichungsfrist
+          </label>
+          <input
+            id="submissionDeadline"
+            type="datetime-local"
+            disabled={!isEditable}
+            value={submissionDeadline}
+            onChange={(e) => setSubmissionDeadline(e.target.value)}
+            className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="speakerNotes" className="mb-1 block text-sm font-medium">
+            Hinweise für Speaker
+          </label>
+          <textarea
+            id="speakerNotes"
+            rows={4}
+            maxLength={4000}
+            disabled={!isEditable}
+            value={speakerNotes}
+            onChange={(e) => setSpeakerNotes(e.target.value)}
+            className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+          />
         </div>
 
         {/* Submit buttons */}

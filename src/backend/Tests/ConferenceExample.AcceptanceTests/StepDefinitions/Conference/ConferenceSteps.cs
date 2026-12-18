@@ -48,6 +48,32 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         state.SignOut();
     }
 
+    [Given("a conference exists whose submission deadline ended an hour ago")]
+    public async Task GivenAConferenceExistsWhoseSubmissionDeadlineEnded() =>
+        await CreateOpenConference(submissionDeadline: DateTimeOffset.UtcNow.AddHours(-1));
+
+    [Given("a conference exists whose submission deadline ends in an hour")]
+    public async Task GivenAConferenceExistsWhoseSubmissionDeadlineEndsInAnHour() =>
+        await CreateOpenConference(submissionDeadline: DateTimeOffset.UtcNow.AddHours(1));
+
+    [Given(
+        "a conference exists with the description {string}, the website {string} and the speaker notes {string}"
+    )]
+    public async Task GivenAConferenceExistsWithCallDetails(
+        string description,
+        string website,
+        string speakerNotes
+    ) =>
+        await CreateOpenConference(
+            description: description,
+            website: website,
+            speakerNotes: speakerNotes
+        );
+
+    [Given("the API's clock is set back by {int} hours")]
+    public void GivenTheApisClockIsSetBack(int hours) =>
+        AcceptanceTestEnvironment.Factory.Clock.Shift(TimeSpan.FromHours(-hours));
+
     [Given("a conference exists that is not yet accepting submissions")]
     public async Task GivenAConferenceExistsThatIsNotYetAcceptingSubmissions()
     {
@@ -70,6 +96,87 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         await CreateConference(
             new CreateConferenceDto { Name = name, LocationName = locationName }
         );
+
+    [When(
+        "the organizer creates a conference named {string} with the description {string}, the website {string}, the speaker notes {string} and the submission deadline {string}"
+    )]
+    public async Task WhenTheOrganizerCreatesAConferenceWithCallDetails(
+        string name,
+        string description,
+        string website,
+        string speakerNotes,
+        string submissionDeadline
+    ) =>
+        await CreateConference(
+            new CreateConferenceDto
+            {
+                Name = name,
+                Description = description,
+                Website = website,
+                SpeakerNotes = speakerNotes,
+                SubmissionDeadline = DateTimeOffset.Parse(submissionDeadline),
+            }
+        );
+
+    [When("the organizer creates a conference named {string} with the website {string}")]
+    public async Task WhenTheOrganizerCreatesAConferenceWithTheWebsite(
+        string name,
+        string website
+    ) => await CreateConference(new CreateConferenceDto { Name = name, Website = website });
+
+    [When(
+        "the organizer updates the conference with the description {string}, the website {string}, the speaker notes {string} and the submission deadline {string}"
+    )]
+    public async Task WhenTheOrganizerUpdatesTheConferenceWithCallDetails(
+        string description,
+        string website,
+        string speakerNotes,
+        string submissionDeadline
+    ) =>
+        await UpdateConferenceDetails(
+            new UpdateConferenceDetailsDto
+            {
+                Name = "Test Conference",
+                Description = description,
+                Website = website,
+                SpeakerNotes = speakerNotes,
+                SubmissionDeadline = DateTimeOffset.Parse(submissionDeadline),
+            }
+        );
+
+    [When("the organizer updates the conference with the website {string}")]
+    public async Task WhenTheOrganizerUpdatesTheConferenceWithTheWebsite(string website) =>
+        await UpdateConferenceDetails(
+            new UpdateConferenceDetailsDto { Name = "Test Conference", Website = website }
+        );
+
+    [When("the organizer updates the conference with a description that is too long")]
+    public async Task WhenTheOrganizerUpdatesTheConferenceWithATooLongDescription() =>
+        await UpdateConferenceDetails(
+            new UpdateConferenceDetailsDto
+            {
+                Name = "Test Conference",
+                Description = new string('x', 4001),
+            }
+        );
+
+    [When(
+        "the organizer updates the conference with a blank description, website and speaker notes"
+    )]
+    public async Task WhenTheOrganizerUpdatesTheConferenceWithBlankCallDetails() =>
+        await UpdateConferenceDetails(
+            new UpdateConferenceDetailsDto
+            {
+                Name = "Test Conference",
+                Description = "   ",
+                Website = "  ",
+                SpeakerNotes = "",
+            }
+        );
+
+    [When("the organizer updates the conference with only its name")]
+    public async Task WhenTheOrganizerUpdatesTheConferenceWithOnlyItsName() =>
+        await UpdateConferenceDetails(new UpdateConferenceDetailsDto { Name = "Test Conference" });
 
     [When("the organizer creates a conference with the name {string}")]
     public async Task WhenTheOrganizerCreatesAConferenceWithTheName(string name) =>
@@ -200,7 +307,37 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         }
     }
 
-    private async Task CreateConferenceWithTalkType(string name = "Test Conference")
+    private async Task CreateOpenConference(
+        string? description = null,
+        string? website = null,
+        string? speakerNotes = null,
+        DateTimeOffset? submissionDeadline = null
+    )
+    {
+        await CreateConferenceWithTalkType(
+            "Test Conference",
+            description,
+            website,
+            speakerNotes,
+            submissionDeadline
+        );
+
+        var statusResponse = await httpClient.PutAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/status",
+            new ChangeConferenceStatusDto { Status = ConferenceStatus.CallForSpeakers }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, statusResponse.StatusCode);
+
+        state.SignOut();
+    }
+
+    private async Task CreateConferenceWithTalkType(
+        string name = "Test Conference",
+        string? description = null,
+        string? website = null,
+        string? speakerNotes = null,
+        DateTimeOffset? submissionDeadline = null
+    )
     {
         state.SignInAsOrganizer();
 
@@ -217,6 +354,10 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
                 State = "Test State",
                 PostalCode = "12345",
                 Country = "Test Country",
+                Description = description,
+                Website = website,
+                SpeakerNotes = speakerNotes,
+                SubmissionDeadline = submissionDeadline,
             }
         );
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);

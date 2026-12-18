@@ -1168,7 +1168,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>ISpeakerReplica</code>, <code>IConferenceReplica</code>, <code>ISubmissionWindowReplica</code>, <code>ISubmissionOutcomeReplica</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Minimal copies of other contexts' data: an identity index (<code>UserId</code> → <code>SpeakerId</code>), conference names for display, whether a conference is known to be past its call for speakers (which refuses a submission right away) and what became of a submission (which decides whether it can be withdrawn). Fed by events, never by a call across the boundary.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Minimal copies of other contexts' data: an identity index (<code>UserId</code> → <code>SpeakerId</code>), conference names for display, whether a conference is known to be past its call for speakers or its submission deadline (which refuses a submission right away) and what became of a submission (which decides whether it can be withdrawn). Fed by events, never by a call across the boundary.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Talk event handlers (<code>TalkCreatedEventHandler</code>, <code>TalkTitleEditedEventHandler</code>, &#8230;&#8203;)</p></td>
@@ -1180,7 +1180,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerProfileCreatedEventHandler</code>, <code>ConferenceCreatedEventHandler</code>, <code>ConferenceRenamedEventHandler</code>, <code>ConferenceDetailsUpdatedEventHandler</code>, <code>ConferenceStatusChangedEventHandler</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Maintain <code>talk_speaker_replica</code> and <code>talk_conference_replica</code> (the latter including the conference&#8217;s status).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Maintain <code>talk_speaker_replica</code> and <code>talk_conference_replica</code> (the latter including the conference&#8217;s status, its submission deadline).</p></td>
 </tr>
 </tbody>
 </table>
@@ -2772,7 +2772,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-17 10:28:00 UTC
+Last updated 2026-12-17 10:29:58 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

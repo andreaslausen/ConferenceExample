@@ -8,7 +8,8 @@ namespace ConferenceExample.Talk.Application.SubmitTalkToConference;
 public class SubmitTalkToConferenceCommandHandler(
     ITalkRepository talkRepository,
     ICurrentSpeakerProvider currentSpeakerProvider,
-    ISubmissionWindowReplica submissionWindow
+    ISubmissionWindowReplica submissionWindow,
+    TimeProvider timeProvider
 ) : ISubmitTalkToConferenceCommandHandler
 {
     public async Task<Result> Handle(SubmitTalkToConferenceCommand command)
@@ -17,7 +18,8 @@ public class SubmitTalkToConferenceCommandHandler(
         // type are the conference's own concerns. It decides asynchronously once this talk's
         // TalkSubmittedToConferenceEvent reaches it, and reports back with either
         // TalkSubmissionRegisteredEvent or TalkSubmissionRejectedEvent. The one thing the Talk BC
-        // can tell right away is that a conference is known to be past its call for speakers; that
+        // can tell right away is that a conference is known to be past its call for speakers (or its
+        // submission deadline); that
         // is refused here so the speaker hears it from the request instead of from a late status.
         var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(command.TalkId)));
         if (talkResult.IsFailure)
@@ -43,7 +45,7 @@ public class SubmitTalkToConferenceCommandHandler(
 
         var conferenceId = new ConferenceId(new GuidV7(command.ConferenceId));
 
-        if (await submissionWindow.IsClosedForSubmissions(conferenceId))
+        if (await submissionWindow.IsClosedForSubmissions(conferenceId, timeProvider.GetUtcNow()))
         {
             return Error.Conflict(
                 $"Conference {command.ConferenceId} is no longer accepting talk submissions."

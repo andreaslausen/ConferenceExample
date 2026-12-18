@@ -46,10 +46,13 @@ rationale.
 
 A conference that is known to be past its call for speakers is refused earlier: `SubmitTalkToConferenceCommandHandler` asks
 `ISubmissionWindowReplica` (see below) and returns `Error.Conflict` (409) before any event is raised, so the speaker
-hears it from the request. That replica only answers "known to be closed" (status `CallForSpeakersClosed` or a
-published program); an unknown or still-draft conference is left to the Conference aggregate, so a replica that lags
+hears it from the request. That replica only answers "known to be closed" (status `CallForSpeakersClosed`, a
+published program, or a submission deadline that has passed at the moment the handler reads from its `TimeProvider`); an
+unknown or still-draft conference is left to the Conference aggregate, so a replica that lags
 a moment behind never refuses a valid submission. The aggregate stays the authority and still rejects asynchronously;
-its `TalkSubmissionRejectedEvent` carries a machine-readable `ReasonCode` (`SubmissionRejectionReason`) next to the English
+it also judges the optional `SubmissionDeadline` (`SubmitTalk(talkId, talkTypeId, submittedAt)` is given the moment the speaker submitted,
+the Talk event's `OccurredAt`, not the moment the Conference BC gets to it; a submission after the deadline is rejected with
+`SubmissionDeadlinePassed` even though the call is still open, because only the organizer closes the call). Its `TalkSubmissionRejectedEvent` carries a machine-readable `ReasonCode` (`SubmissionRejectionReason`) next to the English
 `Reason`, which the Talk BC stores and exposes (`GetTalkSubmissionsDto.ReasonCode`) so the UI can show its own German text.
 
 **Withdrawing a submission.** The owner takes one submission back with `DELETE /api/talks/{id}/submissions/{conferenceId}`
@@ -73,6 +76,15 @@ those subscriptions.
 
 **Deleting a talk** removes it from the speaker's list only; conferences keep the submissions
 they already registered.
+
+### Conference master data and the submission deadline
+
+Besides name, dates and location, the Conference aggregate carries four optional details: `Description`, `Website` (a `Website` value
+object: absolute http/https URL, else `ArgumentException` → 400), `SpeakerNotes` and `SubmissionDeadline`. They travel in
+`ConferenceCreatedEvent`/`ConferenceDetailsUpdatedEvent` (new, nullable parameters with a default, so older events read as "none"),
+are replaced as a whole by `UpdateDetails` and follow the same rule as the other details: only while the status is `Draft`.
+`GET /api/Conferences?acceptingSubmissions=true` lists only conferences in `CallForSpeakers` whose deadline has not passed
+(`IConferenceReadModelRepository.GetAll(..., openForSubmissionsAt)`, evaluated in the database query before paging).
 
 ### Planning rules
 
@@ -127,8 +139,11 @@ domain events — never a synchronous call or a shared model across the boundary
   `*ReadModelRepository` and not covered by the CQRS rule below.
 - `Talk.Domain.ConferenceManagement.IConferenceReplica` — conference names, so a speaker's
   submission list reads as names rather than ids. Display data only.
-- `Talk.Domain.ConferenceManagement.ISubmissionWindowReplica` — "is this conference known to be past its call for speakers?".
-  Backed by the conference replica's `status` (kept current by `ConferenceStatusChangedEventHandler`, version-guarded). A hint for
+- `Talk.Domain.ConferenceManagement.ISubmissionWindowReplica` — "is this conference known to be past its call for speakers
+  or its submission deadline?". Backed by the conference replica's `status` (kept current by `ConferenceStatusChangedEventHandler`,
+  version-guarded) and `submissionDeadline` (set by the conference's created/details-updated handlers, stored as a UTC point in
+  time so it can be compared in a query). "Now" is passed in by the handler from `TimeProvider`, which the API registers as
+  `TimeProvider.System` and the acceptance tests replace by an adjustable clock. A hint for
   the submit handler, not the decision; a `*Replica`, not a `*ReadModelRepository`.
 - `Conference.Persistence.Projections.ISpeakerDocumentRepository` — speaker profiles, read once
   when a submission is registered to freeze the speaker's details into it.

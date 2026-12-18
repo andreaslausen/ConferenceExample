@@ -36,7 +36,8 @@ public interface IConferenceService
     Task<(IReadOnlyList<GetAllConferencesDto> Items, int TotalCount)> GetAllConferences(
         int page,
         int pageSize,
-        ConferenceStatus? status = null
+        ConferenceStatus? status = null,
+        bool acceptingSubmissions = false
     );
     Task<(IReadOnlyList<GetMyConferencesDto> Items, int TotalCount)> GetMyConferences(
         int page,

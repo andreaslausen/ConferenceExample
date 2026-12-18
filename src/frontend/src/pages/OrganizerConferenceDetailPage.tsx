@@ -30,6 +30,30 @@ const STATUS_ORDER = {
   ProgramPublished: 3,
 } as const;
 
+const isBlank = (value: string | null | undefined) => !value?.trim();
+
+/**
+ * What a draft still lacks before its call for speakers can be opened. Mirrors the backend, which
+ * refuses the change otherwise: dates, venue, a complete address and at least one talk type.
+ */
+function missingBeforeCallForSpeakers(conference: ConferenceDetail, talkTypesCount: number): string[] {
+  const missing: string[] = [];
+  if (!conference.startDate || !conference.endDate) missing.push("Datum");
+  if (isBlank(conference.locationName)) missing.push("Veranstaltungsort");
+  const addressParts = [
+    { label: "Straße", value: conference.street },
+    { label: "Stadt", value: conference.city },
+    { label: "Bundesland", value: conference.state },
+    { label: "PLZ", value: conference.postalCode },
+    { label: "Land", value: conference.country },
+  ]
+    .filter((part) => isBlank(part.value))
+    .map((part) => part.label);
+  if (addressParts.length > 0) missing.push(`Adresse (${addressParts.join(", ")})`);
+  if (talkTypesCount === 0) missing.push("mindestens ein Talk-Typ");
+  return missing;
+}
+
 export default function OrganizerConferenceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
@@ -197,12 +221,13 @@ export default function OrganizerConferenceDetailPage() {
 
     // Forward transitions
     if (targetOrder > currentOrder) {
-      // Draft -> CallForSpeakers requires talk types
-      if (currentStatus === "Draft" && targetStatusValue === STATUS_ORDER.CallForSpeakers) {
-        if (talkTypesCount === 0) {
+      // A draft leaves Draft only with complete details (dates, venue, address) and talk types
+      if (currentStatus === "Draft") {
+        const missing = missingBeforeCallForSpeakers(conference, talkTypesCount);
+        if (missing.length > 0) {
           return {
             allowed: false,
-            reason: "Mindestens ein Talk-Typ muss definiert sein, bevor der Call for Speakers geöffnet werden kann."
+            reason: `Zum Öffnen des Call for Speakers fehlen noch: ${missing.join(", ")}.`
           };
         }
       }

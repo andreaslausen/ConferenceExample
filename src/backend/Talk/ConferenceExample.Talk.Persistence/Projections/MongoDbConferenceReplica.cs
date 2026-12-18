@@ -39,6 +39,25 @@ public class MongoDbConferenceReplica
         await _collection.UpdateOneAsync(filter, update);
     }
 
+    public async Task UpdateDetails(
+        Guid conferenceId,
+        string name,
+        DateTimeOffset? submissionDeadline,
+        long version
+    )
+    {
+        // Same guard as for the name: a repeated or late event changes nothing.
+        var filter = Builders<ConferenceDocument>.Filter.And(
+            Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
+            Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
+        );
+        var update = Builders<ConferenceDocument>
+            .Update.Set(d => d.Name, name)
+            .Set(d => d.SubmissionDeadline, submissionDeadline)
+            .Set(d => d.Version, version);
+        await _collection.UpdateOneAsync(filter, update);
+    }
+
     public async Task UpdateStatus(Guid conferenceId, string status, long version)
     {
         // Same guard as for the name: a repeated or late event changes nothing.
@@ -53,7 +72,7 @@ public class MongoDbConferenceReplica
         await _collection.UpdateOneAsync(filter, update);
     }
 
-    public async Task<bool> IsClosedForSubmissions(ConferenceId conferenceId)
+    public async Task<bool> IsClosedForSubmissions(ConferenceId conferenceId, DateTimeOffset now)
     {
         var id = conferenceId.Value.Value.ToString();
         var closed = new[]
@@ -62,8 +81,13 @@ public class MongoDbConferenceReplica
             ConferenceStatusNames.ProgramPublished,
         };
 
+        var builder = Builders<ConferenceDocument>.Filter;
+        var closedByStatus = builder.In(d => d.Status, closed);
+        // The deadline is the last moment a talk can be submitted, so only a later "now" is too late.
+        var pastDeadline = builder.Lt(d => d.SubmissionDeadline, now);
+
         return await _collection
-            .Find(d => d.Id == id && closed.Contains(d.Status))
+            .Find(builder.Eq(d => d.Id, id) & (closedByStatus | pastDeadline))
             .AnyAsync();
     }
 

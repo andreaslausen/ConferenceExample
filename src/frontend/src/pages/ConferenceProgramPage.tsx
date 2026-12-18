@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Sheet } from "../shared/components/Dialog";
+import { SpeakerInfo, WebsiteLink } from "../shared/components/ConferenceCallInfo";
 import { Skeleton } from "../shared/components/Skeleton";
 import {
   DATES_PENDING,
@@ -414,6 +415,24 @@ export default function ConferenceProgramPage() {
           {formatLocation(conference.locationName, conference.city, conference.country) ??
             LOCATION_PENDING}
         </p>
+        {conference.website && (
+          <p className="mt-1">
+            <WebsiteLink website={conference.website} />
+          </p>
+        )}
+        {conference.description && (
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed whitespace-pre-wrap">
+            {conference.description}
+          </p>
+        )}
+        {conference.status === "CallForSpeakers" && (
+          <div className="mt-4 max-w-3xl">
+            <SpeakerInfo
+              submissionDeadline={conference.submissionDeadline}
+              speakerNotes={conference.speakerNotes}
+            />
+          </div>
+        )}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

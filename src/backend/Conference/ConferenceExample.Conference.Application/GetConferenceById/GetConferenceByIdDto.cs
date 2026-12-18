@@ -26,6 +26,14 @@ public class GetConferenceByIdDto
 
     public string? Country { get; init; }
 
+    public string? Description { get; init; }
+
+    public string? Website { get; init; }
+
+    public string? SpeakerNotes { get; init; }
+
+    public DateTimeOffset? SubmissionDeadline { get; init; }
+
     [Required]
     public required Guid OrganizerId { get; init; }
 

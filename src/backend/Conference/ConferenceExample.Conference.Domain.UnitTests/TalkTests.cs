@@ -13,6 +13,8 @@ namespace ConferenceExample.Conference.Domain.UnitTests;
 /// </summary>
 public class TalkTests
 {
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
     [Fact]
     public void SubmittedTalk_StartsOutSubmittedWithoutSlotOrRoom()
     {
@@ -21,7 +23,7 @@ public class TalkTests
         var talkId = new TalkId(GuidV7.NewGuid());
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId);
+        conference.SubmitTalk(talkId, talkTypeId, Now);
 
         // Assert
         var talk = Assert.Single(conference.Talks);
@@ -38,7 +40,7 @@ public class TalkTests
         // Arrange
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId);
+        conference.SubmitTalk(talkId, talkTypeId, Now);
 
         // Act
         conference.AcceptTalk(talkId);
@@ -53,7 +55,7 @@ public class TalkTests
         // Arrange
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId);
+        conference.SubmitTalk(talkId, talkTypeId, Now);
 
         // Act
         conference.RejectTalk(talkId);
@@ -68,7 +70,7 @@ public class TalkTests
         // Arrange
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId);
+        conference.SubmitTalk(talkId, talkTypeId, Now);
         conference.AcceptTalk(talkId);
         var slot = new Time(
             new DateTimeOffset(2027, 5, 18, 9, 0, 0, TimeSpan.Zero),
@@ -88,7 +90,7 @@ public class TalkTests
         // Arrange
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId);
+        conference.SubmitTalk(talkId, talkTypeId, Now);
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(
             talkId,

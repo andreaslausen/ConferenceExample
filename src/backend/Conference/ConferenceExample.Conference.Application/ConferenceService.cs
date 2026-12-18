@@ -70,7 +70,11 @@ public class ConferenceService(
             dto.City,
             dto.State,
             dto.PostalCode,
-            dto.Country
+            dto.Country,
+            dto.Description,
+            dto.Website,
+            dto.SpeakerNotes,
+            dto.SubmissionDeadline
         );
 
         return await createConferenceCommandHandler.Handle(command);
@@ -100,7 +104,11 @@ public class ConferenceService(
             dto.City,
             dto.State,
             dto.PostalCode,
-            dto.Country
+            dto.Country,
+            dto.Description,
+            dto.Website,
+            dto.SpeakerNotes,
+            dto.SubmissionDeadline
         );
         return await updateConferenceDetailsCommandHandler.Handle(command);
     }
@@ -114,9 +122,18 @@ public class ConferenceService(
     public async Task<(
         IReadOnlyList<GetAllConferencesDto> Items,
         int TotalCount
-    )> GetAllConferences(int page, int pageSize, ConferenceStatus? status = null)
+    )> GetAllConferences(
+        int page,
+        int pageSize,
+        ConferenceStatus? status = null,
+        bool acceptingSubmissions = false
+    )
     {
-        var query = new GetAllConferencesQuery(new PageRequest(page, pageSize), status);
+        var query = new GetAllConferencesQuery(
+            new PageRequest(page, pageSize),
+            status,
+            acceptingSubmissions
+        );
         return await getAllConferencesQueryHandler.Handle(query);
     }
 

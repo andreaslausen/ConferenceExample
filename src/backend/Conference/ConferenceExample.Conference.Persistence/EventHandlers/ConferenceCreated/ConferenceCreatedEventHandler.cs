@@ -27,6 +27,10 @@ public class ConferenceCreatedEventHandler(IConferenceDocumentRepository readMod
             Country = payload.Country,
             OrganizerId = payload.OrganizerId.ToString(),
             Status = payload.Status,
+            Description = payload.Description,
+            Website = payload.Website,
+            SpeakerNotes = payload.SpeakerNotes,
+            SubmissionDeadline = payload.SubmissionDeadline,
             CreatedAt = storedEvent.OccurredAt,
             LastModifiedAt = storedEvent.OccurredAt,
             Version = storedEvent.Version,
@@ -46,6 +50,10 @@ public class ConferenceCreatedEventHandler(IConferenceDocumentRepository readMod
         string? PostalCode,
         string? Country,
         Guid OrganizerId,
-        string Status
+        string Status,
+        string? Description = null,
+        string? Website = null,
+        string? SpeakerNotes = null,
+        DateTimeOffset? SubmissionDeadline = null
     );
 }

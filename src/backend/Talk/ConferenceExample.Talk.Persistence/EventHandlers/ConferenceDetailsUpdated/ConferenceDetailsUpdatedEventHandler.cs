@@ -5,8 +5,9 @@ using ConferenceExample.Talk.Persistence.Projections;
 namespace ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
 
 /// <summary>
-/// Keeps the conference's name available for a speaker's submission list. Display data only — see
-/// <see cref="ConferenceExample.Talk.Domain.ConferenceManagement.IConferenceReplica"/>.
+/// Keeps the conference's name available for a speaker's submission list (display data only — see
+/// <see cref="ConferenceExample.Talk.Domain.ConferenceManagement.IConferenceReplica"/>) and its
+/// submission deadline, the hint behind <c>ISubmissionWindowReplica</c>.
 /// </summary>
 public class ConferenceDetailsUpdatedEventHandler(IConferenceDocumentRepository repository)
     : IConferenceDetailsUpdatedEventHandler
@@ -17,8 +18,13 @@ public class ConferenceDetailsUpdatedEventHandler(IConferenceDocumentRepository 
         if (payload is null)
             return;
 
-        await repository.UpdateName(storedEvent.AggregateId, payload.Name, storedEvent.Version);
+        await repository.UpdateDetails(
+            storedEvent.AggregateId,
+            payload.Name,
+            payload.SubmissionDeadline,
+            storedEvent.Version
+        );
     }
 
-    private record Payload(string Name);
+    private record Payload(string Name, DateTimeOffset? SubmissionDeadline = null);
 }

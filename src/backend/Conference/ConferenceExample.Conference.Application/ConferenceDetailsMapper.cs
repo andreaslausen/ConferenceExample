@@ -4,7 +4,7 @@ using ConferenceExample.Conference.Domain.ValueObjects;
 namespace ConferenceExample.Conference.Application;
 
 /// <summary>
-/// Maps the optional conference details of a command (dates, venue, address) to domain value
+/// Maps the optional conference details of a command (dates, venue, address, description, website, speaker notes) to domain value
 /// objects. Blank strings count as "not provided".
 /// </summary>
 internal static class ConferenceDetailsMapper
@@ -45,6 +45,12 @@ internal static class ConferenceDetailsMapper
                 NullIfBlank(country)
             )
         );
+
+    public static Text? ToText(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : new Text(value.Trim());
+
+    public static Website? ToWebsite(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : new Website(value.Trim());
 
     private static string? NullIfBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;
