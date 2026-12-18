@@ -594,8 +594,10 @@ public class Conference : AggregateRoot
         return utc - utc.TimeOfDay;
     }
 
-    public void AddRoom(RoomId roomId, Text name)
+    public void AddRoom(RoomId roomId, Text name, int? capacity = null)
     {
+        EnsureCapacityIsPlausible(capacity);
+
         if (_rooms.Any(r => r.Name.Value.Equals(name.Value, StringComparison.OrdinalIgnoreCase)))
         {
             throw new DomainException(
@@ -603,7 +605,55 @@ public class Conference : AggregateRoot
             );
         }
 
-        RaiseEvent(new RoomAddedEvent(Id.Value, DateTimeOffset.UtcNow, roomId.Value, name.Value));
+        RaiseEvent(
+            new RoomAddedEvent(Id.Value, DateTimeOffset.UtcNow, roomId.Value, name.Value, capacity)
+        );
+    }
+
+    /// <summary>
+    /// Replaces name and capacity of a room as a whole; no capacity means "not stated". A room that
+    /// scheduled talks sit in keeps its name (the schedule and the speakers' views carry the name
+    /// the talk was put into the room under), but its capacity can still be changed. Once the
+    /// program is published the rooms are locked like the rest of it.
+    /// </summary>
+    public void UpdateRoom(RoomId roomId, Text name, int? capacity)
+    {
+        EnsureCapacityIsPlausible(capacity);
+
+        var room = FindRoom(roomId);
+        EnsureProgramIsNotPublished("Rooms can no longer be edited.");
+
+        if (room.Name.Value != name.Value)
+        {
+            if (
+                _rooms.Any(r =>
+                    r.Id != roomId
+                    && r.Name.Value.Equals(name.Value, StringComparison.OrdinalIgnoreCase)
+                )
+            )
+            {
+                throw new DomainException(
+                    $"A room with the name '{name.Value}' already exists for this conference."
+                );
+            }
+
+            if (IsRoomInUse(roomId))
+            {
+                throw new DomainException(
+                    $"The room '{room.Name.Value}' is used by scheduled talks and cannot be renamed. Take the talks out of the schedule first, or change only its capacity."
+                );
+            }
+        }
+
+        RaiseEvent(
+            new RoomUpdatedEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                roomId.Value,
+                name.Value,
+                capacity
+            )
+        );
     }
 
     /// <summary>
@@ -617,7 +667,7 @@ public class Conference : AggregateRoot
                 $"Room with id '{roomId.Value}' does not exist for this conference."
             );
 
-        if (_talks.Any(t => t.Room?.Id == roomId))
+        if (IsRoomInUse(roomId))
         {
             throw new DomainException(
                 $"The room '{room.Name.Value}' is used by scheduled talks and cannot be removed. Take the talks out of the schedule first."
@@ -625,6 +675,19 @@ public class Conference : AggregateRoot
         }
 
         RaiseEvent(new RoomRemovedEvent(Id.Value, DateTimeOffset.UtcNow, roomId.Value));
+    }
+
+    private bool IsRoomInUse(RoomId roomId) => _talks.Any(t => t.Room?.Id == roomId);
+
+    private static void EnsureCapacityIsPlausible(int? capacity)
+    {
+        if (capacity is < Room.MinCapacity or > Room.MaxCapacity)
+        {
+            throw new ArgumentException(
+                $"The capacity must be between {Room.MinCapacity} and {Room.MaxCapacity} people.",
+                nameof(capacity)
+            );
+        }
     }
 
     public void AddTimeSlot(TimeSlotId timeSlotId, Time period)
@@ -671,14 +734,7 @@ public class Conference : AggregateRoot
 
     public void DefineTalkType(TalkTypeId talkTypeId, Text name, int durationInMinutes)
     {
-        if (durationInMinutes is < TalkType.MinDurationInMinutes or > TalkType.MaxDurationInMinutes)
-        {
-            throw new ArgumentException(
-                $"The duration must be between {TalkType.MinDurationInMinutes} and {TalkType.MaxDurationInMinutes} minutes.",
-                nameof(durationInMinutes)
-            );
-        }
-
+        EnsureDurationIsPlausible(durationInMinutes);
         EnsureIsEditable();
 
         if (
@@ -703,18 +759,89 @@ public class Conference : AggregateRoot
         );
     }
 
+    /// <summary>
+    /// Replaces name and duration of a talk type. Like defining and removing, only while the
+    /// conference is a draft. A talk that is already in a slot must still fit: the new duration
+    /// must not exceed the slot of any talk of this type.
+    /// </summary>
+    public void UpdateTalkType(TalkTypeId talkTypeId, Text name, int durationInMinutes)
+    {
+        EnsureDurationIsPlausible(durationInMinutes);
+        EnsureIsEditable();
+
+        var talkType = FindExistingTalkType(talkTypeId);
+
+        if (
+            _talkTypes.Any(tt =>
+                tt.Id != talkTypeId
+                && tt.Name.Value.Equals(name.Value, StringComparison.OrdinalIgnoreCase)
+            )
+        )
+        {
+            throw new DomainException(
+                $"A talk type with the name '{name.Value}' already exists for this conference."
+            );
+        }
+
+        var newDuration = TimeSpan.FromMinutes(durationInMinutes);
+        if (
+            _talks.Any(t =>
+                t.TalkTypeId == talkTypeId && t.Slot is { } slot && slot.Duration < newDuration
+            )
+        )
+        {
+            throw new DomainException(
+                $"The talk type '{talkType.Name.Value}' cannot last {durationInMinutes} minutes: talks of this type are scheduled in shorter slots."
+            );
+        }
+
+        RaiseEvent(
+            new TalkTypeUpdatedEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                talkTypeId.Value,
+                name.Value,
+                durationInMinutes
+            )
+        );
+    }
+
+    /// <summary>
+    /// Removes a talk type no talk was submitted in. Talk types can only be removed while the
+    /// conference is a draft, which cannot have submissions; the check keeps a talk type from
+    /// disappearing from under a submission should that ever change.
+    /// </summary>
     public void RemoveTalkType(TalkTypeId talkTypeId)
     {
         EnsureIsEditable();
 
-        if (!_talkTypes.Any(tt => tt.Id == talkTypeId))
+        var talkType = FindExistingTalkType(talkTypeId);
+
+        if (_talks.Any(t => t.TalkTypeId == talkTypeId))
         {
-            throw new NotPartOfConferenceException(
-                $"Talk type with id '{talkTypeId.Value}' does not exist for this conference."
+            throw new DomainException(
+                $"The talk type '{talkType.Name.Value}' is used by submitted talks and cannot be removed."
             );
         }
 
         RaiseEvent(new TalkTypeRemovedEvent(Id.Value, DateTimeOffset.UtcNow, talkTypeId.Value));
+    }
+
+    private TalkType FindExistingTalkType(TalkTypeId talkTypeId) =>
+        _talkTypes.FirstOrDefault(tt => tt.Id == talkTypeId)
+        ?? throw new NotPartOfConferenceException(
+            $"Talk type with id '{talkTypeId.Value}' does not exist for this conference."
+        );
+
+    private static void EnsureDurationIsPlausible(int durationInMinutes)
+    {
+        if (durationInMinutes is < TalkType.MinDurationInMinutes or > TalkType.MaxDurationInMinutes)
+        {
+            throw new ArgumentException(
+                $"The duration must be between {TalkType.MinDurationInMinutes} and {TalkType.MaxDurationInMinutes} minutes.",
+                nameof(durationInMinutes)
+            );
+        }
     }
 
     protected override void ApplyEvent(IDomainEvent @event)
@@ -779,7 +906,14 @@ public class Conference : AggregateRoot
                 FindTalk(e.TalkId).Unschedule();
                 break;
             case RoomAddedEvent e:
-                _rooms.Add(new Room(new RoomId(new GuidV7(e.RoomId)), new Text(e.RoomName)));
+                _rooms.Add(
+                    new Room(new RoomId(new GuidV7(e.RoomId)), new Text(e.RoomName), e.Capacity)
+                );
+                break;
+            case RoomUpdatedEvent e:
+                var roomToUpdate = _rooms.First(r => r.Id.Value == (GuidV7)e.RoomId);
+                roomToUpdate.Name = new Text(e.RoomName);
+                roomToUpdate.Capacity = e.Capacity;
                 break;
             case RoomRemovedEvent e:
                 var roomToRemove = _rooms.First(r => r.Id.Value == (GuidV7)e.RoomId);
@@ -803,6 +937,14 @@ public class Conference : AggregateRoot
                         new Text(e.TalkTypeName),
                         e.TalkTypeDurationInMinutes
                     )
+                );
+                break;
+            case TalkTypeUpdatedEvent e:
+                var talkTypeToUpdate = FindTalkType(e.TalkTypeId);
+                _talkTypes[_talkTypes.IndexOf(talkTypeToUpdate)] = new TalkType(
+                    talkTypeToUpdate.Id,
+                    new Text(e.TalkTypeName),
+                    e.TalkTypeDurationInMinutes
                 );
                 break;
             case TalkTypeRemovedEvent e:
@@ -842,12 +984,17 @@ public class Conference : AggregateRoot
     /// schedule would make it differ from what was published, and publishing cannot be undone, so
     /// they are refused for good.
     /// </summary>
-    private void EnsureProgramIsNotPublished()
+    private void EnsureProgramIsNotPublished() =>
+        EnsureProgramIsNotPublished(
+            "Talks can no longer be accepted, rejected, scheduled or taken out of the schedule."
+        );
+
+    private void EnsureProgramIsNotPublished(string consequence)
     {
         if (Status == ConferenceStatus.ProgramPublished)
         {
             throw new DomainException(
-                "The program has been published and can no longer be changed. Talks can no longer be accepted, rejected, scheduled or taken out of the schedule."
+                $"The program has been published and can no longer be changed. {consequence}"
             );
         }
     }

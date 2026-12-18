@@ -622,6 +622,12 @@ export default function OrganizerSchedulePage() {
                         className="border-border min-w-[140px] border bg-muted/50 px-2 py-2 text-left text-xs font-medium"
                       >
                         {room.name}
+                        {room.capacity != null && (
+                          <span className="text-muted-foreground font-normal">
+                            {" "}
+                            · {Number(room.capacity)} Plätze
+                          </span>
+                        )}
                       </th>
                     ))}
                   </tr>

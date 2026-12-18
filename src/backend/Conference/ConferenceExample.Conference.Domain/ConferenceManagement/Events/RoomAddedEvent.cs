@@ -6,5 +6,6 @@ public record RoomAddedEvent(
     Guid AggregateId,
     DateTimeOffset OccurredAt,
     Guid RoomId,
-    string RoomName
+    string RoomName,
+    int? Capacity = null
 ) : IDomainEvent;

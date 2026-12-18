@@ -33,6 +33,8 @@ public class GetConferenceRoomsQueryHandler(
             return Error.NotFound($"Conference with id {conference.Id} not found.");
         }
 
-        return conference.Rooms.Select(r => new GetConferenceRoomsDto(r.Id, r.Name)).ToList();
+        return conference
+            .Rooms.Select(r => new GetConferenceRoomsDto(r.Id, r.Name, r.Capacity))
+            .ToList();
     }
 }

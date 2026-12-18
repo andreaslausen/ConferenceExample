@@ -27,10 +27,17 @@ export default function OrganizerTalkTypesPage() {
   const [newDuration, setNewDuration] = useState(45);
   const [adding, setAdding] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TalkType | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDuration, setEditDuration] = useState(45);
+  const [saving, setSaving] = useState(false);
 
   // Check if conference is editable (only Draft status allows editing talk types)
   const isEditable = conference?.status === "Draft";
   const durationError = talkTypeDurationError(newDuration);
+  const editDurationError = talkTypeDurationError(editDuration);
+  const lockedReason =
+    "Talk-Typen lassen sich nur ändern, solange die Konferenz im Status „Entwurf“ ist.";
 
   useEffect(() => {
     if (!id) return;
@@ -75,6 +82,42 @@ export default function OrganizerTalkTypesPage() {
     toast({ title: `Talk-Typ „${data.name}" angelegt.` });
   }
 
+  function startEdit(tt: TalkType) {
+    setEditId(tt.id);
+    setEditName(tt.name);
+    setEditDuration(Number(tt.durationInMinutes));
+  }
+
+  async function handleSave(e: FormEvent, tt: TalkType) {
+    e.preventDefault();
+    if (!id || !editName.trim() || editDurationError) return;
+    setSaving(true);
+    const durationInMinutes = Number(editDuration);
+    const { error } = await apiClient.PUT(
+      "/api/Conferences/{conferenceId}/talk-types/{talkTypeId}",
+      {
+        params: { path: { conferenceId: id, talkTypeId: tt.id } },
+        body: { name: editName.trim(), durationInMinutes },
+      },
+    );
+    setSaving(false);
+    if (error) {
+      toast({
+        title: "Talk-Typ konnte nicht gespeichert werden.",
+        description: problemDetail(error),
+        variant: "destructive",
+      });
+      return;
+    }
+    setTalkTypes((prev) =>
+      prev.map((t) =>
+        t.id === tt.id ? { ...t, name: editName.trim(), durationInMinutes } : t,
+      ),
+    );
+    setEditId(null);
+    toast({ title: `Talk-Typ „${editName.trim()}" gespeichert.` });
+  }
+
   async function handleDelete(tt: TalkType) {
     if (!id) return;
     const { error } = await apiClient.DELETE(
@@ -82,7 +125,11 @@ export default function OrganizerTalkTypesPage() {
       { params: { path: { conferenceId: id, talkTypeId: tt.id } } },
     );
     if (error) {
-      toast({ title: "Talk-Typ konnte nicht gelöscht werden.", variant: "destructive" });
+      toast({
+        title: "Talk-Typ konnte nicht gelöscht werden.",
+        description: problemDetail(error),
+        variant: "destructive",
+      });
       return;
     }
     setTalkTypes((prev) => prev.filter((t) => t.id !== tt.id));
@@ -122,22 +169,87 @@ export default function OrganizerTalkTypesPage() {
             </p>
           ) : (
             <ul className="divide-y border-border rounded-lg border" role="list">
-              {talkTypes.map((tt) => (
-                <li
-                  key={tt.id}
-                  className="flex items-center justify-between px-4 py-3"
-                >
-                  <span className="text-sm">{tt.name} — {tt.durationInMinutes} Min.</span>
-                  <button
-                    onClick={() => setDeleteTarget(tt)}
-                    disabled={!isEditable}
-                    aria-label={`Talk-Typ ${tt.name} löschen`}
-                    className="text-destructive hover:opacity-70 text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+              {talkTypes.map((tt) =>
+                editId === tt.id ? (
+                  <li key={tt.id} className="px-4 py-3">
+                    <form
+                      onSubmit={(e) => handleSave(e, tt)}
+                      noValidate
+                      className="flex flex-wrap gap-2"
+                    >
+                      <input
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        required
+                        className="border-input bg-background focus-visible:ring-ring flex h-10 min-w-0 flex-1 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                        aria-label={`Name des Talk-Typs ${tt.name}`}
+                      />
+                      <input
+                        type="number"
+                        min={TALK_TYPE_MIN_MINUTES}
+                        max={TALK_TYPE_MAX_MINUTES}
+                        value={editDuration}
+                        onChange={(e) => setEditDuration(Number(e.target.value))}
+                        required
+                        aria-invalid={editDurationError !== null}
+                        aria-describedby={editDurationError ? "edit-duration-error" : undefined}
+                        className="border-input bg-background focus-visible:ring-ring flex h-10 w-24 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                        aria-label={`Dauer des Talk-Typs ${tt.name} in Minuten`}
+                      />
+                      <button
+                        type="submit"
+                        disabled={saving || !editName.trim() || editDurationError !== null}
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-3 text-sm font-medium disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        {saving ? "…" : "Speichern"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditId(null)}
+                        className="border-input hover:bg-accent inline-flex h-10 items-center rounded-md border px-3 text-sm"
+                      >
+                        Abbrechen
+                      </button>
+                      {editDurationError && (
+                        <p
+                          id="edit-duration-error"
+                          role="alert"
+                          className="text-destructive basis-full text-sm"
+                        >
+                          {editDurationError}
+                        </p>
+                      )}
+                    </form>
+                  </li>
+                ) : (
+                  <li
+                    key={tt.id}
+                    className="flex items-center justify-between px-4 py-3"
                   >
-                    Löschen
-                  </button>
-                </li>
-              ))}
+                    <span className="text-sm">{tt.name} — {tt.durationInMinutes} Min.</span>
+                    <span className="flex gap-3">
+                      <button
+                        onClick={() => startEdit(tt)}
+                        disabled={!isEditable}
+                        title={isEditable ? undefined : lockedReason}
+                        aria-label={`Talk-Typ ${tt.name} bearbeiten`}
+                        className="hover:opacity-70 text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+                      >
+                        Bearbeiten
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget(tt)}
+                        disabled={!isEditable}
+                        title={isEditable ? undefined : lockedReason}
+                        aria-label={`Talk-Typ ${tt.name} löschen`}
+                        className="text-destructive hover:opacity-70 text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+                      >
+                        Löschen
+                      </button>
+                    </span>
+                  </li>
+                ),
+              )}
             </ul>
           )}
 

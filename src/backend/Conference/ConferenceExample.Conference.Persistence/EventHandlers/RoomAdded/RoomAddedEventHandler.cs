@@ -21,7 +21,12 @@ public class RoomAddedEventHandler(IConferenceDocumentRepository readModelReposi
         if (readModel.Rooms.All(r => r.Id != roomId))
         {
             readModel.Rooms.Add(
-                new ConferenceDocument.RoomDocument { Id = roomId, Name = payload.RoomName }
+                new ConferenceDocument.RoomDocument
+                {
+                    Id = roomId,
+                    Name = payload.RoomName,
+                    Capacity = payload.Capacity,
+                }
             );
         }
 
@@ -31,5 +36,5 @@ public class RoomAddedEventHandler(IConferenceDocumentRepository readModelReposi
         await readModelRepository.Update(readModel);
     }
 
-    private record Payload(Guid RoomId, string RoomName);
+    private record Payload(Guid RoomId, string RoomName, int? Capacity = null);
 }

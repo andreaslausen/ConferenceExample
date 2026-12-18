@@ -4,6 +4,7 @@ using System.Text.Json;
 using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.Conference.Application.AddRoom;
 using ConferenceExample.Conference.Application.GetConferenceRooms;
+using ConferenceExample.Conference.Application.UpdateRoom;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +52,62 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
         }
     }
 
+    [When("the organizer adds the room {string} with a capacity of {int} to the conference")]
+    public async Task WhenTheOrganizerAddsTheRoomWithACapacityToTheConference(
+        string name,
+        int capacity
+    )
+    {
+        state.SignInAsOrganizer();
+
+        state.LastResponse = await httpClient.PostAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/rooms",
+            new AddRoomDto { Name = name, Capacity = capacity }
+        );
+
+        if (state.LastResponse.StatusCode == HttpStatusCode.Created)
+        {
+            var room = await state.LastResponse.Content.ReadFromJsonAsync<RoomAddedDto>(
+                ResponseJsonOptions
+            );
+            Assert.NotNull(room);
+            state.RoomIds[name] = room.RoomId;
+        }
+    }
+
+    [Given("the organizer has added the room {string} with a capacity of {int} to the conference")]
+    public async Task GivenTheOrganizerHasAddedTheRoomWithACapacityToTheConference(
+        string name,
+        int capacity
+    )
+    {
+        await WhenTheOrganizerAddsTheRoomWithACapacityToTheConference(name, capacity);
+        Assert.Equal(HttpStatusCode.Created, state.LastResponse.StatusCode);
+    }
+
+    [When("the organizer changes the room {string} to the name {string} and a capacity of {int}")]
+    public async Task WhenTheOrganizerChangesTheRoom(string name, string newName, int capacity) =>
+        await ChangeRoom(state.RoomIds[name], name, newName, capacity);
+
+    [When("the organizer changes the room {string} to the name {string} without a capacity")]
+    public async Task WhenTheOrganizerChangesTheRoomWithoutACapacity(string name, string newName) =>
+        await ChangeRoom(state.RoomIds[name], name, newName, null);
+
+    [When("the organizer changes an unknown room to the name {string}")]
+    public async Task WhenTheOrganizerChangesAnUnknownRoom(string newName) =>
+        await ChangeRoom(Guid.CreateVersion7(), null, newName, null);
+
+    [When("the other organizer tries to change the room {string} to the name {string}")]
+    public async Task WhenTheOtherOrganizerTriesToChangeTheRoom(string name, string newName)
+    {
+        state.SignInAsOtherOrganizer();
+
+        state.LastResponse = await httpClient.PutAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/rooms/{state.RoomIds[name]}",
+            new UpdateRoomDto { Name = newName }
+        );
+    }
+
     [When("the other organizer tries to add the room {string} to the conference")]
     public async Task WhenTheOtherOrganizerTriesToAddTheRoomToTheConference(string name)
     {
@@ -72,6 +129,22 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
         );
     }
 
+    private async Task ChangeRoom(Guid roomId, string? name, string newName, int? capacity)
+    {
+        state.SignInAsOrganizer();
+
+        state.LastResponse = await httpClient.PutAsJsonAsync(
+            $"/api/conferences/{state.ConferenceId}/rooms/{roomId}",
+            new UpdateRoomDto { Name = newName, Capacity = capacity }
+        );
+
+        if (name is not null && state.LastResponse.StatusCode == HttpStatusCode.NoContent)
+        {
+            state.RoomIds.Remove(name);
+            state.RoomIds[newName] = roomId;
+        }
+    }
+
     [Then("the room is added with status {int}")]
     public void ThenTheRoomIsAddedWithStatus(int expectedStatusCode) =>
         Assert.Equal(expectedStatusCode, (int)state.LastResponse.StatusCode);
@@ -88,6 +161,58 @@ public class ConferenceRoomSteps(HttpClient httpClient, ScenarioState state)
 
     [Then("the conference has no rooms")]
     public async Task ThenTheConferenceHasNoRooms() => await AssertConferenceRooms([]);
+
+    [Then("the conference has the room {string} with a capacity of {int}")]
+    public async Task ThenTheConferenceHasTheRoomWithACapacity(string name, int capacity) =>
+        await AssertConferenceRoom(name, capacity);
+
+    [Then("the conference has the room {string} without a capacity")]
+    public async Task ThenTheConferenceHasTheRoomWithoutACapacity(string name) =>
+        await AssertConferenceRoom(name, null);
+
+    private async Task AssertConferenceRoom(string name, int? capacity)
+    {
+        // Persisted state: the conference read model in MongoDB.
+        await Eventually.Succeeds(
+            async () =>
+            {
+                using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+                var repository =
+                    scope.ServiceProvider.GetRequiredService<IConferenceReadModelRepository>();
+                var result = await repository.GetById(
+                    new ConferenceId(new GuidV7(state.ConferenceId))
+                );
+                if (result.IsFailure)
+                    return null;
+
+                return result.Value.Rooms.FirstOrDefault(r =>
+                    r.Id == state.RoomIds[name] && r.Name == name && r.Capacity == capacity
+                );
+            },
+            $"Conference {state.ConferenceId} read model having the room {name} with the capacity {capacity}"
+        );
+
+        // Read path: routing, controller and DTO mapping.
+        state.SignInAsOrganizer();
+        await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync(
+                    $"/api/conferences/{state.ConferenceId}/rooms"
+                );
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var rooms = await response.Content.ReadFromJsonAsync<List<GetConferenceRoomsDto>>(
+                    ResponseJsonOptions
+                );
+                return rooms?.FirstOrDefault(r =>
+                    r.Id == state.RoomIds[name] && r.Name == name && r.Capacity == capacity
+                );
+            },
+            $"GET /api/conferences/{state.ConferenceId}/rooms listing the room {name} with the capacity {capacity}"
+        );
+    }
 
     private async Task AssertConferenceRooms(List<string> expectedNames)
     {

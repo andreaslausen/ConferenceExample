@@ -128,6 +128,16 @@ reworking it for the next one). That is safe because a submission is a snapshot 
 conference's program shows that snapshot, not the live talk. Don't add a check that ties `EditTalk`/`DeleteTalk` to a
 conference's state.
 
+### Editing rooms and talk types
+
+`UpdateRoom` and `UpdateTalkType` replace name and capacity (rooms, optional, `Room.MinCapacity`..`MaxCapacity` = 1..10 000, else
+`ArgumentException` → 400) respectively name and duration (talk types, 1 to 720 minutes) as a whole (`PUT .../rooms/{roomId}`,
+`PUT .../talk-types/{talkTypeId}`; events `RoomUpdatedEvent`, `TalkTypeUpdatedEvent`; new fields on older events are optional parameters
+with a default). Names stay unique per conference (409). Talk types follow the rule of defining and removing them (status `Draft` only) and
+must not become longer than the slot of a talk of that type; `RemoveTalkType` refuses a type a submitted talk uses. Rooms may be edited until the
+program is published (409 afterwards), but a room scheduled talks sit in keeps its name: the name is copied into the talk's schedule entry, the
+conference's talk read model and the Talk BC's submission read model, and none of them follows a rename. Capacity can always be changed.
+
 ### Co-speakers
 
 The owner (and only the owner) manages a talk's co-speakers via `Talk.AddCoSpeaker` /

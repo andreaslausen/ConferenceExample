@@ -414,5 +414,6 @@ public class ConferenceSteps(HttpClient httpClient, ScenarioState state)
         );
         Assert.NotNull(talkType);
         state.TalkTypeId = talkType.TalkTypeId;
+        state.TalkTypeIds["Session"] = talkType.TalkTypeId;
     }
 }

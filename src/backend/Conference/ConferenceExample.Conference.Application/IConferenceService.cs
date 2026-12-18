@@ -21,6 +21,8 @@ using ConferenceExample.Conference.Application.RemoveTimeSlot;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
+using ConferenceExample.Conference.Application.UpdateRoom;
+using ConferenceExample.Conference.Application.UpdateTalkType;
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 
@@ -56,6 +58,7 @@ public interface IConferenceService
     Task<Result> AssignTalkToRoom(Guid conferenceId, Guid talkId, AssignTalkToRoomDto dto);
     Task<Result> UnscheduleTalk(Guid conferenceId, Guid talkId);
     Task<Result<TalkTypeDefinedDto>> DefineTalkType(Guid conferenceId, DefineTalkTypeDto dto);
+    Task<Result> UpdateTalkType(Guid conferenceId, Guid talkTypeId, UpdateTalkTypeDto dto);
     Task<Result> RemoveTalkType(Guid conferenceId, Guid talkTypeId);
     Task<Result<IReadOnlyList<GetConferenceTalkTypesDto>>> GetConferenceTalkTypes(
         Guid conferenceId
@@ -63,6 +66,7 @@ public interface IConferenceService
     Task<Result<IReadOnlyList<GetConferenceProgramDto>>> GetConferenceProgram(Guid conferenceId);
     Task<Result<string>> GetConferenceProgramCalendar(Guid conferenceId);
     Task<Result<RoomAddedDto>> AddRoom(Guid conferenceId, AddRoomDto dto);
+    Task<Result> UpdateRoom(Guid conferenceId, Guid roomId, UpdateRoomDto dto);
     Task<Result> RemoveRoom(Guid conferenceId, Guid roomId);
     Task<Result<IReadOnlyList<GetConferenceRoomsDto>>> GetConferenceRooms(Guid conferenceId);
     Task<Result<TimeSlotAddedDto>> AddTimeSlot(Guid conferenceId, AddTimeSlotDto dto);
