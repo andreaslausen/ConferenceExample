@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026 · ursprünglich geprüft auf `main` (kein Code geändert) per Durchklicken im Browser (Desktop, 1280 px)
 und ergänzend per direktem API-Aufruf (`curl`) für Validierungen, die das UI nicht auslöst.
-**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung), **G-10** (reichhaltigeres öffentliches Programm, teilweise), **G-11** (Einreichung nach Ende des Call for Speakers), **G-12** (Konferenz-Stammdaten und Call for Speakers, teilweise), **G-13** (Eingabevalidierung im Backend) **und G-14** (Räume und Talk-Typen bearbeiten, teilweise); die übrigen Befunde sind unverändert.
+**Aktualisiert nach Umsetzung von G-01** (Zeitslots im Zeitplan-Editor), **G-02** (Inhalte der Einreichung für den Organizer), **G-03** (Entscheidung, Zeit und Raum für den Speaker; ohne E-Mail-Versand), **G-04** (Programm erst nach der Veröffentlichung öffentlich), **G-05** (Validierung der Planung), **G-06** (Tag im öffentlichen Programm), **G-07** (Talk ausplanen), **G-08** (Sperre nach der Veröffentlichung), **G-10** (reichhaltigeres öffentliches Programm, teilweise), **G-11** (Einreichung nach Ende des Call for Speakers), **G-12** (Konferenz-Stammdaten und Call for Speakers, teilweise), **G-13** (Eingabevalidierung im Backend), **G-14** (Räume und Talk-Typen bearbeiten, teilweise) **und G-15** (Konferenz bis zur Veröffentlichung korrigierbar); die übrigen Befunde sind unverändert.
 
 ## Ziel
 
@@ -18,7 +18,7 @@ Lücken bleiben aber bestehen. Der Gesamtablauf wurde nach der Umsetzung nicht k
 Entfernen, Neuladen und Drag & Drop im Editor.
 
 Neben dem früheren Blocker gibt es mehrere Lücken, die einen produktiven Ablauf gefährden. Das öffentliche Programm zeigt bei mehrtägigen Konferenzen seit G-06 den Tag (Reiter je Tag). Die Planung wird seit G-05 validiert, ein eingeplanter Talk
-lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen. Beim Einreichen werden seit G-11 nur Konferenzen mit geöffnetem Call for Speakers angeboten, eine Ablehnung wird sofort und auf Deutsch gemeldet, und ein Speaker kann eine Einreichung zurückziehen. Seit G-12 hat eine Konferenz optional Beschreibung, Webseite, Hinweise für Speaker und eine Einreichungsfrist, und der Organizer erfährt vor dem Öffnen des Call for Speakers, was noch fehlt. Seit G-13 lehnt das Backend unsinnige Eingaben ab (Talk-Typ-Dauer, leerer Talk-Titel, Konferenzdatum und Einreichungsfrist in der Vergangenheit, doppelter Konferenzname, schwaches Passwort, ungültige E-Mail-Adresse), und das UI prüft dieselben Regeln vorab. Seit G-14 lassen sich Räume umbenennen und mit einer Kapazität versehen und Talk-Typen umbenennen und in der Dauer ändern; das UI zeigt, welche Räume in Benutzung sind.
+lässt sich seit G-07 wieder ausplanen, und ein veröffentlichtes Programm wird seit G-08 gegen Änderungen gesperrt, die es inkonsistent machen würden. Das öffentliche Programm zeigt seit G-10 Talk-Typ, Tags und Abstract, lässt sich filtern und als Kalender herunterladen. Beim Einreichen werden seit G-11 nur Konferenzen mit geöffnetem Call for Speakers angeboten, eine Ablehnung wird sofort und auf Deutsch gemeldet, und ein Speaker kann eine Einreichung zurückziehen. Seit G-12 hat eine Konferenz optional Beschreibung, Webseite, Hinweise für Speaker und eine Einreichungsfrist, und der Organizer erfährt vor dem Öffnen des Call for Speakers, was noch fehlt. Seit G-13 lehnt das Backend unsinnige Eingaben ab (Talk-Typ-Dauer, leerer Talk-Titel, Konferenzdatum und Einreichungsfrist in der Vergangenheit, doppelter Konferenzname, schwaches Passwort, ungültige E-Mail-Adresse), und das UI prüft dieselben Regeln vorab. Seit G-14 lassen sich Räume umbenennen und mit einer Kapazität versehen und Talk-Typen umbenennen und in der Dauer ändern; das UI zeigt, welche Räume in Benutzung sind. Seit G-15 lassen sich Name, Datum, Ort und die Angaben zum Call for Speakers auch nach dem Öffnen und Schließen des Call for Speakers korrigieren, bis das Programm veröffentlicht ist.
 Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigieren; eine Rücknahme der Veröffentlichung gibt es bewusst nicht (siehe „Bewusst nicht Teil von G-08“).
 
 ## Status je Prozessschritt
@@ -26,7 +26,7 @@ Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigie
 | # | Schritt | Status | Kurzbefund |
 |---|---------|--------|-----------|
 | 1 | Registrieren / Anmelden (Organizer, Speaker) | ✅ mit Einschränkung | Rolle frei wählbar (G-09); E-Mail-Format und Passwortregeln werden geprüft (G-13 behoben) |
-| 2 | Konferenz anlegen (Name, Datum, Ort, Adresse) | ✅ | Beschreibung, Webseite, Hinweise für Speaker und Einreichungsfrist optional (G-12 teilweise behoben); kein Logo; Datum in der Vergangenheit und doppelter Name werden abgelehnt (G-13 behoben) |
+| 2 | Konferenz anlegen (Name, Datum, Ort, Adresse) | ✅ | Bis zur Veröffentlichung korrigierbar, auch nach dem Öffnen des Call for Speakers (G-15 behoben); Beschreibung, Webseite, Hinweise für Speaker und Einreichungsfrist optional (G-12 teilweise behoben); kein Logo; Datum in der Vergangenheit und doppelter Name werden abgelehnt (G-13 behoben) |
 | 3 | Talk-Typen definieren | ✅ | Anlegen, ändern (Name, Dauer) und löschen, solange die Konferenz ein Entwurf ist (G-14 behoben); Dauer 1 bis 720 Minuten (G-13 behoben) |
 | 4 | Räume anlegen | ✅ | Name und optionale Kapazität, bearbeitbar bis zur Veröffentlichung; Räume in Benutzung sind im UI gekennzeichnet (G-14 teilweise behoben) |
 | 5 | Call for Speakers öffnen | ✅ | UI prüft vorab dieselben Voraussetzungen wie das Backend und nennt, was fehlt; optionale Einreichungsfrist (G-12 teilweise behoben) |
@@ -39,7 +39,7 @@ Ein veröffentlichtes Programm lässt sich dadurch aber auch nicht mehr korrigie
 | 12 | Zeitplan erstellen | ✅ mit Einschränkung | Slots anlegbar (G-01 behoben), Doppelbelegung, falsche Tage und zu kurze Slots werden abgelehnt (G-05 behoben), Talk lässt sich wieder ausplanen (G-07 behoben), Tag im Editor und im Programm sichtbar (G-06 behoben) |
 | 13 | Programm veröffentlichen | ✅ | Statuswechsel korrekt abgesichert; das Programm wird erst mit der Veröffentlichung öffentlich (G-04 behoben) |
 | 14 | Öffentliches Programm ansehen | ✅ mit Einschränkung | Talk-Typ, Tags, Abstract, Filter und Kalenderexport (.ics), Kopfzeile am Smartphone behoben (G-10 teilweise behoben); keine Speaker-Profile, Merkliste, PDF |
-| 15 | Änderungen nach Veröffentlichung | ✅ mit Einschränkung | Entscheidungen, Zeitplan und Räume in Benutzung sind gesperrt (G-08 behoben); eine gezielte Korrektur des veröffentlichten Programms gibt es nicht |
+| 15 | Änderungen nach Veröffentlichung | ✅ mit Einschränkung | Entscheidungen, Zeitplan, Räume in Benutzung und die Stammdaten der Konferenz sind gesperrt (G-08, G-15 behoben); eine gezielte Korrektur des veröffentlichten Programms gibt es nicht |
 
 ## Lücken
 
@@ -342,7 +342,7 @@ englische Meldung); das UI prüft vorab nur die Talk-Typen.
   Speaker, Freitext) und `SubmissionDeadline`. Sie stehen als neue, optionale Felder in `ConferenceCreatedEvent` und `ConferenceDetailsUpdatedEvent` (Altereignisse lesen sich als „nicht gesetzt“),
   im Lesemodell der Konferenz und in `GET /api/Conferences/{id}`. `POST /api/Conferences` und `PUT /api/Conferences/{id}/details` nehmen sie an (Beschreibung und Hinweise höchstens 4000, Webseite höchstens 2048 Zeichen,
   sonst `400`; leere Texte zählen als „nicht angegeben“). Wie die übrigen Stammdaten werden sie als Ganzes ersetzt (was ein Aufruf weglässt, wird entfernt) und lassen sich nur im Status
-  `Draft` ändern; die Bearbeitbarkeit der bestehenden Stammdaten ist unverändert (G-15).
+  `Draft` ändern (seit G-15 bis zur Veröffentlichung des Programms).
 - **Sichtbarkeit im UI:** Die Seite „Konferenz bearbeiten“ hat die Felder Beschreibung, Webseite, Einreichungsfrist (Datum und Uhrzeit) und Hinweise für Speaker. Die öffentliche Konferenzseite zeigt Webseite
   (als Link) und Beschreibung; solange der Call for Speakers geöffnet ist, außerdem Einreichungsfrist und Hinweise. Beim Einreichen erscheinen nach der Wahl der Konferenz Beschreibung, Webseite, Frist
   und Hinweise unter der Auswahl.
@@ -362,7 +362,7 @@ englische Meldung); das UI prüft vorab nur die Talk-Typen.
   mit und ohne Fristablauf). Es gibt keine Frontend-Tests im Projekt.
 
 **Bewusst nicht Teil von G-12:** Ein Logo (Datei-Upload gibt es im Projekt nicht). Die Eingabe der neuen Felder schon beim Anlegen im UI (die API nimmt sie an, das Formular „Konferenz erstellen“ bleibt unverändert; sie werden unter „Bearbeiten“ ergänzt).
-Das Ändern von Beschreibung, Webseite, Hinweisen oder Frist nach dem Öffnen des Call for Speakers (gehört zu G-15; die neuen Felder folgen den bisherigen Regeln, die Frist muss also vor dem Öffnen feststehen). Eine Prüfung der Frist gegen
+Das Ändern von Beschreibung, Webseite, Hinweisen oder Frist nach dem Öffnen des Call for Speakers (seit G-15 behoben). Eine Prüfung der Frist gegen
 heute oder gegen den Konferenzbeginn (seit G-13 behoben) und ein automatisches Schließen des Call for Speakers nach der Frist. Die Fristzeit gibt der Organizer in der Zeitzone seines Browsers ein, gespeichert wird sie als UTC-Zeitpunkt (Zeitzonen der Konferenz, vgl. G-10). Eine Erinnerung oder
 Benachrichtigung vor Fristende (G-03/G-21). Markdown oder Formatierung in Beschreibung und Hinweisen (reiner Text mit Zeilenumbrüchen).
 
@@ -411,9 +411,30 @@ Kein Umbenennen oder Ändern der Dauer, keine Kapazität am Raum. Ein Raum, in d
 
 **Bewusst nicht Teil von G-14:** Das Umbenennen eines Raums mit eingeplanten Talks (dafür müsste der neue Name in die Sicht der Konferenz auf die Talks und in die Einreichungen der Speaker nachgezogen werden; bis dahin hilft Ausplanen, Umbenennen, Neu-Einplanen). Das Ändern von Talk-Typen nach dem Öffnen des Call for Speakers (die Regel „nur im Entwurf“ bleibt unverändert, ein Hinweis auf Talk-Typen in Benutzung im UI entfällt deshalb, weil im Entwurf keine Einreichungen existieren). Kapazitätsprüfung gegen Zuhörerzahl oder Anmeldungen (es gibt keine Anmeldungen) und Anzeige der Kapazität im öffentlichen Programm. Weitere Raumdetails (Ausstattung, Stockwerk) und eine Reihenfolge der Räume. Englische Fehlertexte aus dem Backend (G-18). Die Screenshots `06-talk-typen.png` und `07-raeume.png` im Handbuch zeigen noch die Oberfläche vor G-14.
 
-**G-15 · Konferenz nach Öffnen des Call for Speakers nicht mehr korrigierbar**
+**G-15 · Konferenz nach Öffnen des Call for Speakers nicht mehr korrigierbar — ✅ behoben (16.12.2026)**
 Ab diesem Status steht „Nicht bearbeitbar“ (Screenshot `08-call-for-speakers-geoeffnet.png`). Tippfehler in Name, Datum oder Ort
 lassen sich dann nicht mehr beheben, auch nicht für die Veröffentlichung. Das gilt seit G-12 auch für Beschreibung, Webseite, Hinweise für Speaker und Einreichungsfrist; die Frist muss also vor dem Öffnen feststehen.
+
+**Umsetzung:**
+- **Bis zur Veröffentlichung korrigierbar:** `Conference.Rename` (`PUT /api/Conferences/{id}/name`) und `Conference.UpdateDetails` (`PUT /api/Conferences/{id}/details`) prüfen nicht mehr „nur im Status `Draft`“, sondern lehnen erst nach der Veröffentlichung des Programms
+  mit `409` ab (`EnsureDetailsAreEditable`; die Meldung nennt weiter „cannot be edited“ und dass das Programm veröffentlicht ist). Das gilt für Name, Datum, Veranstaltungsort, Adresse, Beschreibung, Webseite, Hinweise für Speaker und Einreichungsfrist, im Status
+  `CallForSpeakers`, `CallForSpeakersClosed` und weiter `Draft`. Talk-Typen und Räume folgen unverändert den Regeln aus G-14 (Talk-Typen nur im Entwurf, Räume bis zur Veröffentlichung).
+- **Datum verschieben:** Ändert sich der Zeitraum, prüft das Aggregat (`EnsureScheduleFitsConferenceDays`), ob jeder Zeitslot und jeder eingeplante Talk (auch ein abgelehnter mit altem Slot) noch an einem Tag der Konferenz liegt (UTC-Kalendertage, dieselbe Regel wie in G-05);
+  sonst `409` („time slots or scheduled talks lie outside“). Wer die Tage verlegen will, muss die Slots entfernen und die Talks ausplanen oder neu einplanen. Das gilt auch im Entwurf (dort gab es die Prüfung bisher nicht, Zeitslots können aber schon im Entwurf angelegt werden); eine Konferenz,
+  die ihren Zeitraum behält, wird nie dadurch blockiert. Die Prüfung „Beginn nicht in der Vergangenheit“ und die Fristprüfung aus G-13 gelten unverändert und nur bei Änderung (`400`); der doppelte Konferenzname bleibt `409`.
+- **Daten und Adresse bleiben vollständig:** Das Öffnen des Call for Speakers verlangt Datum, Veranstaltungsort und vollständige Adresse. Damit eine Korrektur das nicht wieder aushöhlt, lehnt `UpdateDetails` außerhalb des Entwurfs mit `409` ab, wenn eine bisher vollständige Konferenz
+  Datum, Ort oder einen Teil der Adresse verlöre („cannot be removed“). Eine Konferenz, die den Entwurf noch vor dieser Regel verlassen hat und unvollständig ist, darf alles ergänzen und wird nicht blockiert.
+- **Andere Kontexte:** Das war bereits ereignisgesteuert und musste nicht ergänzt werden: `ConferenceRenamedEvent` und `ConferenceDetailsUpdatedEvent` pflegen das Lesemodell der Konferenz (Programm, öffentliche Konferenzliste, Kalenderexport lesen es) und das Replikat des Talk-BC
+  (`talk_conference_replica`: Name für die Einreichungsliste der Speaker, Einreichungsfrist für die sofortige Ablehnung, versionsgeschützt). Weitere Kopien von Name, Datum oder Ort gibt es nicht; Zeit und Raum eines Talks in den Lesemodellen ändern sich durch eine Datumsänderung nie, weil das Datum nur
+  verschoben werden darf, solange sie auf den Konferenztagen liegen. Neu abgesichert ist das durch Akzeptanztests: Umbenennen über beide Endpunkte erscheint in der Einreichungsliste des Speakers, und eine nach hinten verlegte Frist lässt eine Einreichung wieder zu (das Talk-BC kennt die neue Frist).
+- **UI:** Auf der Übersichtsseite der Konferenz stehen **Bearbeiten** und der Stift zum Umbenennen jetzt bis zur Veröffentlichung zur Verfügung; danach steht dort weiter „Nicht bearbeitbar“. Die Seite „Konferenz bearbeiten“ zeigt nach der Veröffentlichung den gesperrten Zustand mit Begründung. Ist der Call for Speakers geöffnet oder
+  geschlossen, sind Datum, Ort und Adresse Pflichtfelder im Formular (die Regel aus der vorigen Aufzählung). Antworten des Backends (zum Beispiel Slots außerhalb der neuen Tage) erscheinen im Hinweis; „Du hast bereits eine Konferenz mit diesem Namen.“ nur noch bei einem doppelten Namen und nicht mehr bei jedem `409`.
+- **Tests:** Domain-Unit-Tests (`ConferenceCorrectionTests`, Anpassungen in `ConferenceTests`; Mutation-Score 100 %), neues Feature `ConferenceCorrection.feature` (Name, Datum und Ort nach dem Öffnen und Schließen, Call-Angaben, Weitergabe an das Talk-BC, Fristverlängerung, Datum mit Slot und mit eingeplantem Talk, Daten nicht entfernbar,
+  Vergangenheit `400`, doppelter Name), ein Szenario in `ConferencePublishedProgram.feature` (nach der Veröffentlichung `409`); das Szenario „nach dem Öffnen nicht änderbar“ in `ConferenceCallForSpeakers.feature` entfällt. Es gibt keine Frontend-Tests im Projekt.
+
+**Bewusst nicht Teil von G-15:** Die Konferenz nach der Veröffentlichung zu korrigieren (Name, Datum, Ort bleiben dann gesperrt, siehe G-08; es gäbe keine Benachrichtigung der Besucher, die das Programm schon kennen). Das automatische Verschieben von Zeitslots und eingeplanten Talks, wenn das Datum der Konferenz
+wandert (bisher müssen sie vorher entfernt oder ausgeplant werden). Ein Hinweis im Formular, wie viele Slots und Talks ein neues Datum blockieren, und eine Benachrichtigung der Speaker über Änderungen von Name, Datum oder Ort (G-03/G-21). Das Ändern von Talk-Typen nach dem Öffnen (G-14). Der Screenshot
+`08-call-for-speakers-geoeffnet.png` ist neu aufgenommen und zeigt eine andere Konferenz („DevConf Ost 2027“) als die übrigen Bilder des Handbuchs.
 
 **G-16 · Review-Prozess minimal**
 Ein Organizer pro Konferenz (kein Team), keine Bewertungen/Kommentare, keine Warteliste, keine Mehrfach-Reviewer.

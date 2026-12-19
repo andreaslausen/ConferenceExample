@@ -1187,37 +1187,6 @@ public class ConferenceTests
     }
 
     [Fact]
-    public void Rename_WhenStatusIsCallForSpeakers_ThrowsDomainException()
-    {
-        // Arrange
-        var conference = CreateValidConference();
-        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
-        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
-        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
-
-        // Act & Assert
-        var exception = Assert.Throws<DomainException>(() =>
-            conference.Rename(new Text("New Name"))
-        );
-        Assert.Contains("cannot be edited", exception.Message);
-        Assert.Contains("CallForSpeakers", exception.Message);
-    }
-
-    [Fact]
-    public void Rename_WhenStatusIsCallForSpeakersClosed_ThrowsDomainException()
-    {
-        // Arrange
-        var conference = CreateValidConference();
-        conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
-
-        // Act & Assert
-        var exception = Assert.Throws<DomainException>(() =>
-            conference.Rename(new Text("New Name"))
-        );
-        Assert.Contains("cannot be edited", exception.Message);
-    }
-
-    [Fact]
     public void Rename_WhenStatusIsProgramPublished_ThrowsDomainException()
     {
         // Arrange
@@ -1267,55 +1236,6 @@ public class ConferenceTests
         Assert.Equal(newName, conference.Name);
         Assert.Equal(newTime, conference.ConferenceTime);
         Assert.Equal(newLocation, conference.Location);
-    }
-
-    [Fact]
-    public void UpdateDetails_WhenStatusIsCallForSpeakers_ThrowsDomainException()
-    {
-        // Arrange
-        var conference = CreateValidConference();
-        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
-        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
-        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
-        var newName = new Text("Updated Conference");
-        var newTime = new Time(
-            DateTimeOffset.UtcNow.AddDays(40),
-            DateTimeOffset.UtcNow.AddDays(42)
-        );
-        var newLocation = new Location(
-            new Text("Updated Venue"),
-            new Address("456 New St", "New City", "CA", "90001", "US")
-        );
-
-        // Act & Assert
-        var exception = Assert.Throws<DomainException>(() =>
-            conference.UpdateDetails(newName, newTime, newLocation, Now)
-        );
-        Assert.Contains("cannot be edited", exception.Message);
-        Assert.Contains("CallForSpeakers", exception.Message);
-    }
-
-    [Fact]
-    public void UpdateDetails_WhenStatusIsCallForSpeakersClosed_ThrowsDomainException()
-    {
-        // Arrange
-        var conference = CreateValidConference();
-        conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
-        var newName = new Text("Updated Conference");
-        var newTime = new Time(
-            DateTimeOffset.UtcNow.AddDays(40),
-            DateTimeOffset.UtcNow.AddDays(42)
-        );
-        var newLocation = new Location(
-            new Text("Updated Venue"),
-            new Address("456 New St", "New City", "CA", "90001", "US")
-        );
-
-        // Act & Assert
-        var exception = Assert.Throws<DomainException>(() =>
-            conference.UpdateDetails(newName, newTime, newLocation, Now)
-        );
-        Assert.Contains("cannot be edited", exception.Message);
     }
 
     [Fact]

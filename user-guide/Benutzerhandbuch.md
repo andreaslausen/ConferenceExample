@@ -29,10 +29,10 @@ Die Rolle wird bei der Registrierung gewählt. In der Oberfläche gibt es keine 
 
 | Status | Bedeutung | Was ist möglich? |
 |---|---|---|
-| Entwurf | Konferenz wird vorbereitet | Alle Stammdaten bearbeiten, Konferenz löschen. Nicht in der öffentlichen Liste. |
-| Call for Speakers | Speaker können einreichen | Einreichungen entscheiden, Räume pflegen. Stammdaten und Talk-Typen sind gesperrt. |
-| Call for Speakers geschlossen | Es werden keine Einreichungen mehr angenommen | Entscheiden, planen, wieder öffnen. |
-| Programm veröffentlicht | Programm ist abgeschlossen | Der Status lässt sich nicht mehr zurücksetzen. Entscheidungen und Zeitplan sind gesperrt (Abschnitt 7). |
+| Entwurf | Konferenz wird vorbereitet | Alle Stammdaten, Talk-Typen und Räume bearbeiten, Konferenz löschen. Nicht in der öffentlichen Liste. |
+| Call for Speakers | Speaker können einreichen | Einreichungen entscheiden, Räume pflegen, Stammdaten korrigieren (Name, Datum, Ort, Frist). Talk-Typen sind gesperrt. |
+| Call for Speakers geschlossen | Es werden keine Einreichungen mehr angenommen | Entscheiden, planen, Stammdaten korrigieren, wieder öffnen. |
+| Programm veröffentlicht | Programm ist abgeschlossen | Der Status lässt sich nicht mehr zurücksetzen. Entscheidungen, Zeitplan und Stammdaten sind gesperrt (Abschnitt 7). |
 
 Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **Weiter zu …** und **Zurück zu …** gewechselt.
 
@@ -85,19 +85,20 @@ Du landest auf der Übersichtsseite der Konferenz. Dort siehst du den Status **E
 
 ### 3.2 Konferenz bearbeiten oder löschen
 
-Solange die Konferenz im Status **Entwurf** ist:
+Bis zur Veröffentlichung des Programms, also auch nach dem Öffnen und Schließen des Call for Speakers, kannst du die Konferenz korrigieren:
 
 - **Name ändern:** Klicke auf das Stift-Symbol neben dem Namen, tippe den neuen Namen und bestätige mit **OK**.
 - **Stammdaten ändern:** Klicke auf **Bearbeiten**, ändere Datum, Ort oder Adresse und klicke auf **Speichern**. Ist das Ende vor dem Beginn oder der Beginn in der Vergangenheit, bleibt **Speichern** deaktiviert. Ein Beginn, der inzwischen verstrichen ist, blockiert das Speichern der übrigen Änderungen nicht, solange du ihn nicht änderst.
-- **Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker:** Diese Angaben sind optional und stehen im selben Formular. Die **Webseite** muss eine vollständige Adresse mit `http://` oder `https://` sein. Die **Einreichungsfrist** ist der letzte Zeitpunkt, zu dem Speaker einen Talk einreichen können (Datum und Uhrzeit in deiner Zeitzone); sie darf nicht in der Vergangenheit und nicht nach dem Beginn der Konferenz liegen; ohne Frist nimmt die Konferenz Einreichungen an, solange der Call for Speakers geöffnet ist. In den **Hinweisen für Speaker** steht, was die Konferenz in einer Einreichung sehen möchte. Wie die übrigen Stammdaten lassen sich auch diese Angaben nur im Status **Entwurf** ändern.
-- **Datum entfernen:** Leere beide Datumsfelder und speichere.
+- **Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker:** Diese Angaben sind optional und stehen im selben Formular. Die **Webseite** muss eine vollständige Adresse mit `http://` oder `https://` sein. Die **Einreichungsfrist** ist der letzte Zeitpunkt, zu dem Speaker einen Talk einreichen können (Datum und Uhrzeit in deiner Zeitzone); sie darf nicht in der Vergangenheit und nicht nach dem Beginn der Konferenz liegen; ohne Frist nimmt die Konferenz Einreichungen an, solange der Call for Speakers geöffnet ist. In den **Hinweisen für Speaker** steht, was die Konferenz in einer Einreichung sehen möchte. Auch diese Angaben lassen sich bis zur Veröffentlichung ändern; eine Frist, die verstrichen ist, kannst du nach hinten verlegen, damit Speaker wieder einreichen können.
+- **Datum verschieben:** Sind schon Zeitslots angelegt oder Talks eingeplant, müssen sie auch an den neuen Tagen liegen. Sonst lehnt der Server das Speichern ab und nennt den Grund; entferne dann die Slots und plane die Talks aus (oder verschiebe sie) und speichere erneut.
+- **Datum entfernen:** Leere beide Datumsfelder und speichere. Das geht nur im Status **Entwurf**: Ist der Call for Speakers einmal geöffnet, sind Datum, Ort und Adresse Pflichtfelder.
 - **Löschen:** Eine Konferenz im Entwurf ohne eingereichte Talks lässt sich mit **Konferenz löschen** unwiderruflich entfernen (mit Rückfrage).
 
 ![Konferenz bearbeiten](screenshots/42-konferenz-bearbeiten.png)
 
 ![Ende liegt vor dem Beginn: Speichern ist deaktiviert](screenshots/43-konferenz-bearbeiten-fehler.png)
 
-> **Einschränkung:** Sobald der Call for Speakers geöffnet ist, steht auf der Übersichtsseite „Nicht bearbeitbar“. Name, Datum und Ort lassen sich dann nicht mehr ändern. Prüfe die Stammdaten daher vor dem Öffnen.
+> **Einschränkung:** Sobald das Programm veröffentlicht ist, steht auf der Übersichtsseite „Nicht bearbeitbar“. Name, Datum, Ort und die übrigen Angaben lassen sich dann nicht mehr ändern. Prüfe sie daher vor der Veröffentlichung. Speaker, die schon eingereicht haben, sehen einen neuen Namen in ihrer Einreichungsliste; über Änderungen von Datum und Ort werden sie nicht benachrichtigt.
 
 ### 3.3 Talk-Typen definieren
 
@@ -323,6 +324,7 @@ Mit der Veröffentlichung wird das Programm festgeschrieben. Alles, was es verä
 - Im **Zeitplan-Editor** lassen sich Talks nicht mehr verschieben, einem anderen Raum zuweisen oder ausplanen. Ein Hinweis oben auf der Seite sagt das, die Karten sind nicht mehr ziehbar und **Ausplanen** entfällt.
 - Bei den **Einreichungen** sind **Annehmen** und **Ablehnen** deaktiviert. Ein abgelehnter Talk bleibt abgelehnt, ein angenommener bleibt angenommen.
 - Ein Raum, in dem ein Talk eingeplant ist, lässt sich nicht löschen. **Bearbeiten** ist bei allen Räumen deaktiviert; ein Hinweis oben auf der Seite sagt das.
+- Name, Datum, Ort, Adresse und die Angaben zum Call for Speakers lassen sich nicht mehr ändern. Auf der Übersichtsseite steht „Nicht bearbeitbar“.
 
 Räume ohne Talks, Zeitslots und neue Räume kannst du weiterhin anlegen und entfernen. Speaker können ihre Talks auch nach der Veröffentlichung weiter bearbeiten oder löschen; das Programm zeigt weiterhin den Stand, mit dem der Talk angenommen wurde. Eine Rücknahme der Veröffentlichung, um das Programm doch noch zu ändern, gibt es nicht. Prüfe den Plan daher gründlich, bevor du veröffentlichst.
 
@@ -359,5 +361,5 @@ Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status.
 Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Analyse** (`Gap-Analyse.md`). Wichtigste Punkte für die tägliche Arbeit:
 
 - Es gibt keine E-Mail-Benachrichtigung an Speaker; sie sehen Entscheidung, Zeit und Raum in der Anwendung (Abschnitt 4.5).
-- Nach dem Öffnen des Call for Speakers sind die Stammdaten gesperrt, auch Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker (Abschnitt 3.2). Die Einreichungsfrist muss also vor dem Öffnen feststehen.
+- Die Stammdaten der Konferenz (auch Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker) sind bis zur Veröffentlichung korrigierbar, danach gesperrt (Abschnitt 3.2). Speaker erfahren von einer Änderung des Datums oder Ortes nichts; es gibt keine Benachrichtigung.
 - Die Veröffentlichung lässt sich nicht zurücknehmen. Danach sind Entscheidungen und Zeitplan gesperrt, ein nachträgliches Ändern des Programms ist nicht vorgesehen (Abschnitt 7).

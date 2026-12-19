@@ -90,9 +90,10 @@ public class Conference : AggregateRoot
         return conference;
     }
 
+    /// <summary>Renames the conference. Possible until the program is published.</summary>
     public void Rename(Text name)
     {
-        EnsureIsEditable();
+        EnsureDetailsAreEditable();
 
         RaiseEvent(new ConferenceRenamedEvent(Id.Value, DateTimeOffset.UtcNow, name.Value));
     }
@@ -226,9 +227,12 @@ public class Conference : AggregateRoot
     }
 
     /// <summary>
-    /// Replaces the details as a whole. A start or deadline that lies in the past is only refused
-    /// when it is being changed: a conference whose date has since passed can still be corrected
-    /// in its other details.
+    /// Replaces the details as a whole. Possible until the program is published, so a typo can still
+    /// be corrected after the call for speakers was opened or closed. A start or deadline that lies
+    /// in the past is only refused when it is being changed: a conference whose date has since
+    /// passed can still be corrected in its other details. Other changes follow from what the
+    /// conference has become: once the call for speakers was opened, dates, venue and address must
+    /// stay complete, and moved dates must still contain every time slot and scheduled talk.
     /// </summary>
     /// <param name="now">The moment the change is made, which dates and the deadline are judged by.</param>
     public void UpdateDetails(
@@ -242,11 +246,17 @@ public class Conference : AggregateRoot
         DateTimeOffset? submissionDeadline = null
     )
     {
-        EnsureIsEditable();
+        EnsureDetailsAreEditable();
+
+        if (Status != ConferenceStatus.Draft)
+        {
+            EnsureDetailsStayComplete(conferenceTime, location);
+        }
 
         if (conferenceTime != ConferenceTime)
         {
             EnsureStartIsNotInThePast(conferenceTime, now);
+            EnsureScheduleFitsConferenceDays(conferenceTime);
         }
 
         if (submissionDeadline != SubmissionDeadline)
@@ -582,9 +592,43 @@ public class Conference : AggregateRoot
             );
         }
 
-        if (DayOf(period.Start) < DayOf(days.Start) || DayOf(period.End) > DayOf(days.End))
+        if (!IsWithinDays(period, days))
         {
             throw new DomainException("The time must lie within the days of the conference.");
+        }
+    }
+
+    private static bool IsWithinDays(Time period, Time days) =>
+        DayOf(period.Start) >= DayOf(days.Start) && DayOf(period.End) <= DayOf(days.End);
+
+    /// <summary>
+    /// Moving the conference must not leave a time slot or a scheduled talk outside its days: the
+    /// slots and the schedule would no longer belong to the conference. Without any days left (the
+    /// dates are removed), nothing may be planned.
+    /// </summary>
+    private void EnsureScheduleFitsConferenceDays(Time? newDays)
+    {
+        var plannedPeriods = _timeSlots
+            .Select(s => s.Period)
+            .Concat(_talks.Where(t => t.Slot is not null).Select(t => t.Slot!));
+
+        if (plannedPeriods.Any(period => newDays is null || !IsWithinDays(period, newDays)))
+        {
+            throw new DomainException(
+                "The conference cannot take these dates: time slots or scheduled talks lie outside them. Remove the time slots and unschedule the talks first, or move them."
+            );
+        }
+    }
+
+    private void EnsureDetailsStayComplete(Time? conferenceTime, Location location)
+    {
+        // A conference that left the draft before the details became mandatory may be incomplete;
+        // it is free to complete them, and nothing is taken away from it.
+        if (HasCompleteDetails() && !AreComplete(conferenceTime, location))
+        {
+            throw new DomainException(
+                "Dates, venue and a complete address cannot be removed once the call for speakers has been opened."
+            );
         }
     }
 
@@ -967,14 +1011,16 @@ public class Conference : AggregateRoot
         SubmissionDeadline = submissionDeadline;
     }
 
-    private bool HasCompleteDetails() =>
-        ConferenceTime is not null
-        && Location.Name is not null
-        && Location.Address.Street is not null
-        && Location.Address.City is not null
-        && Location.Address.State is not null
-        && Location.Address.PostalCode is not null
-        && Location.Address.Country is not null;
+    private bool HasCompleteDetails() => AreComplete(ConferenceTime, Location);
+
+    private static bool AreComplete(Time? conferenceTime, Location location) =>
+        conferenceTime is not null
+        && location.Name is not null
+        && location.Address.Street is not null
+        && location.Address.City is not null
+        && location.Address.State is not null
+        && location.Address.PostalCode is not null
+        && location.Address.Country is not null;
 
     private static Time? ToTime(DateTimeOffset? start, DateTimeOffset? end) =>
         start is { } s && end is { } e ? new Time(s, e) : null;
@@ -995,6 +1041,20 @@ public class Conference : AggregateRoot
         {
             throw new DomainException(
                 $"The program has been published and can no longer be changed. {consequence}"
+            );
+        }
+    }
+
+    /// <summary>
+    /// Name, dates, venue and the call details stay correctable until the program is published:
+    /// from then on visitors rely on them, as on the rest of the program.
+    /// </summary>
+    private void EnsureDetailsAreEditable()
+    {
+        if (Status == ConferenceStatus.ProgramPublished)
+        {
+            throw new DomainException(
+                $"Conference cannot be edited when status is '{Status}'. The program has been published and the details can no longer be changed."
             );
         }
     }
