@@ -7,6 +7,7 @@ export const TALK_TYPE_MIN_MINUTES = 1;
 export const TALK_TYPE_MAX_MINUTES = 720;
 export const ROOM_MIN_CAPACITY = 1;
 export const ROOM_MAX_CAPACITY = 10000;
+export const DECISION_REASON_MAX_LENGTH = 1000;
 
 const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>.]+(\.[^\s@<>.]+)+$/;
 
@@ -42,6 +43,13 @@ export function roomCapacityError(capacity: string): string | null {
 /** The capacity as the API wants it: a whole number, or nothing for an empty field. */
 export function parseRoomCapacity(capacity: string): number | undefined {
   return capacity.trim() === "" ? undefined : Number(capacity);
+}
+
+/** The reason for a rejection is optional; it only has a length limit (DecisionReason). */
+export function decisionReasonError(reason: string): string | null {
+  return reason.trim().length <= DECISION_REASON_MAX_LENGTH
+    ? null
+    : `Die Begründung darf höchstens ${DECISION_REASON_MAX_LENGTH} Zeichen lang sein.`;
 }
 
 export function titleError(title: string): string | null {

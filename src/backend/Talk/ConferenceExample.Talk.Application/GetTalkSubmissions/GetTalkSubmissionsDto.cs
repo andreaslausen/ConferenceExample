@@ -13,5 +13,6 @@ public record GetTalkSubmissionsDto(
     IReadOnlyList<string> Tags,
     DateTimeOffset? SlotStart,
     DateTimeOffset? SlotEnd,
-    string? RoomName
+    string? RoomName,
+    string? DecisionReason = null
 );

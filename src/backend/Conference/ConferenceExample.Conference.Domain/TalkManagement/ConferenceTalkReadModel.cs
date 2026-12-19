@@ -15,5 +15,6 @@ public record ConferenceTalkReadModel(
     DateTimeOffset? SlotStart,
     DateTimeOffset? SlotEnd,
     Guid? RoomId,
-    string? RoomName
+    string? RoomName,
+    string? DecisionReason = null
 );

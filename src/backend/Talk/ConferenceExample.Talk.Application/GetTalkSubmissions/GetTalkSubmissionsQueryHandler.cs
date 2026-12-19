@@ -64,7 +64,8 @@ public class GetTalkSubmissionsQueryHandler(
                 submission.Tags.ToList(),
                 submission.SlotStart,
                 submission.SlotEnd,
-                submission.RoomName
+                submission.RoomName,
+                submission.DecisionReason
             ))
             .ToList();
     }

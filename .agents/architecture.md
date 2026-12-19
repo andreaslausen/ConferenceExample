@@ -39,7 +39,9 @@ rationale.
 3. The Talk BC projects the outcome back into its submission read model
    (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkSubmissionRejected` event handlers),
    so the speaker sees `Pending` → `Submitted` → `Accepted` /
-   `Rejected`, or `Failed` with a reason. It also projects the Conference BC's scheduling events
+   `Rejected`, or `Failed` with a reason. A rejection may carry the organizer's optional reason (`DecisionReason`, at most 1000 characters, 400 beyond that;
+   `TalkRejectedEvent.Reason`), which both contexts project onto their submission documents (`decisionReason`, shown to the organizer and
+   to the speaker) and which an acceptance afterwards clears; it is separate from the technical `Reason`/`ReasonCode` of `Failed`. It also projects the Conference BC's scheduling events
    (`TalkScheduledEvent`, `TalkAssignedToRoomEvent`, `TalkUnscheduledEvent`) onto the submission (time slot and room name,
    version-guarded in `TalkSubmissionScheduleUpdater`), so the speaker sees when and where an
    accepted talk takes place.

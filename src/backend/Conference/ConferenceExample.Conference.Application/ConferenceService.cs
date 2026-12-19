@@ -178,9 +178,9 @@ public class ConferenceService(
         return await acceptTalkCommandHandler.Handle(command);
     }
 
-    public async Task<Result> RejectTalk(Guid conferenceId, Guid talkId)
+    public async Task<Result> RejectTalk(Guid conferenceId, Guid talkId, RejectTalkDto? dto)
     {
-        var command = new RejectTalkCommand(conferenceId, talkId);
+        var command = new RejectTalkCommand(conferenceId, talkId, dto?.Reason);
         return await rejectTalkCommandHandler.Handle(command);
     }
 

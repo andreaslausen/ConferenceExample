@@ -111,7 +111,8 @@ public class MongoDbConferenceTalkReadModelRepository
             d.SlotStart,
             d.SlotEnd,
             d.RoomId != null ? (Guid?)d.RoomId.ToGuid() : null,
-            d.RoomName
+            d.RoomName,
+            d.DecisionReason
         );
 
     public async Task Save(ConferenceTalkDocument talkDocument)

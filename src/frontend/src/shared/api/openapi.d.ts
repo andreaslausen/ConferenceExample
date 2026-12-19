@@ -699,6 +699,7 @@ export interface components {
             /** Format: uuid */
             talkTypeId: string;
             talkTypeName: string;
+            decisionReason?: null | string;
         };
         GetConferenceTalkTypesDto: {
             /** Format: uuid */
@@ -799,6 +800,7 @@ export interface components {
             /** Format: date-time */
             slotEnd: null | string;
             roomName: null | string;
+            decisionReason?: null | string;
         };
         LoginRequestDto: {
             email: string;
@@ -867,6 +869,9 @@ export interface components {
         };
         RegisterResponseDto: {
             token: string;
+        };
+        RejectTalkDto: {
+            reason?: null | string;
         };
         RenameConferenceDto: {
             name: string;
@@ -1718,7 +1723,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["RejectTalkDto"];
+                "text/json": null | components["schemas"]["RejectTalkDto"];
+                "application/*+json": null | components["schemas"]["RejectTalkDto"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -1726,6 +1737,17 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "text/json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Unauthorized */
             401: {

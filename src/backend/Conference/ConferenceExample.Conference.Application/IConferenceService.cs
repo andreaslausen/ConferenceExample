@@ -53,7 +53,7 @@ public interface IConferenceService
         int pageSize
     );
     Task<Result> AcceptTalk(Guid conferenceId, Guid talkId);
-    Task<Result> RejectTalk(Guid conferenceId, Guid talkId);
+    Task<Result> RejectTalk(Guid conferenceId, Guid talkId, RejectTalkDto? dto);
     Task<Result> ScheduleTalk(Guid conferenceId, Guid talkId, ScheduleTalkDto dto);
     Task<Result> AssignTalkToRoom(Guid conferenceId, Guid talkId, AssignTalkToRoomDto dto);
     Task<Result> UnscheduleTalk(Guid conferenceId, Guid talkId);

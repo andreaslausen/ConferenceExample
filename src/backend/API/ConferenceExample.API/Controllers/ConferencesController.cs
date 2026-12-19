@@ -17,6 +17,7 @@ using ConferenceExample.Conference.Application.GetConferenceTalks;
 using ConferenceExample.Conference.Application.GetConferenceTalkTypes;
 using ConferenceExample.Conference.Application.GetConferenceTimeSlots;
 using ConferenceExample.Conference.Application.GetMyConferences;
+using ConferenceExample.Conference.Application.RejectTalk;
 using ConferenceExample.Conference.Application.RenameConference;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
@@ -200,13 +201,18 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/reject", Name = "RejectTalk")]
     [Authorize(Roles = nameof(UserRole.Organizer))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> RejectTalk(Guid conferenceId, Guid talkId)
+    public async Task<IActionResult> RejectTalk(
+        Guid conferenceId,
+        Guid talkId,
+        [FromBody] RejectTalkDto? dto = null
+    )
     {
-        return (await conferenceService.RejectTalk(conferenceId, talkId)).Match(NoContent);
+        return (await conferenceService.RejectTalk(conferenceId, talkId, dto)).Match(NoContent);
     }
 
     [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/schedule", Name = "ScheduleTalk")]

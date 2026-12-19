@@ -20,7 +20,8 @@ public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submi
         StoredEvent storedEvent,
         SubmissionStatus status,
         string? reason,
-        string? reasonCode = null
+        string? reasonCode = null,
+        string? decisionReason = null
     )
     {
         var payload = JsonSerializer.Deserialize<TalkReferencePayload>(storedEvent.Payload);
@@ -69,6 +70,7 @@ public class TalkSubmissionStatusUpdater(ITalkSubmissionDocumentRepository submi
         document.Status = status.ToString();
         document.Reason = reason;
         document.ReasonCode = reasonCode;
+        document.DecisionReason = decisionReason;
 
         await submissionRepository.Update(document);
     }

@@ -63,6 +63,13 @@ public class ConferenceTalkDocument
     [BsonRepresentation(BsonType.String)]
     public string Status { get; set; } = nameof(TalkStatus.Submitted);
 
+    /// <summary>
+    /// The organizer's reason for the current rejection, if they gave one. Cleared when the talk is
+    /// accepted afterwards.
+    /// </summary>
+    [BsonElement("decisionReason")]
+    public string? DecisionReason { get; set; }
+
     [BsonElement("slotStart")]
     [BsonRepresentation(BsonType.String)]
     public DateTimeOffset? SlotStart { get; set; }
