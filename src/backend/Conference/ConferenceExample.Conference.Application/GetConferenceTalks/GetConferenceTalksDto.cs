@@ -11,5 +11,6 @@ public record GetConferenceTalksDto(
     string Status,
     IReadOnlyList<string> Tags,
     Guid TalkTypeId,
-    string TalkTypeName
+    string TalkTypeName,
+    string? DecisionReason = null
 );

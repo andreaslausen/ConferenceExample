@@ -89,7 +89,8 @@ public class MongoDbTalkSubmissionReadModelRepository
                 d.Tags,
                 d.SlotStart,
                 d.SlotEnd,
-                d.RoomName
+                d.RoomName,
+                d.DecisionReason
             ))
             .ToList();
     }

@@ -436,11 +436,17 @@ public class Conference : AggregateRoot
         RaiseEvent(new TalkAcceptedEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
     }
 
-    public void RejectTalk(TalkId talkId)
+    /// <summary>
+    /// Rejects a talk, optionally with the organizer's reason (kept on the event for the
+    /// projections). A later <see cref="AcceptTalk"/> takes the rejection back, and the reason with it.
+    /// </summary>
+    public void RejectTalk(TalkId talkId, DecisionReason? reason = null)
     {
         EnsureProgramIsNotPublished();
 
-        RaiseEvent(new TalkRejectedEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
+        RaiseEvent(
+            new TalkRejectedEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value, reason?.Value)
+        );
     }
 
     /// <summary>

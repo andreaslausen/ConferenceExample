@@ -1,6 +1,7 @@
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
+using ConferenceExample.Conference.Domain.ValueObjects;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 
 namespace ConferenceExample.Conference.Application.RejectTalk;
@@ -33,7 +34,9 @@ public class RejectTalkCommandHandler(
             return Error.NotFound($"Conference with id {conference.Id.Value} not found.");
         }
 
-        conference.RejectTalk(new TalkId(new GuidV7(command.TalkId)));
+        // Too long a reason is an ArgumentException (400), as for the other inputs.
+        var reason = DecisionReason.FromOptional(command.Reason);
+        conference.RejectTalk(new TalkId(new GuidV7(command.TalkId)), reason);
         await conferenceRepository.Save(conference);
 
         return Result.Success();

@@ -506,6 +506,16 @@ export default function TalkDetailPage() {
               {submission.status === "Accepted" && formatSchedule(submission) && (
                 <p className="mt-2 text-sm font-medium">{formatSchedule(submission)}</p>
               )}
+              {submission.status === "Rejected" && submission.decisionReason && (
+                <div className="mt-2">
+                  <p className="text-muted-foreground text-xs font-medium">
+                    Begründung des Organizers
+                  </p>
+                  <p className="mt-0.5 text-sm whitespace-pre-wrap">
+                    {submission.decisionReason}
+                  </p>
+                </div>
+              )}
               {submission.status === "Failed" && (
                 <p className="text-muted-foreground mt-2 text-xs">
                   {submissionReasonText(submission.reasonCode)}

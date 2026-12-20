@@ -5,8 +5,13 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useConferenceName } from "../shared/lib/useConferenceName";
-import { Sheet } from "../shared/components/Dialog";
+import { ConfirmDialog, Sheet } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/useToast";
+import {
+  DECISION_REASON_MAX_LENGTH,
+  decisionReasonError,
+  problemDetail,
+} from "../shared/lib/validation";
 
 type Talk = components["schemas"]["GetConferenceTalksDto"];
 
@@ -53,6 +58,9 @@ export default function OrganizerProposalsPage() {
   const [selectedTalk, setSelectedTalk] = useState<Talk | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [programPublished, setProgramPublished] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState<Talk | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [reacceptTarget, setReacceptTarget] = useState<Talk | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -98,6 +106,21 @@ export default function OrganizerProposalsPage() {
   const filtered =
     filter === "All" ? talks : talks.filter((t) => t.status === filter);
 
+  // Rejecting always asks first, with an optional reason; accepting only asks when it takes a
+  // rejection back.
+  function askToReject(talk: Talk) {
+    setRejectReason("");
+    setRejectTarget(talk);
+  }
+
+  function askToAccept(talk: Talk) {
+    if (talk.status === "Rejected") {
+      setReacceptTarget(talk);
+    } else {
+      void accept(talk);
+    }
+  }
+
   async function accept(talk: Talk) {
     if (!id) return;
     setActionLoading(talk.id);
@@ -109,41 +132,55 @@ export default function OrganizerProposalsPage() {
     if (error) {
       toast({
         title: "Annehmen fehlgeschlagen.",
-        description: (error as { detail?: string | null }).detail ?? undefined,
+        description: problemDetail(error),
         variant: "destructive",
       });
       return;
     }
     setTalks((prev) =>
-      prev.map((t) => (t.id === talk.id ? { ...t, status: "Accepted" } : t)),
+      prev.map((t) =>
+        t.id === talk.id ? { ...t, status: "Accepted", decisionReason: null } : t,
+      ),
     );
     if (selectedTalk?.id === talk.id) {
-      setSelectedTalk({ ...talk, status: "Accepted" });
+      setSelectedTalk({ ...talk, status: "Accepted", decisionReason: null });
     }
     toast({ title: `„${talk.title}" angenommen.` });
   }
 
-  async function reject(talk: Talk) {
+  async function reject(talk: Talk, reason: string) {
     if (!id) return;
+    const trimmedReason = reason.trim();
     setActionLoading(talk.id);
     const { error } = await apiClient.PUT(
       "/api/Conferences/{conferenceId}/talks/{talkId}/reject",
-      { params: { path: { conferenceId: id, talkId: talk.id } } },
+      {
+        params: { path: { conferenceId: id, talkId: talk.id } },
+        body: { reason: trimmedReason === "" ? null : trimmedReason },
+      },
     );
     setActionLoading(null);
     if (error) {
       toast({
         title: "Ablehnen fehlgeschlagen.",
-        description: (error as { detail?: string | null }).detail ?? undefined,
+        description: problemDetail(error),
         variant: "destructive",
       });
       return;
     }
     setTalks((prev) =>
-      prev.map((t) => (t.id === talk.id ? { ...t, status: "Rejected" } : t)),
+      prev.map((t) =>
+        t.id === talk.id
+          ? { ...t, status: "Rejected", decisionReason: trimmedReason || null }
+          : t,
+      ),
     );
     if (selectedTalk?.id === talk.id) {
-      setSelectedTalk({ ...talk, status: "Rejected" });
+      setSelectedTalk({
+        ...talk,
+        status: "Rejected",
+        decisionReason: trimmedReason || null,
+      });
     }
     toast({ title: `„${talk.title}" abgelehnt.` });
   }
@@ -254,7 +291,7 @@ export default function OrganizerProposalsPage() {
                     <div className="flex justify-end gap-1">
                       {talk.status !== "Accepted" && (
                         <button
-                          onClick={() => accept(talk)}
+                          onClick={() => askToAccept(talk)}
                           disabled={programPublished || actionLoading === talk.id}
                           aria-label={`${talk.title} annehmen`}
                           className="inline-flex h-7 items-center rounded-md bg-primary/10 px-2 text-xs font-medium text-primary hover:bg-primary/20 disabled:opacity-50"
@@ -264,7 +301,7 @@ export default function OrganizerProposalsPage() {
                       )}
                       {talk.status !== "Rejected" && (
                         <button
-                          onClick={() => reject(talk)}
+                          onClick={() => askToReject(talk)}
                           disabled={programPublished || actionLoading === talk.id}
                           aria-label={`${talk.title} ablehnen`}
                           className="text-destructive inline-flex h-7 items-center rounded-md bg-destructive/10 px-2 text-xs font-medium hover:bg-destructive/20 disabled:opacity-50"
@@ -361,6 +398,17 @@ export default function OrganizerProposalsPage() {
               </div>
             </div>
 
+            {selectedTalk.status === "Rejected" && selectedTalk.decisionReason && (
+              <div>
+                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+                  Begründung der Ablehnung
+                </p>
+                <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">
+                  {selectedTalk.decisionReason}
+                </p>
+              </div>
+            )}
+
             {selectedTalk.tags.length > 0 && (
               <div>
                 <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
@@ -391,7 +439,7 @@ export default function OrganizerProposalsPage() {
             <div className="flex gap-2 pt-2">
               {selectedTalk.status !== "Accepted" && (
                 <button
-                  onClick={() => accept(selectedTalk)}
+                  onClick={() => askToAccept(selectedTalk)}
                   disabled={programPublished || actionLoading === selectedTalk.id}
                   className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium disabled:opacity-50"
                 >
@@ -400,7 +448,7 @@ export default function OrganizerProposalsPage() {
               )}
               {selectedTalk.status !== "Rejected" && (
                 <button
-                  onClick={() => reject(selectedTalk)}
+                  onClick={() => askToReject(selectedTalk)}
                   disabled={programPublished || actionLoading === selectedTalk.id}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium disabled:opacity-50"
                 >
@@ -411,6 +459,43 @@ export default function OrganizerProposalsPage() {
           </div>
         )}
       </Sheet>
+
+      <ConfirmDialog
+        open={rejectTarget !== null}
+        onClose={() => setRejectTarget(null)}
+        title={`„${rejectTarget?.title}" ablehnen?`}
+        onConfirm={() => rejectTarget && reject(rejectTarget, rejectReason)}
+        confirmLabel="Ablehnen"
+        variant="destructive"
+      >
+        <label htmlFor="rejection-reason" className="mb-1 block text-sm font-medium">
+          Begründung (optional)
+        </label>
+        <textarea
+          id="rejection-reason"
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          maxLength={DECISION_REASON_MAX_LENGTH}
+          rows={4}
+          className="border-input bg-background mb-1 w-full rounded-md border px-3 py-2 text-sm"
+        />
+        <p
+          className={`mb-4 text-right text-xs ${
+            decisionReasonError(rejectReason) ? "text-destructive" : "text-muted-foreground"
+          }`}
+        >
+          {rejectReason.length} / {DECISION_REASON_MAX_LENGTH}
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={reacceptTarget !== null}
+        onClose={() => setReacceptTarget(null)}
+        title={`„${reacceptTarget?.title}" doch annehmen?`}
+        description="Die Ablehnung wird zurückgenommen."
+        onConfirm={() => reacceptTarget && accept(reacceptTarget)}
+        confirmLabel="Annehmen"
+      />
     </PageLayout>
   );
 }
