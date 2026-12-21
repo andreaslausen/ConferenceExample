@@ -21,6 +21,7 @@ using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkUnscheduled;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkWaitlisted;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawalRequested;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotRemoved;
@@ -40,6 +41,7 @@ public static class ConferenceEventSubscriptions
     // ConferenceDependencyRules). These constants mirror the external event class names so the
     // subscription below is at least a named constant rather than an inline magic string.
     private const string TalkSubmittedToConferenceEventType = "TalkSubmittedToConferenceEvent";
+    private const string TalkWithdrawalRequestedEventType = "TalkWithdrawalRequestedEvent";
     private const string TalkWithdrawnFromConferenceEventType = "TalkWithdrawnFromConferenceEvent";
     private const string SpeakerProfileCreatedEventType = "SpeakerProfileCreatedEvent";
     private const string SpeakerProfileUpdatedEventType = "SpeakerProfileUpdatedEvent";
@@ -134,7 +136,14 @@ public static class ConferenceEventSubscriptions
             (h, e) => h.Handle(e)
         );
 
-        // Talk BC: a speaker takes a submission back, which the conference has to drop
+        // Talk BC: a speaker asks for a submission back, which the conference answers
+        SubscribeHandler<ITalkWithdrawalRequestedEventHandler>(
+            eventBus,
+            scopeFactory,
+            TalkWithdrawalRequestedEventType,
+            (h, e) => h.Handle(e)
+        );
+        // ... and withdrawals from before they needed that answer
         SubscribeHandler<ITalkWithdrawnFromConferenceEventHandler>(
             eventBus,
             scopeFactory,

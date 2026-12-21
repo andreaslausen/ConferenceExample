@@ -28,6 +28,7 @@ public class TalkSubmittedToConferenceEventHandler(
             TalkTypeId = payload.TalkTypeId.ToString(),
             SpeakerId = payload.SpeakerId.ToString(),
             Status = SubmissionStatus.Pending.ToString(),
+            WithdrawalVersion = storedEvent.Version,
             SubmittedAt = storedEvent.OccurredAt,
             Title = payload.Title,
             Abstract = payload.Abstract,

@@ -4,6 +4,7 @@ using System.Text.Json;
 using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.API.Controllers;
 using ConferenceExample.Conference.Application.GetConferenceTalks;
+using ConferenceExample.EventStore;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
 using ConferenceExample.Talk.Domain.TalkManagement;
@@ -18,9 +19,8 @@ using ConferenceTalkRepository = ConferenceExample.Conference.Persistence.Projec
 namespace ConferenceExample.AcceptanceTests.StepDefinitions.Talk;
 
 /// <summary>
-/// A speaker takes a submission back from a conference. The Talk context hides the submission, and
-/// the Conference context drops the talk from its own lists; both hear of it from the talk's
-/// event, so the outcome steps poll.
+/// A speaker asks a conference for a submission back. The request and the conference's answer travel
+/// as events between the two contexts, so the outcome steps poll.
 /// </summary>
 [Binding]
 public class TalkSubmissionWithdrawalSteps(HttpClient httpClient, ScenarioState state)
@@ -59,10 +59,112 @@ public class TalkSubmissionWithdrawalSteps(HttpClient httpClient, ScenarioState 
         );
     }
 
-    [Then("the withdrawal succeeds with status {int}")]
+    [Then("the withdrawal is accepted with status {int}")]
     [Then("the withdrawal is refused with status {int}")]
     public void ThenTheWithdrawalHasStatus(int expectedStatusCode) =>
         Assert.Equal(expectedStatusCode, (int)state.LastResponse.StatusCode);
+
+    // Subscribed once for the whole run, after the application's own subscribers: the event bus
+    // lives as long as the shared test host and has no way to unsubscribe. The dispatcher delivers
+    // one event at a time, so while this one waits, the conference's answer stays in the outbox.
+    private static TaskCompletionSource? _heldBack;
+    private static bool _subscribed;
+
+    [Given("the conference's answers to withdrawals are held back")]
+    public void GivenTheConferencesAnswersToWithdrawalsAreHeldBack()
+    {
+        if (!_subscribed)
+        {
+            AcceptanceTestEnvironment
+                .Factory.Services.GetRequiredService<IEventBus>()
+                .Subscribe("TalkWithdrawalRequestedEvent", _ =>
+                    _heldBack?.Task ?? Task.CompletedTask
+                );
+            _subscribed = true;
+        }
+
+        _heldBack = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    [When("the conference's answers are let through")]
+    [AfterScenario]
+    public void LetTheConferencesAnswersThrough()
+    {
+        _heldBack?.TrySetResult();
+        _heldBack = null;
+    }
+
+    [When("a withdrawal stored before confirmations existed is delivered")]
+    public async Task WhenAWithdrawalStoredBeforeConfirmationsExistedIsDelivered()
+    {
+        // The shape such an event has in the store: no request id. It is queued as if it had been
+        // committed but not delivered before the update.
+        var occurredAt = DateTimeOffset.UtcNow;
+        var payload = JsonSerializer.Serialize(
+            new
+            {
+                AggregateId = state.TalkId,
+                OccurredAt = occurredAt,
+                state.ConferenceId,
+            }
+        );
+
+        await AcceptanceTestEnvironment
+            .Factory.Services.GetRequiredService<IEventOutbox>()
+            .Enqueue(
+                new StoredEvent(
+                    Guid.CreateVersion7(),
+                    state.TalkId,
+                    "TalkWithdrawnFromConferenceEvent",
+                    payload,
+                    occurredAt,
+                    100
+                )
+            );
+    }
+
+    [Then("the submission is eventually awaiting withdrawal")]
+    public async Task ThenTheSubmissionIsEventuallyAwaitingWithdrawal()
+    {
+        await Eventually.Succeeds(
+            async () =>
+            {
+                var document = await FindSubmissionDocument();
+                return document is { WithdrawalRequested: true } ? document : null;
+            },
+            $"Submission of talk {state.TalkId} showing the requested withdrawal"
+        );
+
+        var submission = Assert.Single(await GetSubmissions());
+        Assert.True(submission.WithdrawalRequested);
+        Assert.Equal(nameof(SubmissionStatus.Submitted), submission.Status);
+    }
+
+    [Then("the submission is not awaiting withdrawal")]
+    public async Task ThenTheSubmissionIsNotAwaitingWithdrawal()
+    {
+        var document = await FindSubmissionDocument();
+        Assert.False(document!.WithdrawalRequested);
+        Assert.False(Assert.Single(await GetSubmissions()).WithdrawalRequested);
+    }
+
+    private async Task<TalkSubmissionDocument?> FindSubmissionDocument()
+    {
+        using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+        var repository =
+            scope.ServiceProvider.GetRequiredService<ITalkSubmissionDocumentRepository>();
+        return await repository.Get(state.TalkId, state.ConferenceId);
+    }
+
+    private async Task<List<GetTalkSubmissionsDto>> GetSubmissions()
+    {
+        state.SignInAsSpeaker();
+        var submissions = await httpClient.GetFromJsonAsync<List<GetTalkSubmissionsDto>>(
+            $"/api/talks/{state.TalkId}/submissions",
+            ResponseJsonOptions
+        );
+        return submissions!;
+    }
 
     [Then("the submission is eventually withdrawn")]
     public async Task ThenTheSubmissionIsEventuallyWithdrawn()

@@ -72,19 +72,29 @@ after publication. Only the Conference BC's `conference_talk_readmodels` documen
 by `status` and `minRating` and sortable with `sort=rating`, evaluated in the database query before paging via `ConferenceTalkFilter`) know it; it is never projected into
 the Talk BC, the program or the schedule.
 
-**Withdrawing a submission.** The owner takes one submission back with `DELETE /api/talks/{id}/submissions/{conferenceId}`
-(`WithdrawTalkSubmissionCommandHandler`): `Talk.WithdrawFromConference` raises `TalkWithdrawnFromConferenceEvent` and forgets that
-submission (so the talk can be submitted there again). The handler asks `ISubmissionOutcomeReplica` (a `*Replica`: command handlers must not read read models) for the Conference BC's
-answer and refuses (409) an `Accepted` submission
-and one that is still `Pending` (the conference has not confirmed receipt; withdrawing now could cross its answer). `Submitted`,
-`Rejected` and `Failed` can be withdrawn. The Conference BC handles the event (`TalkWithdrawnFromConferenceEventHandler`):
-`Conference.WithdrawTalk` raises `TalkSubmissionWithdrawnEvent` (and is a no-op for a talk the conference never registered), and the
-handler deletes the `ConferenceTalkDocument` in the same step, so the organizer's list and the program lose the talk and a
-resubmission right afterwards is registered after the cleanup. The Talk BC's projection keeps the submission document as a
-`withdrawn` marker (not listed any more) so Conference events still on their way for that submission are dropped instead of retried
-as "not projected yet"; a new submission to the same conference replaces the marker. The Conference BC does the same on its side: when
-`ConferenceTalkDocumentUpdater` finds no document for a talk, it checks the aggregate and drops the update if the talk is no longer part of
-the conference (instead of retrying for ever).
+**Withdrawing a submission** is a request the conference answers, like submitting, because only the Conference aggregate knows for
+sure whether the talk has been accepted (see ADR-8). The owner asks with `DELETE /api/talks/{id}/submissions/{conferenceId}` (`202`):
+
+1. `WithdrawTalkSubmissionCommandHandler` asks `ISubmissionOutcomeReplica` (a `*Replica`: command handlers must not read read models)
+   and refuses (409) a submission known to be `Accepted` and one that is still `Pending` (the conference has not confirmed receipt).
+   The replica lags, so it is only a hint. Otherwise `Talk.RequestWithdrawal` raises `TalkWithdrawalRequestedEvent` with a fresh
+   `RequestId`. The talk **keeps** the submission (so it cannot be submitted there again yet); the read model shows
+   `withdrawalRequested`, the status stays what the conference last said. Asking again while unanswered raises nothing.
+2. The Conference BC (`TalkWithdrawalRequestedEventHandler` → `ConferenceTalkWithdrawal`) calls `Conference.WithdrawTalk(talkId,
+   requestId)`. An **accepted** talk stays, published or not (`TalkWithdrawalRefusedEvent`). Anything else — also a talk the conference
+   never registered — is given back (`TalkSubmissionWithdrawnEvent`), and the `ConferenceTalkDocument` is deleted. For a conference
+   that does not exist the confirmation is queued in the outbox without a stream, like the refusal of a submission.
+3. The Talk BC tells the talk itself (`TalkSubmissionWithdrawnEventHandler` / `TalkWithdrawalRefusedEventHandler` →
+   `TalkWithdrawalAnswer`): `ConfirmWithdrawal` raises `TalkWithdrawnFromConferenceEvent` and forgets the submission,
+   `KeepSubmission` raises `TalkSubmissionKeptEvent`, after which the speaker may ask again.
+
+Each request is answered once: the Conference aggregate remembers answered request ids and the Talk aggregate only takes the answer to
+its outstanding request, so a redelivery never takes back a later submission. The Talk BC's projection keeps a withdrawn submission
+document as a `withdrawn` marker (not listed any more) so Conference events still on their way for that submission are dropped instead
+of retried as "not projected yet"; a new submission to the same conference replaces the marker. The Conference BC does the same on its
+side: when `ConferenceTalkDocumentUpdater` finds no document for a talk, it checks the aggregate and drops the update if the talk is
+no longer part of the conference (instead of retrying for ever). A `TalkWithdrawnFromConferenceEvent` **without** `RequestId` is from
+before the request existed; the Conference BC still subscribes to it and treats it as the request, in case one is undelivered.
 
 **Snapshots don't resync.** Editing a talk or a speaker profile — or adding/removing
 co-speakers — afterwards affects *future* submissions only. The Conference BC deliberately does **not** subscribe to Talk's edit events
@@ -321,8 +331,8 @@ events of the same aggregate have been applied. When you write or change a proje
   handlers) only move it forward. The three decisions (`Accepted`, `Rejected`, `Waitlisted`) are the exception: the organizer may change
   their mind until the program is published, so a decision applies when its stream version is newer than the last one
   (`TalkSubmissionDocument.DecisionVersion`).
-- Handlers that act on the write side (Conference's `TalkSubmittedToConferenceEventHandler` registering a submission)
-  first check whether the work was already done.
+- Handlers that act on the write side (Conference registering a submission and answering a withdrawal request, Talk taking
+  that answer) make sure the work is not done twice: they check first, or the aggregate does.
 - If a handler needs data that comes from *another* aggregate's events and it is missing, **throw**
   instead of returning: the delivery is retried, and the later event is not dropped.
 - Never swallow exceptions in a handler; a failure is what makes the dispatcher retry.

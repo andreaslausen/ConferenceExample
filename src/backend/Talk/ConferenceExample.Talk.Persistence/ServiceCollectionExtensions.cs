@@ -20,14 +20,18 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDetailsEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionKept;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionWithdrawn;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkWaitlisted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawalRefused;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawalRequested;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
@@ -144,6 +148,18 @@ public static class ServiceCollectionExtensions
             IConferenceStatusChangedEventHandler,
             ConferenceStatusChangedEventHandler
         >();
+        services.AddScoped<
+            ITalkWithdrawalRequestedEventHandler,
+            TalkWithdrawalRequestedEventHandler
+        >();
+        services.AddScoped<ITalkSubmissionKeptEventHandler, TalkSubmissionKeptEventHandler>();
+        services.AddScoped<
+            ITalkSubmissionWithdrawnEventHandler,
+            TalkSubmissionWithdrawnEventHandler
+        >();
+        services.AddScoped<ITalkWithdrawalRefusedEventHandler, TalkWithdrawalRefusedEventHandler>();
+        services.AddScoped<TalkWithdrawalRequestUpdater>();
+        services.AddScoped<TalkWithdrawalAnswer>();
         services.AddScoped<TalkSubmissionStatusUpdater>();
         services.AddScoped<TalkSubmissionScheduleUpdater>();
 

@@ -280,29 +280,85 @@ public class Talk : AggregateRoot
     }
 
     /// <summary>
-    /// Takes the submission to a conference back. Whether the conference's decision allows it (an
-    /// accepted talk stays) is the conference's side of the story and is checked by the application
-    /// layer against the submission read model; the aggregate only knows that there is a submission
-    /// to take back. Afterwards the talk can be submitted to that conference again.
+    /// Asks a conference for the submission back. The conference decides whether that is still
+    /// possible (an accepted talk stays), so the talk keeps the submission until the answer arrives:
+    /// <see cref="ConfirmWithdrawal"/> or <see cref="KeepSubmission"/>. Asking again while the
+    /// answer is outstanding changes nothing.
     /// </summary>
-    public void WithdrawFromConference(ConferenceId conferenceId)
+    public void RequestWithdrawal(ConferenceId conferenceId)
     {
         EnsureNotDeleted();
 
-        if (_submissions.All(s => s.ConferenceId != conferenceId))
-        {
-            throw new DomainException(
+        var submission = _submissions.FirstOrDefault(s => s.ConferenceId == conferenceId)
+            ?? throw new DomainException(
                 $"Talk '{Id.Value}' has not been submitted to conference '{conferenceId.Value}'."
             );
+
+        if (submission.WithdrawalRequestId is not null)
+        {
+            return;
+        }
+
+        RaiseEvent(
+            new TalkWithdrawalRequestedEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                conferenceId.Value,
+                GuidV7.NewGuid().Value
+            )
+        );
+    }
+
+    /// <summary>
+    /// The conference gave the submission back, so the talk forgets it and can be submitted there
+    /// again. An answer to a request that is not outstanding (a repeat) changes nothing. A talk that
+    /// was deleted in the meantime still takes the answer.
+    /// </summary>
+    public void ConfirmWithdrawal(ConferenceId conferenceId, WithdrawalRequestId requestId)
+    {
+        if (!IsAwaitingAnswer(conferenceId, requestId))
+        {
+            return;
         }
 
         RaiseEvent(
             new TalkWithdrawnFromConferenceEvent(
                 Id.Value,
                 DateTimeOffset.UtcNow,
-                conferenceId.Value
+                conferenceId.Value,
+                requestId.Value
             )
         );
+    }
+
+    /// <summary>
+    /// The conference refused to give the submission back. Like <see cref="ConfirmWithdrawal"/> this
+    /// only answers an outstanding request.
+    /// </summary>
+    public void KeepSubmission(ConferenceId conferenceId, WithdrawalRequestId requestId)
+    {
+        if (!IsAwaitingAnswer(conferenceId, requestId))
+        {
+            return;
+        }
+
+        RaiseEvent(
+            new TalkSubmissionKeptEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                conferenceId.Value,
+                requestId.Value
+            )
+        );
+    }
+
+    private bool IsAwaitingAnswer(ConferenceId conferenceId, WithdrawalRequestId requestId) =>
+        _submissions.Any(s => s.ConferenceId == conferenceId && s.WithdrawalRequestId == requestId);
+
+    private void SetWithdrawalRequest(Guid conferenceId, WithdrawalRequestId? requestId)
+    {
+        var index = _submissions.FindIndex(s => s.ConferenceId.Value == (GuidV7)conferenceId);
+        _submissions[index] = _submissions[index] with { WithdrawalRequestId = requestId };
     }
 
     protected override void ApplyEvent(IDomainEvent @event)
@@ -363,6 +419,15 @@ public class Talk : AggregateRoot
                         e.Tags.Select(t => new TalkTag(t)).ToList()
                     )
                 );
+                break;
+            case TalkWithdrawalRequestedEvent e:
+                SetWithdrawalRequest(
+                    e.ConferenceId,
+                    new WithdrawalRequestId(new GuidV7(e.RequestId))
+                );
+                break;
+            case TalkSubmissionKeptEvent e:
+                SetWithdrawalRequest(e.ConferenceId, null);
                 break;
             case TalkWithdrawnFromConferenceEvent e:
                 _submissions.RemoveAll(s => s.ConferenceId.Value == (GuidV7)e.ConferenceId);

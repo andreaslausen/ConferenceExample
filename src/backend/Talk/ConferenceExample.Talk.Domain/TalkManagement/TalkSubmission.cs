@@ -9,6 +9,9 @@ namespace ConferenceExample.Talk.Domain.TalkManagement;
 /// submissions, never this one. The submission's outcome (accepted, rejected) is the conference's
 /// decision and therefore not part of this aggregate — it reaches the speaker through the
 /// submission read model, projected from the Conference BC's events.
+///
+/// <paramref name="WithdrawalRequestId"/> is set while the speaker has asked for the submission back
+/// and the conference has not answered yet.
 /// </summary>
 public record TalkSubmission(
     ConferenceId ConferenceId,
@@ -16,5 +19,6 @@ public record TalkSubmission(
     DateTimeOffset SubmittedAt,
     TalkTitle Title,
     Abstract Abstract,
-    IReadOnlyList<TalkTag> Tags
+    IReadOnlyList<TalkTag> Tags,
+    WithdrawalRequestId? WithdrawalRequestId = null
 );

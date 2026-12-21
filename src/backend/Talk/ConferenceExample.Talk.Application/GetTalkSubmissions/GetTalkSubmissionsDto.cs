@@ -16,5 +16,6 @@ public record GetTalkSubmissionsDto(
     string? RoomName,
     string? DecisionReason = null,
     bool HasNewDecision = false,
-    bool HasNewSchedule = false
+    bool HasNewSchedule = false,
+    bool WithdrawalRequested = false
 );

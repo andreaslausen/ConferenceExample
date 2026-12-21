@@ -966,6 +966,8 @@ export interface components {
             hasNewDecision: boolean;
             /** @default false */
             hasNewSchedule: boolean;
+            /** @default false */
+            withdrawalRequested: boolean;
         };
         InviteCoSpeakerDto: {
             /** Format: uuid */
@@ -4300,8 +4302,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

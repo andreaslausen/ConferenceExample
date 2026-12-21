@@ -18,7 +18,7 @@ type SpeakerHit = components["schemas"]["SearchSpeakersDto"];
 
 const POLL_INTERVAL_MS = 3000;
 
-// What the conference has decided on a submission the speaker can still take back: everything but
+// What the conference has decided on a submission the speaker can still ask back: everything but
 // an accepted talk, and a submission the conference has not confirmed yet.
 const WITHDRAWABLE_STATUSES = ["Submitted", "Rejected", "Waitlisted", "Failed"];
 
@@ -346,7 +346,8 @@ export default function TalkDetailPage() {
   const [talk, setTalk] = useState<Talk | null>(null);
   const [mySpeakerId, setMySpeakerId] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [withdrawnConferenceIds, setWithdrawnConferenceIds] = useState<string[]>([]);
+  // Withdrawals asked for on this page that the submission list does not reflect yet.
+  const [requestedConferenceIds, setRequestedConferenceIds] = useState<string[]>([]);
   const [withdrawing, setWithdrawing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -358,6 +359,7 @@ export default function TalkDetailPage() {
     setLoadedId(id);
     setLoading(true);
     setError(null);
+    setRequestedConferenceIds([]);
   }
 
   useEffect(() => {
@@ -410,6 +412,41 @@ export default function TalkDetailPage() {
     };
   }, [id]);
 
+  // The conference answers a withdrawal asynchronously: until the submission says it is waiting,
+  // the request made on this page stands in for that. A refusal means the talk has been accepted.
+  const isBeingWithdrawn = (submission: Submission) =>
+    submission.status !== "Accepted" &&
+    (submission.withdrawalRequested || requestedConferenceIds.includes(submission.conferenceId));
+  const awaitingWithdrawal = submissions.some(isBeingWithdrawn);
+
+  useEffect(() => {
+    if (!awaitingWithdrawal) return;
+    let cancelled = false;
+    const interval = setInterval(async () => {
+      const { data } = await apiClient.GET("/api/Talks/{id}/submissions", {
+        params: { path: { id: id! } },
+      });
+      if (cancelled || !data) return;
+
+      setSubmissions(data);
+      // Once the list itself says so (or the answer is already there), it is in charge.
+      setRequestedConferenceIds((current) =>
+        current.filter((conferenceId) => {
+          const item = data.find((candidate) => candidate.conferenceId === conferenceId);
+          return item && !item.withdrawalRequested && item.status !== "Accepted";
+        }),
+      );
+      if (data.some((item) => item.hasNewDecision || item.hasNewSchedule)) {
+        void markTalksSeen([id!]);
+      }
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [id, awaitingWithdrawal]);
+
   if (loading) {
     return (
       <PageLayout>
@@ -433,12 +470,6 @@ export default function TalkDetailPage() {
   }
 
   const isOwner = mySpeakerId === talk.speakerId;
-  // The list is read from an eventually consistent read model, so a withdrawn submission can still
-  // be in a response that was already on its way.
-  const visibleSubmissions = submissions.filter(
-    (submission) => !withdrawnConferenceIds.includes(submission.conferenceId),
-  );
-
   async function handleWithdraw(submission: Submission) {
     const name = submission.conferenceName || submission.conferenceId;
     if (!window.confirm(`Einreichung bei „${name}“ zurückziehen?`)) return;
@@ -459,8 +490,8 @@ export default function TalkDetailPage() {
       return;
     }
 
-    setWithdrawnConferenceIds((current) => [...current, submission.conferenceId]);
-    toast({ title: "Einreichung zurückgezogen." });
+    setRequestedConferenceIds((current) => [...current, submission.conferenceId]);
+    toast({ title: "Rücknahme angefragt." });
   }
 
   return (
@@ -540,13 +571,13 @@ export default function TalkDetailPage() {
 
       <h2 className="mb-3 text-lg font-semibold">Einreichungen</h2>
 
-      {visibleSubmissions.length === 0 ? (
+      {submissions.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           Dieser Talk ist noch nirgends eingereicht.
         </p>
       ) : (
         <div className="space-y-2">
-          {visibleSubmissions.map((submission) => (
+          {submissions.map((submission) => (
             <div
               key={submission.conferenceId}
               className="border-border rounded-lg border p-4"
@@ -566,16 +597,21 @@ export default function TalkDetailPage() {
                     hasNewDecision={submission.hasNewDecision}
                     hasNewSchedule={submission.hasNewSchedule}
                   />
-                  {isOwner && WITHDRAWABLE_STATUSES.includes(submission.status) && (
-                    <button
-                      type="button"
-                      onClick={() => handleWithdraw(submission)}
-                      disabled={withdrawing}
-                      aria-label={`Einreichung bei ${submission.conferenceName || submission.conferenceId} zurückziehen`}
-                      className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs disabled:pointer-events-none disabled:opacity-50"
-                    >
-                      Zurückziehen
-                    </button>
+                  {isBeingWithdrawn(submission) ? (
+                    <span className="text-muted-foreground text-xs">Wird zurückgezogen …</span>
+                  ) : (
+                    isOwner &&
+                    WITHDRAWABLE_STATUSES.includes(submission.status) && (
+                      <button
+                        type="button"
+                        onClick={() => handleWithdraw(submission)}
+                        disabled={withdrawing}
+                        aria-label={`Einreichung bei ${submission.conferenceName || submission.conferenceId} zurückziehen`}
+                        className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        Zurückziehen
+                      </button>
+                    )
                   )}
                 </div>
               </div>

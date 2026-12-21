@@ -225,20 +225,22 @@ public class TalksController(ITalkService talkService) : ControllerBase
     }
 
     /// <summary>
-    /// Takes the talk's submission back from one conference; the talk itself stays. Possible until
-    /// the conference has accepted the talk (409 afterwards, and while the conference has not
-    /// confirmed receipt yet). Only the talk's owner may do this.
+    /// Asks for the talk's submission to one conference back; the talk itself stays. The conference
+    /// answers asynchronously: the submission shows <c>withdrawalRequested</c> until it either
+    /// disappears or, if the conference has accepted the talk in the meantime, stays. A submission
+    /// already known to be accepted, or not yet confirmed by the conference, is refused right away
+    /// (409). Only the talk's owner may do this.
     /// </summary>
     [HttpDelete("{id:guid}/submissions/{conferenceId:guid}", Name = "WithdrawTalkSubmission")]
     [Authorize(Roles = nameof(UserRole.Speaker))]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> WithdrawTalkSubmission(Guid id, Guid conferenceId)
     {
-        return (await talkService.WithdrawTalkSubmission(id, conferenceId)).Match(NoContent);
+        return (await talkService.WithdrawTalkSubmission(id, conferenceId)).Match(Accepted);
     }
 
     /// <summary>

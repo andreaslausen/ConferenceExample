@@ -168,7 +168,7 @@ public class ConferenceWaitlistTests
         conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
         conference.ChangeStatus(ConferenceStatus.ProgramPublished);
 
-        conference.WithdrawTalk(secondId);
+        conference.WithdrawTalk(secondId, new WithdrawalRequestId(GuidV7.NewGuid()));
 
         Assert.Single(conference.Talks);
     }

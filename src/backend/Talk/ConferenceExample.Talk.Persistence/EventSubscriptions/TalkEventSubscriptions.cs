@@ -18,14 +18,18 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDetailsEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionKept;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionWithdrawn;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkWaitlisted;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawalRefused;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawalRequested;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,9 +41,11 @@ namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
 ///
 /// Besides its own events, the Talk BC listens to two other contexts:
 /// the Speaker BC, to learn which speaker profile belongs to which account, and the Conference BC,
-/// to learn what became of a submission (registered, accepted, rejected, put on the waiting list, or refused outright),
+/// to learn what became of a submission (registered, accepted, rejected, put on the waiting list, refused outright,
+/// or given back on request),
 /// when and where an accepted talk takes place, and which status the conference is in.
-/// It keeps no other copy of their state.
+/// It keeps no other copy of their state. The answers to a withdrawal request are the one case where a
+/// Conference BC event changes the talk itself instead of a projection.
 /// </summary>
 public static class TalkEventSubscriptions
 {
@@ -49,6 +55,8 @@ public static class TalkEventSubscriptions
     // subscriptions below are at least named constants rather than inline magic strings.
     private const string TalkSubmissionRegisteredEventType = "TalkSubmissionRegisteredEvent";
     private const string TalkSubmissionRejectedEventType = "TalkSubmissionRejectedEvent";
+    private const string TalkSubmissionWithdrawnEventType = "TalkSubmissionWithdrawnEvent";
+    private const string TalkWithdrawalRefusedEventType = "TalkWithdrawalRefusedEvent";
     private const string TalkAcceptedEventType = "TalkAcceptedEvent";
     private const string TalkRejectedEventType = "TalkRejectedEvent";
     private const string TalkWaitlistedEventType = "TalkWaitlistedEvent";
@@ -142,6 +150,18 @@ public static class TalkEventSubscriptions
             nameof(TalkSubmittedToConferenceEvent),
             (h, e) => h.Handle(e)
         );
+        SubscribeHandler<ITalkWithdrawalRequestedEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkWithdrawalRequestedEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkSubmissionKeptEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkSubmissionKeptEvent),
+            (h, e) => h.Handle(e)
+        );
         SubscribeHandler<ITalkWithdrawnFromConferenceEventHandler>(
             eventBus,
             scopeFactory,
@@ -179,6 +199,20 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             TalkWaitlistedEventType,
+            (h, e) => h.Handle(e)
+        );
+
+        // Conference BC: the answer to a withdrawal request
+        SubscribeHandler<ITalkSubmissionWithdrawnEventHandler>(
+            eventBus,
+            scopeFactory,
+            TalkSubmissionWithdrawnEventType,
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkWithdrawalRefusedEventHandler>(
+            eventBus,
+            scopeFactory,
+            TalkWithdrawalRefusedEventType,
             (h, e) => h.Handle(e)
         );
 
