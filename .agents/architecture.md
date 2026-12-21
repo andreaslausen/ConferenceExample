@@ -154,12 +154,13 @@ Reading the submissions (`GET /api/talks/{id}/submissions`, and `submissions` in
 only (there is no mail). `TalkSubmissionDocument` stamps `DecisionChangedAt` (`TalkSubmissionStatusUpdater`, for accept/reject) and
 `ScheduleChangedAt` (`TalkSubmissionScheduleUpdater`, for schedule/room/unschedule) with the time the event was *projected* (from
 `TimeProvider`), so a speaker who looks before the projection caught up is still told afterwards. What each speaker has seen is
-`TalkSeenDocument` (one per speaker and talk, so owner and co-speakers are told separately), written through `ITalkSeenStore` by
-`MarkTalksSeenCommandHandler` (`POST /api/talks/seen`, at most 100 ids; ids are not checked against ownership, the note is the speaker's own) and
-read through `ITalkSeenReadModelRepository`. A change is new if it is later than the seen time (or there is none); `TalkNotifications.IsNew`
+`TalkSeenDocument` (one per speaker and talk, so owner and co-speakers are told separately). It is a projection like any other:
+`MarkTalksSeenCommandHandler` (`POST /api/talks/seen`, at most 100 ids) loads each talk from the event store, skips ids that are not the
+speaker's talks and calls `Talk.MarkSeen`, which raises `TalkSeenBySpeakerEvent`; `TalkSeenBySpeakerEventHandler` writes the document
+and queries read it through `ITalkSeenReadModelRepository`. The count therefore follows a moment after the request, and the frontend only
+reports talks that show something new (each report is an event). A change is new if it is later than the seen time (or there is none); `TalkNotifications.IsNew`
 decides, and `GetMyTalks`/`GetTalkSubmissions` return `HasNewDecision`/`HasNewSchedule`, `GetTalkNotifications` (`GET /api/talks/notifications`)
-the number of new submissions for the badge in the navigation. The store is deliberately not a `*ReadModelRepository` because a command
-handler writes to it.
+the number of new submissions for the badge in the navigation.
 
 To find a co-speaker without knowing their id, speakers use the **speaker search**
 (`GET /api/speakers?query=&page=&pageSize=`). It belongs to the Speaker BC (it owns the profile
@@ -312,7 +313,8 @@ each following a fixed shape:
   aggregate state from the **event store** (via the Domain repository) and append new
   events — never via a ReadModel repository. `ConferenceExample.ArchitectureTests`
   (`EventSourcingRules`) enforces this: a `*CommandHandler` must not depend on or call any
-  `*ReadModelRepository`.
+  `*ReadModelRepository` — neither directly nor through another interface that such a class implements (the only exception is a
+  `*Lookup`, see "Three interfaces, one projection"). A command handler never writes a projection either: it raises an event.
 - **Query** (read side) — `{UseCase}Query` (input record) + `I{UseCase}QueryHandler` /
   `{UseCase}QueryHandler`, returning a `{UseCase}Dto`. Query handlers read from
   `*ReadModelRepository` projections, never from the event store.

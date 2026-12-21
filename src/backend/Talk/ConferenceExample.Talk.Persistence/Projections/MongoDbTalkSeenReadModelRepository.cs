@@ -1,3 +1,4 @@
+using ConferenceExample.EventStore;
 using ConferenceExample.Talk.Domain.Extensions;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
@@ -5,7 +6,9 @@ using MongoDB.Driver;
 
 namespace ConferenceExample.Talk.Persistence.Projections;
 
-public class MongoDbTalkSeenReadModelRepository : ITalkSeenStore, ITalkSeenReadModelRepository
+public class MongoDbTalkSeenReadModelRepository
+    : ITalkSeenDocumentRepository,
+        ITalkSeenReadModelRepository
 {
     private readonly IMongoCollection<TalkSeenDocument> _collection;
 
@@ -21,41 +24,16 @@ public class MongoDbTalkSeenReadModelRepository : ITalkSeenStore, ITalkSeenReadM
         );
     }
 
-    public async Task MarkSeen(
-        SpeakerId speakerId,
-        IReadOnlyCollection<TalkId> talkIds,
-        DateTimeOffset seenAt
-    )
-    {
-        if (talkIds.Count == 0)
-        {
-            return;
-        }
+    public Task Save(TalkSeenDocument document) => _collection.InsertOneIfAbsentAsync(document);
 
-        var speaker = speakerId.Value.Value;
-        var writes = talkIds
-            .Select(talkId =>
-            {
-                var document = new TalkSeenDocument
-                {
-                    Id = TalkSeenDocument.BuildId(speaker, talkId.Value.Value),
-                    SpeakerId = speaker.ToString(),
-                    TalkId = talkId.Value.Value.ToString(),
-                    SeenAt = seenAt,
-                };
-
-                return new ReplaceOneModel<TalkSeenDocument>(
-                    Builders<TalkSeenDocument>.Filter.Eq(s => s.Id, document.Id),
-                    document
-                )
-                {
-                    IsUpsert = true,
-                };
-            })
-            .ToList();
-
-        await _collection.BulkWriteAsync(writes);
-    }
+    public Task Update(TalkSeenDocument document) =>
+        _collection.ReplaceOneAsync(
+            Builders<TalkSeenDocument>.Filter.And(
+                Builders<TalkSeenDocument>.Filter.Eq(s => s.Id, document.Id),
+                Builders<TalkSeenDocument>.Filter.Lt(s => s.Version, document.Version)
+            ),
+            document
+        );
 
     public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetSeenAt(
         SpeakerId speakerId,
