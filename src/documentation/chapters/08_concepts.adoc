@@ -274,6 +274,9 @@ A command handler always follows the same four steps:
 . *Call* behaviour on the aggregate. It validates, and raises events.
 . *Save* through the repository, which appends the new events.
 
+[[concept-command-ends-in-event]]
+*As a rule, every command ends in a domain event.* Raising events through an aggregate is the only way a command handler writes: it never stores state directly, neither in a read model nor in a collection of its own. If a use case seems to need that, a domain event is missing. Even "the speaker has seen the talk" is recorded this way (`TalkSeenBySpeakerEvent`), and the read model that remembers it is projected from that event. No event is raised only when nothing happens: the command is refused (a failed `Result` or an exception), or there is nothing to change.
+
 [plantuml, es-cqrs-command-flow, png]
 ....
 @startuml
@@ -372,6 +375,7 @@ The same event stream that feeds a context's own read models is also how context
 
 * *The event name and its JSON property names are the contract.* A subscriber in another context does not reference the publisher's assembly (the architecture tests forbid it). It subscribes by event type name — kept as named constants, e.g. `TalkSubmissionRegisteredEventType` — and deserialises the payload into its *own* private record with only the properties it needs. Consequently, renaming an event class or one of its properties is a breaking change for every subscriber, even though the compiler will not point it out.
 * *Snapshots, not synchronisation.* `TalkSubmittedToConferenceEvent` carries the talk's content as it was at submission time, and the Conference context freezes it, together with the details of the owner and the co-speakers, into its own document. Later edits are deliberately not propagated (see <<adr-5>>).
+* *Ask and wait for the answer.* If another context can say no to an action, because it owns a rule the action depends on, the action is only a request until that context has answered. The asking context raises an event and treats the matter as pending, the deciding context checks the rule on its own aggregate and answers with an event that confirms or refuses, and only that answer completes the action. A replica may turn a hopeless request away at once, but never decides. Submitting a talk works this way (see <<runtime-submit-talk>>), and so does withdrawing a submission: the talk keeps it until the conference has confirmed or refused the withdrawal. Projections that only display another context's data are not affected, and neither are facts the other context cannot object to. Whether data is replicated is therefore not the criterion.
 * *Local projections instead of queries.* Where a context needs a little of another's data — which speaker profile belongs to an account, the name of a conference — it keeps a minimal replica fed by that context's events (`ISpeakerReplica`, `IConferenceReplica`).
 * *One transient event.* If a submission targets a conference that does not exist, there is no Conference aggregate that could raise a fact. The Conference context then publishes a `TalkSubmissionRejectedEvent` directly on the bus, *without* persisting it. This is the only event that does not originate from an event store.
 
