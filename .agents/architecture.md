@@ -185,12 +185,13 @@ Reading the submissions (`GET /api/talks/{id}/submissions`, and `submissions` in
 only (there is no mail). `TalkSubmissionDocument` stamps `DecisionChangedAt` (`TalkSubmissionStatusUpdater`, for accept/reject) and
 `ScheduleChangedAt` (`TalkSubmissionScheduleUpdater`, for schedule/room/unschedule) with the time the event was *projected* (from
 `TimeProvider`), so a speaker who looks before the projection caught up is still told afterwards. What each speaker has seen is
-`TalkSeenDocument` (one per speaker and talk, so owner and co-speakers are told separately), written through `ITalkSeenStore` by
-`MarkTalksSeenCommandHandler` (`POST /api/talks/seen`, at most 100 ids; ids are not checked against ownership, the note is the speaker's own) and
-read through `ITalkSeenReadModelRepository`. A change is new if it is later than the seen time (or there is none); `TalkNotifications.IsNew`
+`TalkSeenDocument` (one per speaker and talk, so owner and co-speakers are told separately). It is a projection like any other:
+`MarkTalksSeenCommandHandler` (`POST /api/talks/seen`, at most 100 ids) loads each talk from the event store, skips ids that are not the
+speaker's talks and calls `Talk.MarkSeen`, which raises `TalkSeenBySpeakerEvent`; `TalkSeenBySpeakerEventHandler` writes the document
+and queries read it through `ITalkSeenReadModelRepository`. The count therefore follows a moment after the request, and the frontend only
+reports talks that show something new (each report is an event). A change is new if it is later than the seen time (or there is none); `TalkNotifications.IsNew`
 decides, and `GetMyTalks`/`GetTalkSubmissions` return `HasNewDecision`/`HasNewSchedule`, `GetTalkNotifications` (`GET /api/talks/notifications`)
-the number of new submissions for the badge in the navigation. The store is deliberately not a `*ReadModelRepository` because a command
-handler writes to it.
+the number of new submissions for the badge in the navigation.
 
 To find a co-speaker without knowing their id, speakers use the **speaker search**
 (`GET /api/speakers?query=&page=&pageSize=`). It belongs to the Speaker BC (it owns the profile
@@ -219,6 +220,30 @@ domain events — never a synchronous call or a shared model across the boundary
   the submit handler, not the decision; a `*Replica`, not a `*ReadModelRepository`.
 - `Conference.Persistence.Projections.ISpeakerDocumentRepository` — speaker profiles, read once
   when a submission is registered to freeze the speaker's details into it.
+
+### Ask and wait for the answer
+
+**If another bounded context can say no to an action, the action is only a request until that context has answered.** It can say
+no when the action depends on a rule that this other context owns.
+
+1. The asking context raises an event on its own aggregate and treats the matter as pending (API: `202`).
+2. The deciding context checks the rule on its own aggregate, the only authority, and answers with an event that confirms or
+   refuses.
+3. Only the answer makes the asking context treat the action as done, or drop it.
+
+A `*Replica` in the asking context may turn an obviously hopeless request away at once (`409`), but it lags behind and never
+decides.
+
+Two flows work this way: submitting a talk (`Pending` → `Submitted` or `Failed`, see "How a submission works") and
+withdrawing a submission. The talk keeps the submission until the conference has confirmed or refused the withdrawal, because
+only the Conference aggregate knows for sure whether the talk has been accepted.
+
+**Not affected:** projections that only display another context's data, and facts the other context cannot object to. It just
+reacts and confirms nothing (e.g. a renamed conference, a new speaker profile, the organizer's decision on a talk).
+
+Whether data is replicated is not the criterion. A talk type the conference doesn't offer is refused by an answer although the
+Talk BC has no replica of talk types; adding a co-speaker relies on `ISpeakerReplica` and needs no answer, because the Speaker
+BC has nothing to object to.
 
 ## Authentication & authorization
 
@@ -348,7 +373,15 @@ each following a fixed shape:
   aggregate state from the **event store** (via the Domain repository) and append new
   events — never via a ReadModel repository. `ConferenceExample.ArchitectureTests`
   (`EventSourcingRules`) enforces this: a `*CommandHandler` must not depend on or call any
-  `*ReadModelRepository`.
+  `*ReadModelRepository` — neither directly nor through another interface that such a class implements. What it has to look up
+  beyond the aggregate, it gets from a narrow `*Replica` or `*Lookup` (see "Three interfaces, one projection"); of these, only a
+  `*Lookup` may be implemented by a `*ReadModelRepository` class.
+
+  **As a rule, every command ends in a domain event.** Raising events through an aggregate is the only way a command handler
+  writes: it never stores state directly, neither in a projection nor in a collection of its own. If a use case seems to need
+  that, a domain event is missing (e.g. "the speaker has seen the talk", `TalkSeenBySpeakerEvent`). No event is raised only when
+  nothing happens: the command is refused (failed `Result` or exception), or there is nothing to change (e.g.
+  `MarkTalksSeenCommandHandler` skips ids that aren't the speaker's talks).
 - **Query** (read side) — `{UseCase}Query` (input record) + `I{UseCase}QueryHandler` /
   `{UseCase}QueryHandler`, returning a `{UseCase}Dto`. Query handlers read from
   `*ReadModelRepository` projections, never from the event store.
@@ -399,10 +432,11 @@ Segregation, not accidental duplication:
 - **`*ReadModelRepository`** (Domain layer) — returns the domain-shaped `*ReadModel`.
   Consumed by query handlers. This is the interface the CQRS rule above means by
   "ReadModel repository".
-- **`*Replica` / `*Lookup`** (Domain layer) — an identity index (e.g. `UserId` →
-  `SpeakerId`), not a read model. Consumed by command handlers to resolve which aggregate
-  to load from the event store next. Deliberately not named `*ReadModelRepository`, so
-  `EventSourcingRules` doesn't flag command handlers that use it — see e.g.
+- **`*Replica` / `*Lookup`** (Domain layer) — what a command handler needs to know beyond its
+  aggregate, not a read model: typically an identity index (e.g. `UserId` → `SpeakerId`) to
+  resolve which aggregate to load from the event store next, or a fact another bounded context
+  owns (`ISubmissionWindowReplica`, `ISubmissionOutcomeReplica`). Deliberately not named
+  `*ReadModelRepository`, so `EventSourcingRules` doesn't flag command handlers that use it — see e.g.
   `Speaker.Domain.SpeakerManagement.ISpeakerLookup` or
   `Talk.Domain.SpeakerManagement.ISpeakerReplica` for the doc comments explaining why.
   `*Replica` names a cross-BC copy specifically (`*Lookup` stays within the owning BC).

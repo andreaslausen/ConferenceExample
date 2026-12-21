@@ -27,6 +27,7 @@ public class TalkRepository(ITalkEventStore eventStore) : ITalkRepository
         [nameof(TalkWithdrawalRequestedEvent)] = typeof(TalkWithdrawalRequestedEvent),
         [nameof(TalkSubmissionKeptEvent)] = typeof(TalkSubmissionKeptEvent),
         [nameof(TalkWithdrawnFromConferenceEvent)] = typeof(TalkWithdrawnFromConferenceEvent),
+        [nameof(TalkSeenBySpeakerEvent)] = typeof(TalkSeenBySpeakerEvent),
     };
 
     public async Task<Result<Domain.TalkManagement.Talk>> GetById(TalkId id)

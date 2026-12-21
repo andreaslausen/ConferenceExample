@@ -9,7 +9,9 @@ using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
+using ConferenceExample.Talk.Domain.TalkManagement.Events;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
+using ConferenceExample.Talk.Persistence;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
@@ -20,7 +22,7 @@ namespace ConferenceExample.AcceptanceTests.StepDefinitions.Talk;
 /// <summary>
 /// What is new to a speaker, and how looking at the talks marks it as seen. The decision and the
 /// schedule reach the Talk context as projected events, so the steps that wait for news poll; marking
-/// something as seen is synchronous, so what follows it is asserted at once. The submission
+/// something as seen is an event too, so what follows it is polled for as well. The submission
 /// document in the database is checked as well as the API.
 /// </summary>
 [Binding]
@@ -97,6 +99,28 @@ public class TalkNotificationSteps(HttpClient httpClient, ScenarioState state)
         );
     }
 
+    [When("the other speaker marks the talk as seen")]
+    public async Task WhenTheOtherSpeakerMarksTheTalkAsSeen()
+    {
+        state.SignInAsOtherSpeaker();
+        state.LastResponse = await httpClient.PostAsJsonAsync(
+            "/api/talks/seen",
+            new { TalkIds = new[] { state.TalkId } }
+        );
+    }
+
+    [Then("the talk's event stream records no look at it")]
+    public async Task ThenTheEventStreamRecordsNoLook()
+    {
+        using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+        var eventStore = scope.ServiceProvider.GetRequiredService<ITalkEventStore>();
+
+        var events = await eventStore.GetEvents(state.TalkId);
+
+        Assert.NotEmpty(events);
+        Assert.DoesNotContain(events, e => e.EventType == nameof(TalkSeenBySpeakerEvent));
+    }
+
     [When("the organizer asks for the new notifications")]
     public async Task WhenTheOrganizerAsksForTheNewNotifications()
     {
@@ -161,12 +185,17 @@ public class TalkNotificationSteps(HttpClient httpClient, ScenarioState state)
         var repository = scope.ServiceProvider.GetRequiredService<ITalkSeenReadModelRepository>();
 
         var talkId = new TalkId(new GuidV7(state.TalkId));
-        var seenAt = await repository.GetSeenAt(
-            new SpeakerId(new GuidV7(state.SpeakerId)),
-            [talkId]
+        await Eventually.Succeeds(
+            async () =>
+            {
+                var seenAt = await repository.GetSeenAt(
+                    new SpeakerId(new GuidV7(state.SpeakerId)),
+                    [talkId]
+                );
+                return seenAt.ContainsKey(state.TalkId) ? seenAt : null;
+            },
+            $"The database remembering that talk {state.TalkId} was seen"
         );
-
-        Assert.Contains(state.TalkId, seenAt.Keys);
     }
 
     [Then("the opened list shows the new decision")]

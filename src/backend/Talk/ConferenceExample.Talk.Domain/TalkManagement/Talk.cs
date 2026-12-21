@@ -228,6 +228,29 @@ public class Talk : AggregateRoot
         RaiseEvent(new CoSpeakerRemovedEvent(Id.Value, DateTimeOffset.UtcNow, coSpeakerId.Value));
     }
 
+    /// <summary>Whether the speaker is on this talk, as its owner or as a co-speaker.</summary>
+    public bool HasSpeaker(SpeakerId speakerId) =>
+        speakerId == SpeakerId || _coSpeakerIds.Contains(speakerId);
+
+    /// <summary>
+    /// A speaker of this talk has looked at it, so what the conferences answered up to
+    /// <paramref name="seenAt"/> is no longer news to them. It changes nothing about the talk itself;
+    /// each speaker's latest look is kept by a projection.
+    /// </summary>
+    public void MarkSeen(SpeakerId speakerId, DateTimeOffset seenAt)
+    {
+        EnsureNotDeleted();
+
+        if (!HasSpeaker(speakerId))
+        {
+            throw new DomainException(
+                $"Speaker '{speakerId.Value}' is not a speaker of talk '{Id.Value}'."
+            );
+        }
+
+        RaiseEvent(new TalkSeenBySpeakerEvent(Id.Value, seenAt, speakerId.Value));
+    }
+
     private void EnsureInvited(SpeakerId coSpeakerId)
     {
         if (!_invitedSpeakerIds.Contains(coSpeakerId))
