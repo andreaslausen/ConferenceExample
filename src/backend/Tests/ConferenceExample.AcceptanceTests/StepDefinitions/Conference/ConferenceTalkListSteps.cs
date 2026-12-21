@@ -65,7 +65,10 @@ public class ConferenceTalkListSteps(HttpClient httpClient, ScenarioState state)
             expectedTitles.Length == 0 ? new List<string>() : expectedTitles.Split(", ").ToList();
         state.SignInAsOrganizer();
 
-        var page = await Eventually.Succeeds(
+        // The filter is applied in the database query, before paging, so the total counts only
+        // the matching talks. Count and page are read at the same time, so a projection landing
+        // in between can make them differ for one request: both are waited for together.
+        await Eventually.Succeeds(
             async () =>
             {
                 var response = await httpClient.GetAsync(
@@ -79,15 +82,13 @@ public class ConferenceTalkListSteps(HttpClient httpClient, ScenarioState state)
                 >(ResponseJsonOptions);
 
                 return
-                    result is not null && result.Items.Select(t => t.Title).SequenceEqual(expected)
+                    result is not null
+                    && result.TotalCount == expected.Count
+                    && result.Items.Select(t => t.Title).SequenceEqual(expected)
                     ? result
                     : null;
             },
             $"GET /api/conferences/{state.ConferenceId}/talks?{query} listing {expectedTitles}"
         );
-
-        // The filter is applied in the database query, before paging, so the total counts only
-        // the matching talks.
-        Assert.Equal(expected.Count, page.TotalCount);
     }
 }
