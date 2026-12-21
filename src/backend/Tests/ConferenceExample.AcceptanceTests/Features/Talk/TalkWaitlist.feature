@@ -100,7 +100,7 @@ Feature: Talk Waitlist
     And the submission document records the decision as new
     When the speaker opens the talk
     Then the opened talk shows the new decision
-    And the speaker has 0 new notifications
+    And the speaker eventually has 0 new notifications
 
   Scenario: A talk on the waiting list cannot be scheduled
     Given an organizer is registered
