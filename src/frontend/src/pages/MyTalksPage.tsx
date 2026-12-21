@@ -152,7 +152,14 @@ export default function MyTalksPage() {
         setTotalCount(Number(data?.totalCount ?? 0));
         setLoading(false);
         // The list shows what is new as of this response; from now on it is no longer news.
-        void markTalksSeen((data?.items ?? []).map((talk) => talk.id));
+        // Only talks with news are reported: every look is recorded as an event.
+        void markTalksSeen(
+          (data?.items ?? [])
+            .filter((talk) =>
+              talk.submissions.some((item) => item.hasNewDecision || item.hasNewSchedule),
+            )
+            .map((talk) => talk.id),
+        );
       });
 
     return () => {
