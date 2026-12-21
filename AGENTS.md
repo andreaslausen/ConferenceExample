@@ -50,6 +50,10 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   uses a read model, not even behind a differently named interface; what it has to look up beyond
   the aggregate, it gets from a narrow `*Replica` / `*Lookup`. See "CQRS" in
   `.agents/architecture.md`.
+- If another bounded context can say no to an action, the action is only a request until that
+  context has confirmed or refused it with an event of its own. A `*Replica` may refuse early
+  but never decides. Read projections are not affected. See "Ask and wait for the answer" in
+  `.agents/architecture.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
   see "UI texts" in `.agents/frontend.md`.
 
