@@ -47,7 +47,8 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   `.agents/architecture.md`.
 - A command that changes something ends in a domain event: the command handler loads the
   aggregate from the event store, calls it and saves it, and has no other way to write. It never
-  reads or writes a read model, not even behind a differently named interface. See "CQRS" in
+  uses a read model, not even behind a differently named interface; what it has to look up beyond
+  the aggregate, it gets from a narrow `*Replica` / `*Lookup`. See "CQRS" in
   `.agents/architecture.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
   see "UI texts" in `.agents/frontend.md`.

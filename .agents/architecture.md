@@ -313,8 +313,9 @@ each following a fixed shape:
   aggregate state from the **event store** (via the Domain repository) and append new
   events — never via a ReadModel repository. `ConferenceExample.ArchitectureTests`
   (`EventSourcingRules`) enforces this: a `*CommandHandler` must not depend on or call any
-  `*ReadModelRepository` — neither directly nor through another interface that such a class implements (the only exception is a
-  `*Lookup`, see "Three interfaces, one projection").
+  `*ReadModelRepository` — neither directly nor through another interface that such a class implements. What it has to look up
+  beyond the aggregate, it gets from a narrow `*Replica` or `*Lookup` (see "Three interfaces, one projection"); of these, only a
+  `*Lookup` may be implemented by a `*ReadModelRepository` class.
 
   **As a rule, every command ends in a domain event.** Raising events through an aggregate is the only way a command handler
   writes: it never stores state directly, neither in a projection nor in a collection of its own. If a use case seems to need
@@ -371,10 +372,11 @@ Segregation, not accidental duplication:
 - **`*ReadModelRepository`** (Domain layer) — returns the domain-shaped `*ReadModel`.
   Consumed by query handlers. This is the interface the CQRS rule above means by
   "ReadModel repository".
-- **`*Replica` / `*Lookup`** (Domain layer) — an identity index (e.g. `UserId` →
-  `SpeakerId`), not a read model. Consumed by command handlers to resolve which aggregate
-  to load from the event store next. Deliberately not named `*ReadModelRepository`, so
-  `EventSourcingRules` doesn't flag command handlers that use it — see e.g.
+- **`*Replica` / `*Lookup`** (Domain layer) — what a command handler needs to know beyond its
+  aggregate, not a read model: typically an identity index (e.g. `UserId` → `SpeakerId`) to
+  resolve which aggregate to load from the event store next, or a fact another bounded context
+  owns (`ISubmissionWindowReplica`, `ISubmissionOutcomeReplica`). Deliberately not named
+  `*ReadModelRepository`, so `EventSourcingRules` doesn't flag command handlers that use it — see e.g.
   `Speaker.Domain.SpeakerManagement.ISpeakerLookup` or
   `Talk.Domain.SpeakerManagement.ISpeakerReplica` for the doc comments explaining why.
   `*Replica` names a cross-BC copy specifically (`*Lookup` stays within the owning BC).
