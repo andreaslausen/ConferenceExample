@@ -201,7 +201,11 @@ no when the action depends on a rule that this other context owns.
 3. Only the answer makes the asking context treat the action as done, or drop it.
 
 A `*Replica` in the asking context may turn an obviously hopeless request away at once (`409`), but it lags behind and never
-decides. Submitting a talk works this way (`Pending` → `Submitted` or `Failed`, see "How a submission works").
+decides.
+
+Two flows work this way: submitting a talk (`Pending` → `Submitted` or `Failed`, see "How a submission works") and
+withdrawing a submission. The talk keeps the submission until the conference has confirmed or refused the withdrawal, because
+only the Conference aggregate knows for sure whether the talk has been accepted.
 
 **Not affected:** projections that only display another context's data, and facts the other context cannot object to. It just
 reacts and confirms nothing (e.g. a renamed conference, a new speaker profile, the organizer's decision on a talk).
@@ -209,9 +213,6 @@ reacts and confirms nothing (e.g. a renamed conference, a new speaker profile, t
 Whether data is replicated is not the criterion. A talk type the conference doesn't offer is refused by an answer although the
 Talk BC has no replica of talk types; adding a co-speaker relies on `ISpeakerReplica` and needs no answer, because the Speaker
 BC has nothing to object to.
-
-**Known gap:** withdrawing a submission does not follow this yet. The Talk BC treats it as done at once and relies on its
-replica, while the Conference aggregate only refuses once the program is published. Don't copy that flow.
 
 ## Authentication & authorization
 
