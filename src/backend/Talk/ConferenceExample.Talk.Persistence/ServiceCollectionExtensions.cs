@@ -16,6 +16,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSeenBySpeaker;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
@@ -60,7 +61,7 @@ public static class ServiceCollectionExtensions
 
         // What each speaker has already seen of their talks
         services.AddScoped<MongoDbTalkSeenReadModelRepository>();
-        services.AddScoped<ITalkSeenStore>(sp =>
+        services.AddScoped<ITalkSeenDocumentRepository>(sp =>
             sp.GetRequiredService<MongoDbTalkSeenReadModelRepository>()
         );
         services.AddScoped<ITalkSeenReadModelRepository>(sp =>
@@ -97,6 +98,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICoSpeakerAddedEventHandler, CoSpeakerAddedEventHandler>();
         services.AddScoped<ICoSpeakerRemovedEventHandler, CoSpeakerRemovedEventHandler>();
         services.AddScoped<ITalkDeletedEventHandler, TalkDeletedEventHandler>();
+        services.AddScoped<ITalkSeenBySpeakerEventHandler, TalkSeenBySpeakerEventHandler>();
         services.AddScoped<
             ITalkSubmittedToConferenceEventHandler,
             TalkSubmittedToConferenceEventHandler

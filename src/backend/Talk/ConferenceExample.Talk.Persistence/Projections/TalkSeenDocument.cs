@@ -5,8 +5,8 @@ namespace ConferenceExample.Talk.Persistence.Projections;
 
 /// <summary>
 /// When one speaker last looked at one talk (the owner and every co-speaker have their own), so the
-/// speaker can be told what the conference decided or scheduled since. Written when the speaker
-/// opens their talks or the talk, not projected from events.
+/// speaker can be told what the conference decided or scheduled since. Projected from
+/// <c>TalkSeenBySpeakerEvent</c>.
 /// </summary>
 public class TalkSeenDocument
 {
@@ -30,4 +30,8 @@ public class TalkSeenDocument
     [BsonElement("seenAt")]
     [BsonRepresentation(BsonType.String)]
     public DateTimeOffset SeenAt { get; set; }
+
+    /// <summary>The talk's stream version of the event this reflects.</summary>
+    [BsonElement("version")]
+    public long Version { get; set; }
 }
