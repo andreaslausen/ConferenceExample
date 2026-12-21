@@ -268,6 +268,9 @@ A command handler always follows the same four steps:
 . *Call* behaviour on the aggregate. It validates, and raises events.
 . *Save* through the repository, which appends the new events.
 
+[[concept-command-ends-in-event]]
+*As a rule, every command ends in a domain event.* Raising events through an aggregate is the only way a command handler writes: it never stores state directly, neither in a read model nor in a collection of its own. If a use case seems to need that, a domain event is missing. Even "the speaker has seen the talk" is recorded this way (`TalkSeenBySpeakerEvent`), and the read model that remembers it is projected from that event. No event is raised only when nothing happens: the command is refused (a failed `Result` or an exception), or there is nothing to change.
+
 [plantuml, es-cqrs-command-flow, png]
 ....
 @startuml

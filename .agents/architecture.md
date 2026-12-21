@@ -314,7 +314,13 @@ each following a fixed shape:
   events — never via a ReadModel repository. `ConferenceExample.ArchitectureTests`
   (`EventSourcingRules`) enforces this: a `*CommandHandler` must not depend on or call any
   `*ReadModelRepository` — neither directly nor through another interface that such a class implements (the only exception is a
-  `*Lookup`, see "Three interfaces, one projection"). A command handler never writes a projection either: it raises an event.
+  `*Lookup`, see "Three interfaces, one projection").
+
+  **As a rule, every command ends in a domain event.** Raising events through an aggregate is the only way a command handler
+  writes: it never stores state directly, neither in a projection nor in a collection of its own. If a use case seems to need
+  that, a domain event is missing (e.g. "the speaker has seen the talk", `TalkSeenBySpeakerEvent`). No event is raised only when
+  nothing happens: the command is refused (failed `Result` or exception), or there is nothing to change (e.g.
+  `MarkTalksSeenCommandHandler` skips ids that aren't the speaker's talks).
 - **Query** (read side) — `{UseCase}Query` (input record) + `I{UseCase}QueryHandler` /
   `{UseCase}QueryHandler`, returning a `{UseCase}Dto`. Query handlers read from
   `*ReadModelRepository` projections, never from the event store.

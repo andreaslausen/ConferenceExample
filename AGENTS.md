@@ -45,6 +45,10 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   that every `I{Name}Handler` extends). Never add a
   second `Handle…` method to an existing handler. See "Handlers stay small" in
   `.agents/architecture.md`.
+- A command that changes something ends in a domain event: the command handler loads the
+  aggregate from the event store, calls it and saves it, and has no other way to write. It never
+  reads or writes a read model, not even behind a differently named interface. See "CQRS" in
+  `.agents/architecture.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
   see "UI texts" in `.agents/frontend.md`.
 

@@ -1724,6 +1724,9 @@ talk.ClearUncommittedEvents();</code></pre>
 </li>
 </ol>
 </div>
+<div id="concept-command-ends-in-event" class="paragraph">
+<p><strong>As a rule, every command ends in a domain event.</strong> Raising events through an aggregate is the only way a command handler writes: it never stores state directly, neither in a read model nor in a collection of its own. If a use case seems to need that, a domain event is missing. Even "the speaker has seen the talk" is recorded this way (<code>TalkSeenBySpeakerEvent</code>), and the read model that remembers it is projected from that event. No event is raised only when nothing happens: the command is refused (a failed <code>Result</code> or an exception), or there is nothing to change.</p>
+</div>
 <div class="imageblock">
 <div class="content">
 <img src="images/es-cqrs-command-flow.png" alt="es cqrs command flow" width="1536" height="760">
@@ -2772,7 +2775,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-17 10:31:52 UTC
+Last updated 2026-12-21 10:07:23 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>
