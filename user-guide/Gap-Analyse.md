@@ -115,17 +115,19 @@ den Co-Speaker, unverändert). Die Seiten „Meine Talks“ und die Talk-Details
 Zeitplan (`ScheduleChangedAt`, gesetzt vom Zeitplan-Updater bei Einplanen, Raumzuweisung und Ausplanen) zuletzt beim Talk-BC
 ankamen; gestempelt wird der Zeitpunkt der Projektion, nicht des Ereignisses, damit ein Speaker, der die Seite vor dem Nachziehen
 der Projektion öffnet, die Änderung danach trotzdem als neu erhält. Pro Speaker und Talk hält das neue, kleine Read Model
-`TalkSeenDocument` (`ITalkSeenStore` zum Schreiben, `ITalkSeenReadModelRepository` zum Lesen), wann der Speaker den Talk zuletzt
-gesehen hat. Neu ist, was nach diesem Zeitpunkt (oder, ohne Eintrag, überhaupt) geändert wurde.
+`TalkSeenDocument` (`ITalkSeenReadModelRepository` zum Lesen), wann der Speaker den Talk zuletzt gesehen hat. Es ist eine
+Projektion des Domain-Events `TalkSeenBySpeakerEvent`, das `Talk.MarkSeen` auslöst; die Zahl folgt dem Markieren deshalb mit einem
+kurzen Moment Verzögerung, und das Frontend meldet nur Talks, die etwas Neues zeigen. Neu ist, was nach diesem Zeitpunkt (oder, ohne Eintrag, überhaupt) geändert wurde.
 `GET /api/Talks/notifications` liefert die Zahl der neuen Einreichungen über alle Talks des Speakers (je Einreichung einmal, auch
-wenn Entscheidung und Zeitplan neu sind), `POST /api/Talks/seen` (`talkIds`, höchstens 100, sonst `400`) markiert Talks als gesehen. Die
+wenn Entscheidung und Zeitplan neu sind), `POST /api/Talks/seen` (`talkIds`, höchstens 100, sonst `400`; fremde oder unbekannte Ids werden übergangen) markiert Talks als gesehen. Die
 Einreichungen in `my-talks` und `submissions` tragen `hasNewDecision` und `hasNewSchedule`. Im UI zeigt die Kopfleiste neben „Meine
 Talks“ die Zahl (Aktualisierung beim Seitenwechsel, nach dem Markieren und alle 30 Sekunden); „Meine Talks“ markiert die angezeigte
 Seite, die Detailseite den Talk als gesehen, und die betroffene Einreichung trägt bis zum nächsten Laden die Markierung „Neu:
-Entscheidung“ bzw. „Neu: Zeitplan“. Tests: Gherkin-Feature `TalkNotifications.feature` (10 Szenarien: Entscheidung, Ablehnung mit
+Entscheidung“ bzw. „Neu: Zeitplan“. Tests: Gherkin-Feature `TalkNotifications.feature` (11 Szenarien: Entscheidung, Ablehnung mit
 Begründung, Zeitplan und Ausplanen, einmal je Einreichung, mehrere Talks, Owner und Co-Speaker getrennt, Fremde, nur Eingang der
-Einreichung, Grenze von 100 Talks, nur Speaker) und drei Szenarien in `TalkDecision.feature` (Co-Speaker sieht Entscheidung, Zeit, Raum und
-Begründung; Fremde bekommen `404`), jeweils mit Prüfung des Dokuments in der Datenbank und der API. Domain-Code ist unverändert.
+Einreichung, Grenze von 100 Talks, nur Speaker, kein Ereignis für fremde Talks) und drei Szenarien in `TalkDecision.feature` (Co-Speaker sieht Entscheidung, Zeit, Raum und
+Begründung; Fremde bekommen `404`), jeweils mit Prüfung des Dokuments in der Datenbank und der API, sowie Domain-Unit-Tests für
+`Talk.MarkSeen`.
 Im Browser geprüft: Zahl in der Kopfleiste und Markierungen in „Meine Talks“ und auf der Detailseite aus Sicht eines Co-Speakers.
 
 **Bewusst nicht Teil von G-03:** E-Mail oder andere Benachrichtigung außerhalb der Anwendung (das Backend hat keinen Mailversand
