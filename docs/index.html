@@ -1732,6 +1732,9 @@ talk.ClearUncommittedEvents();</code></pre>
 </li>
 </ol>
 </div>
+<div id="concept-command-ends-in-event" class="paragraph">
+<p><strong>As a rule, every command ends in a domain event.</strong> Raising events through an aggregate is the only way a command handler writes: it never stores state directly, neither in a read model nor in a collection of its own. If a use case seems to need that, a domain event is missing. Even "the speaker has seen the talk" is recorded this way (<code>TalkSeenBySpeakerEvent</code>), and the read model that remembers it is projected from that event. No event is raised only when nothing happens: the command is refused (a failed <code>Result</code> or an exception), or there is nothing to change.</p>
+</div>
 <div class="imageblock">
 <div class="content">
 <img src="images/es-cqrs-command-flow.png" alt="es cqrs command flow" width="1536" height="760">
@@ -1851,6 +1854,9 @@ talk.ClearUncommittedEvents();</code></pre>
 </li>
 <li>
 <p><strong>Snapshots, not synchronisation.</strong> <code>TalkSubmittedToConferenceEvent</code> carries the talk&#8217;s content as it was at submission time, and the Conference context freezes it, together with the details of the owner and the co-speakers, into its own document. Later edits are deliberately not propagated (see <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a>).</p>
+</li>
+<li>
+<p><strong>Ask and wait for the answer.</strong> If another context can say no to an action, because it owns a rule the action depends on, the action is only a request until that context has answered. The asking context raises an event and treats the matter as pending, the deciding context checks the rule on its own aggregate and answers with an event that confirms or refuses, and only that answer completes the action. A replica may turn a hopeless request away at once, but never decides. Submitting a talk works this way (see <a href="#runtime-submit-talk">Submitting a Talk to a Conference</a>), and so does withdrawing a submission: the talk keeps it until the conference has confirmed or refused the withdrawal. Projections that only display another context&#8217;s data are not affected, and neither are facts the other context cannot object to. Whether data is replicated is therefore not the criterion.</p>
 </li>
 <li>
 <p><strong>Local projections instead of queries.</strong> Where a context needs a little of another&#8217;s data — which speaker profile belongs to an account, the name of a conference — it keeps a minimal replica fed by that context&#8217;s events (<code>ISpeakerReplica</code>, <code>IConferenceReplica</code>).</p>
@@ -2780,7 +2786,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-17 10:53:52 UTC
+Last updated 2026-12-21 12:15:55 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

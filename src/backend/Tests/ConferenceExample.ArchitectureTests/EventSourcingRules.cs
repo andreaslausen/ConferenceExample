@@ -119,6 +119,49 @@ public class EventSourcingRules : ArchitectureTest
     }
 
     /// <summary>
+    /// Closes the back door of the rules above: they only see the types a command handler names, so
+    /// a differently named interface implemented by a ReadModel repository would slip through. The
+    /// one exception is a <c>*Lookup</c>, the identity index described in .agents/architecture.md.
+    /// </summary>
+    [Fact]
+    public void CommandHandlers_ShouldNotUseInterfacesImplementedByReadModelRepositories()
+    {
+        var readModelRepositories = new[]
+        {
+            ConferencePersistence,
+            SpeakerPersistence,
+            TalkPersistence,
+        }
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.IsClass && type.Name.EndsWith("ReadModelRepository"))
+            .ToList();
+        Assert.NotEmpty(readModelRepositories);
+
+        var violations = new[] { ConferenceApplication, SpeakerApplication, TalkApplication }
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.IsClass && type.Name.EndsWith("CommandHandler"))
+            .SelectMany(handler =>
+                handler
+                    .GetConstructors()
+                    .SelectMany(constructor => constructor.GetParameters())
+                    .Select(parameter => parameter.ParameterType)
+                    .Where(dependency =>
+                        dependency.IsInterface && !dependency.Name.EndsWith("Lookup")
+                    )
+                    .SelectMany(dependency =>
+                        readModelRepositories
+                            .Where(dependency.IsAssignableFrom)
+                            .Select(repository =>
+                                $"{handler.Name} uses {dependency.Name}, implemented by {repository.Name}"
+                            )
+                    )
+            )
+            .ToList();
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
+
+    /// <summary>
     /// Enforces that QueryHandlers never depend on aggregate repositories.
     /// Queries read from ReadModels only; loading an aggregate means replaying its events.
     /// </summary>
