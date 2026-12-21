@@ -299,6 +299,7 @@ public class TalkTests
             },
             { "EditDetails", talk => talk.EditDetails(TalkDetails.None) },
             { "RemoveCoSpeaker", talk => talk.RemoveCoSpeaker(new SpeakerId(GuidV7.NewGuid())) },
+            { "MarkSeen", talk => talk.MarkSeen(talk.SpeakerId, DateTimeOffset.UtcNow) },
             {
                 "WithdrawFromConference",
                 talk => talk.WithdrawFromConference(new ConferenceId(GuidV7.NewGuid()))
@@ -469,6 +470,56 @@ public class TalkTests
             talk.RemoveCoSpeaker(new SpeakerId(GuidV7.NewGuid()))
         );
         Assert.Contains("is not a co-speaker", exception.Message);
+        Assert.Empty(talk.GetUncommittedEvents());
+    }
+
+    [Fact]
+    public void HasSpeaker_IsTrueForOwnerAndCoSpeakerOnly()
+    {
+        var talk = CreateTalk();
+        var coSpeakerId = new SpeakerId(GuidV7.NewGuid());
+        talk.InviteCoSpeaker(coSpeakerId);
+        talk.AcceptCoSpeakerInvitation(coSpeakerId);
+
+        Assert.True(talk.HasSpeaker(talk.SpeakerId));
+        Assert.True(talk.HasSpeaker(coSpeakerId));
+        Assert.False(talk.HasSpeaker(new SpeakerId(GuidV7.NewGuid())));
+    }
+
+    [Fact]
+    public void MarkSeen_BySpeakerOfTheTalk_RaisesEvent()
+    {
+        // Arrange
+        var talk = CreateTalk();
+        var coSpeakerId = new SpeakerId(GuidV7.NewGuid());
+        talk.InviteCoSpeaker(coSpeakerId);
+        talk.AcceptCoSpeakerInvitation(coSpeakerId);
+        talk.ClearUncommittedEvents();
+        var seenAt = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
+
+        // Act
+        talk.MarkSeen(coSpeakerId, seenAt);
+
+        // Assert
+        var seen = Assert.IsType<TalkSeenBySpeakerEvent>(
+            Assert.Single(talk.GetUncommittedEvents())
+        );
+        Assert.Equal(talk.Id.Value.Value, seen.AggregateId);
+        Assert.Equal(seenAt, seen.OccurredAt);
+        Assert.Equal(coSpeakerId.Value.Value, seen.SpeakerId);
+    }
+
+    [Fact]
+    public void MarkSeen_ByAnotherSpeaker_ThrowsDomainException()
+    {
+        var talk = CreateTalk();
+        talk.ClearUncommittedEvents();
+
+        var exception = Assert.Throws<DomainException>(() =>
+            talk.MarkSeen(new SpeakerId(GuidV7.NewGuid()), DateTimeOffset.UtcNow)
+        );
+
+        Assert.Contains("is not a speaker of talk", exception.Message);
         Assert.Empty(talk.GetUncommittedEvents());
     }
 

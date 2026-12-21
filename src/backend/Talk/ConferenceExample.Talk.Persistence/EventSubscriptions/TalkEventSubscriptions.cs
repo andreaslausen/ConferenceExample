@@ -18,6 +18,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDetailsEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkSeenBySpeaker;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
@@ -146,6 +147,13 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             nameof(TalkWithdrawnFromConferenceEvent),
+            (h, e) => h.Handle(e)
+        );
+
+        SubscribeHandler<ITalkSeenBySpeakerEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkSeenBySpeakerEvent),
             (h, e) => h.Handle(e)
         );
 
