@@ -32,6 +32,21 @@ Starts all development infrastructure containers (MongoDB, Mongo Express).
 
 ---
 
+### `pr-facts.sh`
+
+Collects the facts a pull request description has to state, straight from the diff: added/removed
+handlers, added/changed domain events, the domain events each changed command handler ends in, changed API
+endpoints (from `openapi.json`) and database-related changes. The output is raw material for
+`.github/pull_request_template.md`; see `.claude/skills/pr-description/SKILL.md`.
+
+**Usage:**
+```bash
+./scripts/pr-facts.sh                      # against origin/main
+./scripts/pr-facts.sh origin/<parent>      # stacked pull request
+```
+
+---
+
 ### `dev-stop.sh`
 
 Stops all development infrastructure containers **without** removing data.
