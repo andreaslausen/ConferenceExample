@@ -391,7 +391,7 @@ export default function TalkDetailPage() {
 
       // What is new is shown as of this response; from now on it is no longer news. A decision
       // that arrives while the page is open is marked the same way.
-      if (showSkeleton || items.some((item) => item.hasNewDecision || item.hasNewSchedule)) {
+      if (items.some((item) => item.hasNewDecision || item.hasNewSchedule)) {
         void markTalksSeen([id!]);
       }
 

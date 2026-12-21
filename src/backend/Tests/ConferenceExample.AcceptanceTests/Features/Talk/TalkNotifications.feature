@@ -23,7 +23,7 @@ Feature: Talk Notifications
     And the submission document records the decision as new
     When the speaker opens the list of their talks
     Then the opened list shows the new decision
-    And the speaker has 0 new notifications
+    And the speaker eventually has 0 new notifications
     And the database remembers that the speaker has seen the talk
     When the speaker opens the list of their talks
     Then the opened list shows nothing new
@@ -40,7 +40,7 @@ Feature: Talk Notifications
     Then the speaker eventually has 1 new notification
     When the speaker opens the talk
     Then the opened talk shows the new decision with the reason "The topic does not fit our audience."
-    And the speaker has 0 new notifications
+    And the speaker eventually has 0 new notifications
     When the speaker opens the talk
     Then the opened talk shows nothing new
 
@@ -56,13 +56,13 @@ Feature: Talk Notifications
     When the organizer accepts the talk
     Then the speaker eventually has 1 new notification
     When the speaker opens the list of their talks
-    Then the speaker has 0 new notifications
+    Then the speaker eventually has 0 new notifications
     When the organizer schedules the talk in the room "Main Hall"
     Then the speaker eventually has 1 new notification
     And the submission document records the schedule as new
     When the speaker opens the talk
     Then the opened talk shows the new schedule
-    And the speaker has 0 new notifications
+    And the speaker eventually has 0 new notifications
     When the organizer unschedules the talk
     Then the speaker eventually has 1 new notification
 
@@ -96,7 +96,7 @@ Feature: Talk Notifications
     When the organizer accepts the talk
     Then the speaker eventually has 2 new notifications
     When the speaker opens the talk
-    Then the speaker has 1 new notification
+    Then the speaker eventually has 1 new notification
 
   Scenario: The owner and a co-speaker are told separately
     Given an organizer is registered
@@ -114,11 +114,11 @@ Feature: Talk Notifications
     Then the speaker eventually has 1 new notification
     And the other speaker eventually has 1 new notification
     When the speaker opens the list of their talks
-    Then the speaker has 0 new notifications
+    Then the speaker eventually has 0 new notifications
     And the other speaker has 1 new notification
     When the other speaker opens the talk
     Then the opened talk shows the new decision
-    And the other speaker has 0 new notifications
+    And the other speaker eventually has 0 new notifications
 
   Scenario: A speaker who is not on the talk is told nothing about it
     Given an organizer is registered
@@ -133,6 +133,16 @@ Feature: Talk Notifications
     When the organizer accepts the talk
     Then the speaker eventually has 1 new notification
     And the other speaker has 0 new notifications
+
+  Scenario: Marking a talk of another speaker as seen records nothing
+    Given a speaker is registered
+    And the speaker has a profile
+    And another speaker is registered
+    And the other speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the other speaker marks the talk as seen
+    Then the talk request succeeds with status 204
+    And the talk's event stream records no look at it
 
   Scenario: A submission that is merely received is no news
     Given an organizer is registered

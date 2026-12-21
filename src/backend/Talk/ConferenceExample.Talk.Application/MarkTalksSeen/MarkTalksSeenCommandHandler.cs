@@ -6,11 +6,11 @@ namespace ConferenceExample.Talk.Application.MarkTalksSeen;
 
 /// <summary>
 /// The speaker has looked at their talks (the list, or one talk): what the conference decided or
-/// scheduled up to now is no longer news. The state belongs to the speaker alone, so a talk id that
-/// is not theirs only leaves a note nobody reads; it is not checked.
+/// scheduled up to now is no longer news. An id that is not one of the speaker's talks (unknown,
+/// deleted, someone else's) is skipped without a word, so the answer reveals nothing about it.
 /// </summary>
 public class MarkTalksSeenCommandHandler(
-    ITalkSeenStore seenStore,
+    ITalkRepository talkRepository,
     ICurrentSpeakerProvider currentSpeakerProvider,
     TimeProvider timeProvider
 ) : IMarkTalksSeenCommandHandler
@@ -34,9 +34,26 @@ public class MarkTalksSeenCommandHandler(
             return speakerIdResult.Error;
         }
 
-        var talkIds = command.TalkIds.Distinct().Select(id => new TalkId(new GuidV7(id))).ToList();
+        var speakerId = speakerIdResult.Value;
+        var seenAt = timeProvider.GetUtcNow();
 
-        await seenStore.MarkSeen(speakerIdResult.Value, talkIds, timeProvider.GetUtcNow());
+        foreach (var id in command.TalkIds.Distinct())
+        {
+            var talkResult = await talkRepository.GetById(new TalkId(new GuidV7(id)));
+            if (talkResult.IsFailure)
+            {
+                continue;
+            }
+
+            var talk = talkResult.Value;
+            if (talk.IsDeleted || !talk.HasSpeaker(speakerId))
+            {
+                continue;
+            }
+
+            talk.MarkSeen(speakerId, seenAt);
+            await talkRepository.Save(talk);
+        }
 
         return Result.Success();
     }
