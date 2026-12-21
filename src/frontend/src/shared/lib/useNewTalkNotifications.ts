@@ -3,6 +3,8 @@ import apiClient from "../api/client";
 import { TALK_NOTIFICATIONS_CHANGED } from "./talkNotifications";
 
 const REFRESH_INTERVAL_MS = 30_000;
+// Having seen a talk is projected from an event, so the count follows a moment after the request.
+const PROJECTION_DELAY_MS = 1_000;
 
 /**
  * How much the speaker has not yet looked at: submissions of their talks that were decided or
@@ -22,14 +24,21 @@ export function useNewTalkNotifications(enabled: boolean, routeKey: string): num
       if (!cancelled) setCount(Number(data?.newCount ?? 0) + Number(data?.invitationCount ?? 0));
     }
 
+    let delayed: ReturnType<typeof setTimeout> | undefined;
+    function refreshAfterProjection() {
+      clearTimeout(delayed);
+      delayed = setTimeout(refresh, PROJECTION_DELAY_MS);
+    }
+
     void refresh();
     const interval = setInterval(refresh, REFRESH_INTERVAL_MS);
-    window.addEventListener(TALK_NOTIFICATIONS_CHANGED, refresh);
+    window.addEventListener(TALK_NOTIFICATIONS_CHANGED, refreshAfterProjection);
 
     return () => {
       cancelled = true;
       clearInterval(interval);
-      window.removeEventListener(TALK_NOTIFICATIONS_CHANGED, refresh);
+      clearTimeout(delayed);
+      window.removeEventListener(TALK_NOTIFICATIONS_CHANGED, refreshAfterProjection);
     };
   }, [enabled, routeKey]);
 

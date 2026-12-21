@@ -3,8 +3,8 @@ using ConferenceExample.Talk.Domain.SpeakerManagement;
 namespace ConferenceExample.Talk.Domain.TalkManagement;
 
 /// <summary>
-/// When a speaker last looked at their talks (see <see cref="ITalkSeenStore"/>), for the queries
-/// that tell what is new to them.
+/// When a speaker last looked at their talks (projected from
+/// <c>TalkSeenBySpeakerEvent</c>), for the queries that tell what is new to them.
 /// </summary>
 public interface ITalkSeenReadModelRepository
 {
