@@ -4,7 +4,9 @@ using ConferenceExample.Talk.Application.DeleteTalk;
 using ConferenceExample.Talk.Application.EditTalk;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
+using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.MarkTalksSeen;
 using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using ConferenceExample.Talk.Application.WithdrawTalkSubmission;
@@ -30,11 +32,13 @@ public static class ServiceCollectionExtensions
             IWithdrawTalkSubmissionCommandHandler,
             WithdrawTalkSubmissionCommandHandler
         >();
+        services.AddScoped<IMarkTalksSeenCommandHandler, MarkTalksSeenCommandHandler>();
 
         // Query Handlers
         services.AddScoped<IGetMyTalksQueryHandler, GetMyTalksQueryHandler>();
         services.AddScoped<IGetTalkByIdQueryHandler, GetTalkByIdQueryHandler>();
         services.AddScoped<IGetTalkSubmissionsQueryHandler, GetTalkSubmissionsQueryHandler>();
+        services.AddScoped<IGetTalkNotificationsQueryHandler, GetTalkNotificationsQueryHandler>();
 
         // Services
         services.AddScoped<ICurrentSpeakerProvider, CurrentSpeakerProvider>();

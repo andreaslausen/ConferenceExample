@@ -9,6 +9,7 @@ namespace ConferenceExample.Talk.Application.GetMyTalks;
 public class GetMyTalksQueryHandler(
     ITalkReadModelRepository talkReadModelRepository,
     ITalkSubmissionReadModelRepository submissionReadModelRepository,
+    ITalkSeenReadModelRepository seenReadModelRepository,
     IConferenceReplica conferenceReplica,
     ICurrentSpeakerProvider currentSpeakerProvider
 ) : IGetMyTalksQueryHandler
@@ -30,14 +31,12 @@ public class GetMyTalksQueryHandler(
             query.PageRequest
         );
 
-        var ownedTalkIds = talks
-            .Where(talk => new SpeakerId(new GuidV7(talk.SpeakerId)) == speakerId)
-            .Select(talk => new TalkId(new GuidV7(talk.Id)))
-            .ToList();
+        var talkIds = talks.Select(talk => new TalkId(new GuidV7(talk.Id))).ToList();
 
-        var submissions = (await submissionReadModelRepository.GetByTalkIds(ownedTalkIds)).ToLookup(
+        var submissions = (await submissionReadModelRepository.GetByTalkIds(talkIds)).ToLookup(
             submission => submission.TalkId
         );
+        var seenAt = await seenReadModelRepository.GetSeenAt(speakerId, talkIds);
 
         var conferenceNames = await conferenceReplica.GetConferenceNames(
             submissions
@@ -66,7 +65,15 @@ public class GetMyTalksQueryHandler(
                         submission.Status,
                         submission.SlotStart,
                         submission.SlotEnd,
-                        submission.RoomName
+                        submission.RoomName,
+                        TalkNotifications.IsNew(
+                            submission.DecisionChangedAt,
+                            SeenAt(seenAt, talk.Id)
+                        ),
+                        TalkNotifications.IsNew(
+                            submission.ScheduleChangedAt,
+                            SeenAt(seenAt, talk.Id)
+                        )
                     ))
                     .ToList()
             ))
@@ -74,4 +81,9 @@ public class GetMyTalksQueryHandler(
 
         return (items, totalCount);
     }
+
+    private static DateTimeOffset? SeenAt(
+        IReadOnlyDictionary<Guid, DateTimeOffset> seenAt,
+        Guid talkId
+    ) => seenAt.TryGetValue(talkId, out var value) ? value : null;
 }

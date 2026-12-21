@@ -105,4 +105,17 @@ public class TalkSubmissionDocument
     /// </summary>
     [BsonElement("scheduleVersion")]
     public long ScheduleVersion { get; set; } = -1;
+
+    // When the speaker's side learned of the organizer's decision or of a change to the schedule
+    // (the moment the event was projected, not when it was raised, so that a speaker who looks at
+    // the talk before the projection caught up still gets told afterwards). Empty for submissions
+    // that have not changed since this was introduced. Whether the speaker has seen it is kept per
+    // speaker in <see cref="TalkSeenDocument"/>.
+    [BsonElement("decisionChangedAt")]
+    [BsonRepresentation(BsonType.String)]
+    public DateTimeOffset? DecisionChangedAt { get; set; }
+
+    [BsonElement("scheduleChangedAt")]
+    [BsonRepresentation(BsonType.String)]
+    public DateTimeOffset? ScheduleChangedAt { get; set; }
 }

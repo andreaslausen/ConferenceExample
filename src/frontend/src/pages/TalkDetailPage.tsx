@@ -4,9 +4,11 @@ import apiClient from "../shared/api/client";
 import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
+import { NewSubmissionChangeBadge } from "../shared/components/NewSubmissionChangeBadge";
 import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadge";
 import { useToast } from "../shared/components/useToast";
 import { submissionReasonText } from "../shared/lib/submissionReason";
+import { markTalksSeen } from "../shared/lib/talkNotifications";
 
 type Talk = components["schemas"]["GetTalkByIdDto"];
 type Submission = components["schemas"]["GetTalkSubmissionsDto"];
@@ -345,6 +347,12 @@ export default function TalkDetailPage() {
       setSubmissions(items);
       setLoading(false);
 
+      // What is new is shown as of this response; from now on it is no longer news. A decision
+      // that arrives while the page is open is marked the same way.
+      if (items.some((item) => item.hasNewDecision || item.hasNewSchedule)) {
+        void markTalksSeen([id!]);
+      }
+
       // A fresh submission stays Pending until the conference has processed it — poll quietly
       // so the badge settles on its own instead of the speaker having to reload.
       if (items.some((submission) => submission.status === "Pending")) {
@@ -490,6 +498,10 @@ export default function TalkDetailPage() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <SubmissionStatusBadge status={submission.status} />
+                  <NewSubmissionChangeBadge
+                    hasNewDecision={submission.hasNewDecision}
+                    hasNewSchedule={submission.hasNewSchedule}
+                  />
                   {isOwner && WITHDRAWABLE_STATUSES.includes(submission.status) && (
                     <button
                       type="button"

@@ -14,5 +14,7 @@ public record TalkSubmissionReadModel(
     DateTimeOffset? SlotStart,
     DateTimeOffset? SlotEnd,
     string? RoomName,
-    string? DecisionReason = null
+    string? DecisionReason = null,
+    DateTimeOffset? DecisionChangedAt = null,
+    DateTimeOffset? ScheduleChangedAt = null
 );

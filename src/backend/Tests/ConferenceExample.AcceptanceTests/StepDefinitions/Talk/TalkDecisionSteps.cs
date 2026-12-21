@@ -158,15 +158,71 @@ public class TalkDecisionSteps(HttpClient httpClient, ScenarioState state)
         Assert.Null(talk.DecisionReason);
     }
 
-    [Then("the list of the other speaker's talks shows the talk {string} without submissions")]
-    public async Task ThenTheListShowsNoSubmissionsToTheCoSpeaker(string title)
+    [Then(
+        "the list of the other speaker's talks eventually shows the talk {string} as {word} at {string}"
+    )]
+    public async Task ThenTheListShowsTheDecisionToTheOtherSpeaker(
+        string title,
+        string expectedStatus,
+        string conferenceName
+    )
+    {
+        state.SignInAsOtherSpeaker();
+        var talk = await Eventually.Succeeds(
+            async () =>
+            {
+                var talks = await GetMyTalks();
+                var candidate = talks?.FirstOrDefault(t => t.Title == title);
+                return
+                    candidate?.Submissions.Any(s =>
+                        s.ConferenceName == conferenceName && s.Status == expectedStatus
+                    ) == true
+                    ? candidate
+                    : null;
+            },
+            $"GET /api/talks/my-talks of the other speaker showing {title} as {expectedStatus} at {conferenceName}"
+        );
+
+        Assert.False(talk.IsOwner);
+        var submission = Assert.Single(talk.Submissions);
+        Assert.Equal(state.ConferenceId, submission.ConferenceId);
+    }
+
+    [Then("the list of the other speaker's talks does not show the talk {string}")]
+    public async Task ThenTheListDoesNotShowTheTalkToTheOtherSpeaker(string title)
     {
         state.SignInAsOtherSpeaker();
         var talks = await GetMyTalks();
 
-        var talk = Assert.Single(talks!, t => t.Title == title);
-        Assert.False(talk.IsOwner);
-        Assert.Empty(talk.Submissions);
+        Assert.DoesNotContain(talks!, t => t.Title == title);
+    }
+
+    [When("the other speaker tries to read the submissions of the talk")]
+    public async Task WhenTheOtherSpeakerTriesToReadTheSubmissions()
+    {
+        state.SignInAsOtherSpeaker();
+        state.LastResponse = await httpClient.GetAsync($"/api/talks/{state.TalkId}/submissions");
+    }
+
+    [Then(
+        "the other speaker eventually sees the submission with the time slot and the room {string}"
+    )]
+    public async Task ThenTheOtherSpeakerSeesTheTimeSlotAndTheRoom(string roomName)
+    {
+        var submission = await WaitForSubmissionResponseOfOtherSpeaker(s =>
+            s.SlotStart is not null && s.RoomName == roomName
+        );
+        Assert.Equal("Accepted", submission.Status);
+        Assert.Equal(TimeSpan.FromMinutes(30), submission.SlotEnd - submission.SlotStart);
+    }
+
+    [Then("the other speaker eventually sees the submission as Rejected with the reason {string}")]
+    public async Task ThenTheOtherSpeakerSeesTheRejectionReason(string reason)
+    {
+        var submission = await WaitForSubmissionResponseOfOtherSpeaker(s =>
+            s.Status == "Rejected" && s.DecisionReason == reason
+        );
+        Assert.Equal(reason, submission.DecisionReason);
     }
 
     [Then("the submission has no time and room yet")]
@@ -313,6 +369,31 @@ public class TalkDecisionSteps(HttpClient httpClient, ScenarioState state)
                 );
             },
             $"GET /api/talks/{state.TalkId}/submissions returning the expected submission"
+        );
+    }
+
+    private Task<GetTalkSubmissionsDto> WaitForSubmissionResponseOfOtherSpeaker(
+        Func<GetTalkSubmissionsDto, bool> matches
+    )
+    {
+        state.SignInAsOtherSpeaker();
+
+        return Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync($"/api/talks/{state.TalkId}/submissions");
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var submissions = await response.Content.ReadFromJsonAsync<
+                    List<GetTalkSubmissionsDto>
+                >(ResponseJsonOptions);
+
+                return submissions?.FirstOrDefault(s =>
+                    s.ConferenceId == state.ConferenceId && matches(s)
+                );
+            },
+            $"GET /api/talks/{state.TalkId}/submissions of the other speaker returning the expected submission"
         );
     }
 }
