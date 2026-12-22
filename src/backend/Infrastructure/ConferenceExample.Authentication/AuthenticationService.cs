@@ -3,39 +3,15 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using ConferenceExample.Authentication.ValueObjects.Ids;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ConferenceExample.Authentication;
 
-public class AuthenticationService(
-    IUserRepository userRepository,
-    JwtSettings jwtSettings,
-    IOptionsMonitor<RegistrationSettings> registrationSettings
-) : IAuthenticationService
+public class AuthenticationService(IUserRepository userRepository, JwtSettings jwtSettings)
+    : IAuthenticationService
 {
-    public async Task<AuthenticationResult> Register(
-        string email,
-        string password,
-        UserRole role,
-        string? invitationCode = null
-    )
+    public async Task<AuthenticationResult> Register(string email, string password, UserRole role)
     {
-        if (role == UserRole.Organizer)
-        {
-            var refusal = CheckOrganizerInvitation(invitationCode);
-            if (refusal is not null)
-            {
-                return new AuthenticationResult(
-                    false,
-                    null,
-                    refusal.Message,
-                    Forbidden: true,
-                    ErrorCode: refusal.Code
-                );
-            }
-        }
-
         var invalid = RegistrationRules.Validate(email, password);
         if (invalid is not null)
         {
@@ -99,40 +75,6 @@ public class AuthenticationService(
 
         return new AuthenticationResult(true, token, null);
     }
-
-    /// <summary>The reason the invitation does not allow an organizer registration, or <c>null</c>.</summary>
-    private RegistrationRefusal? CheckOrganizerInvitation(string? invitationCode)
-    {
-        var expected = registrationSettings.CurrentValue.OrganizerInvitationCode;
-        if (string.IsNullOrWhiteSpace(expected))
-        {
-            return new(
-                AuthenticationErrorCodes.OrganizerRegistrationDisabled,
-                "Registering as an organizer is not possible: no invitation code is configured."
-            );
-        }
-
-        return string.IsNullOrEmpty(invitationCode)
-                ? new(
-                    AuthenticationErrorCodes.InvitationCodeRequired,
-                    "An invitation code is required to register as an organizer."
-                )
-            : MatchesInTime(invitationCode, expected) ? null
-            : new(
-                AuthenticationErrorCodes.InvitationCodeInvalid,
-                "The invitation code is not valid."
-            );
-    }
-
-    /// <summary>
-    /// Compares without leaking how much of the code matched, or how long it is: both sides are
-    /// hashed to the same length first.
-    /// </summary>
-    private static bool MatchesInTime(string given, string expected) =>
-        CryptographicOperations.FixedTimeEquals(
-            SHA256.HashData(Encoding.UTF8.GetBytes(given)),
-            SHA256.HashData(Encoding.UTF8.GetBytes(expected))
-        );
 
     private string GenerateJwtToken(User user)
     {

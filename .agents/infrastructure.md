@@ -75,16 +75,6 @@ running — use `dev-stop.sh`).
   `conference_example` (configured under `Database:MongoDB` in the API's `appsettings*.json`)
 - Mongo Express (web UI): http://localhost:8081
 
-## Organizer registration
-
-Anyone may register as a speaker, but registering as an organizer needs an invitation code
-(`Registration:OrganizerInvitationCode`, environment variable `Registration__OrganizerInvitationCode`).
-`appsettings.Development.json` sets the development-only value `dev-organizer-code`, so the
-launch profiles and `start-local.sh` work out of the box. The acceptance tests configure their
-own test code. `appsettings.json` has **no** default: where no code is configured, organizer
-registration is disabled (`403`). Never reuse the development value outside local development,
-and configure the production code as a secret.
-
 ## Details and troubleshooting
 
 Full script documentation (logs, keyfile regeneration, port conflicts, transaction errors,

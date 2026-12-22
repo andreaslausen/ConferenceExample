@@ -59,22 +59,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(
-    async (email: string, password: string, role: number, invitationCode?: string) => {
-      const { data, error, response } = await apiClient.POST("/api/Auth/register", {
-        body: { email, password, role, invitationCode: invitationCode?.trim() || null },
+    async (email: string, password: string, role: number) => {
+      const { data, error } = await apiClient.POST("/api/Auth/register", {
+        body: { email, password, role },
       });
       if (error || !data) {
-        // "No code configured" is the only 403 that is not about the code the visitor typed.
-        if (response.status === 403) {
-          throw new RegistrationError(
-            apiErrorCode(error) === "organizer-registration-disabled"
-              ? "organizer-disabled"
-              : "invitation-code",
-            apiErrorText(error),
-          );
-        }
         throw new RegistrationError(
-          "other",
           apiErrorCode(error)
             ? apiErrorText(error)
             : "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
