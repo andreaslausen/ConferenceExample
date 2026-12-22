@@ -21,6 +21,7 @@ Feature: Talk Management
     Given a speaker is registered
     When the speaker creates a talk titled "Introduction to DDD" with abstract "An overview of Domain-Driven Design"
     Then the talk request is rejected with status 404
+    And the refusal carries the error code "speaker-profile-required"
 
   Scenario: Edit a talk
     Given a speaker is registered

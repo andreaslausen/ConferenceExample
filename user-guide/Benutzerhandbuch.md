@@ -42,7 +42,7 @@ Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **
 
 1. Öffne die Startseite und klicke oben rechts auf **Registrieren**.
 2. Gib E-Mail-Adresse und Passwort ein. Die E-Mail-Adresse muss die Form `name@beispiel.de` haben, das Passwort mindestens 8 Zeichen, darunter einen Buchstaben und eine Ziffer. Was nicht passt, steht in roter Schrift unter dem Feld.
-3. Wähle die Rolle **Speaker** oder **Organizer**.
+3. Wähle die Rolle **Speaker** oder **Organizer**. Ist die E-Mail-Adresse schon registriert, steht das über der Schaltfläche.
 4. Klicke auf **Konto erstellen**. Du bist danach direkt angemeldet.
 
 ![Registrierung als Organizer](screenshots/02-registrierung-organizer.png)
@@ -299,7 +299,7 @@ Sobald das Raster Zeilen hat:
 Beachte:
 
 - In der Zeitspalte steht über den Uhrzeiten der Wochentag mit Datum. Auch das öffentliche Programm nennt den Tag (Abschnitt 7).
-- Die Anwendung lehnt Pläne ab, die nicht funktionieren können. Der Talk springt dann an seine alte Stelle zurück, und eine rote Meldung „Einplanen fehlgeschlagen.“ nennt den Grund (der Text der Meldung ist derzeit englisch):
+- Die Anwendung lehnt Pläne ab, die nicht funktionieren können. Der Talk springt dann an seine alte Stelle zurück, und eine rote Meldung „Einplanen fehlgeschlagen.“ nennt den Grund auf Deutsch:
   - Der Raum ist zu dieser Zeit schon durch einen anderen angenommenen Talk belegt. Zeiten, die sich überschneiden, zählen als belegt; ein Talk, der genau dann beginnt, wenn der andere endet, ist in Ordnung. Ein abgelehnter Talk und ein Talk auf der Warteliste belegen keinen Raum.
   - Die Zeit liegt außerhalb der Konferenztage.
   - Der Slot ist kürzer als die Dauer des Talk-Typs. Ein längerer Slot ist erlaubt.

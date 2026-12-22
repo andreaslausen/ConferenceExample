@@ -5,7 +5,8 @@ import type { components } from "../shared/api/openapi.d";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
-import { conferenceSaveError, todayUtc } from "../shared/lib/validation";
+import { apiErrorText } from "../shared/lib/apiError";
+import { todayUtc } from "../shared/lib/validation";
 
 type ConferenceDetail = components["schemas"]["GetConferenceByIdDto"];
 
@@ -121,7 +122,7 @@ export default function EditConferencePage() {
     if (!id || dateError || deadlineError) return;
 
     setSaving(true);
-    const { error, response } = await apiClient.PUT("/api/Conferences/{id}/details", {
+    const { error } = await apiClient.PUT("/api/Conferences/{id}/details", {
       params: { path: { id } },
       body: {
         name: name.trim(),
@@ -146,7 +147,7 @@ export default function EditConferencePage() {
     if (error) {
       toast({
         title: "Speichern fehlgeschlagen.",
-        description: conferenceSaveError(response.status, error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;

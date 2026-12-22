@@ -15,14 +15,19 @@ public class AuthenticationService(IUserRepository userRepository, JwtSettings j
         var invalid = RegistrationRules.Validate(email, password);
         if (invalid is not null)
         {
-            return new AuthenticationResult(false, null, invalid);
+            return new AuthenticationResult(false, null, invalid.Message, ErrorCode: invalid.Code);
         }
 
         // Check if user already exists
         var existingUser = await userRepository.GetByEmail(email);
         if (existingUser is not null)
         {
-            return new AuthenticationResult(false, null, "User already exists");
+            return new AuthenticationResult(
+                false,
+                null,
+                "User already exists",
+                ErrorCode: AuthenticationErrorCodes.EmailAlreadyRegistered
+            );
         }
 
         // Create new user
@@ -48,12 +53,22 @@ public class AuthenticationService(IUserRepository userRepository, JwtSettings j
         var user = await userRepository.GetByEmail(email);
         if (user is null)
         {
-            return new AuthenticationResult(false, null, "Invalid credentials");
+            return new AuthenticationResult(
+                false,
+                null,
+                "Invalid credentials",
+                ErrorCode: AuthenticationErrorCodes.InvalidCredentials
+            );
         }
 
         if (!VerifyPassword(password, user.PasswordHash))
         {
-            return new AuthenticationResult(false, null, "Invalid credentials");
+            return new AuthenticationResult(
+                false,
+                null,
+                "Invalid credentials",
+                ErrorCode: AuthenticationErrorCodes.InvalidCredentials
+            );
         }
 
         var token = GenerateJwtToken(user);

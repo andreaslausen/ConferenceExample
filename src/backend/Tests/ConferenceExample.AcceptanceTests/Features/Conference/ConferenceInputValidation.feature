@@ -93,6 +93,7 @@ Feature: Conference input validation
     When the organizer creates a conference with the name "Dev Summit"
     Then the conference request fails with status 409
     And the conference request is refused with the reason "already have a conference named"
+    And the refusal carries the error code "conference-name-taken"
 
   Scenario: Upper and lower case and surrounding spaces do not make a name different
     Given an organizer is registered

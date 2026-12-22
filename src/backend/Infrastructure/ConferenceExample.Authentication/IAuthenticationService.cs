@@ -6,4 +6,10 @@ public interface IAuthenticationService
     Task<AuthenticationResult> Login(string email, string password);
 }
 
-public record AuthenticationResult(bool Success, string? Token, string? ErrorMessage);
+/// <param name="ErrorCode">One of <see cref="AuthenticationErrorCodes"/> when the request failed.</param>
+public record AuthenticationResult(
+    bool Success,
+    string? Token,
+    string? ErrorMessage,
+    string? ErrorCode = null
+);

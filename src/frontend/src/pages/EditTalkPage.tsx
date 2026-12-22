@@ -4,6 +4,7 @@ import apiClient from "../shared/api/client";
 import { Skeleton } from "../shared/components/Skeleton";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
+import { apiErrorText } from "../shared/lib/apiError";
 import { organizerNotesError, titleError } from "../shared/lib/validation";
 import {
   EMPTY_TALK_DETAILS,
@@ -73,7 +74,11 @@ export default function EditTalkPage() {
     });
 
     if (error) {
-      toast({ title: "Fehler beim Speichern.", variant: "destructive" });
+      toast({
+        title: "Fehler beim Speichern.",
+        description: apiErrorText(error),
+        variant: "destructive",
+      });
       setSaving(false);
       return;
     }

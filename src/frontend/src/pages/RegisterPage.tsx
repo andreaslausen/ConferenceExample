@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
-import { useAuth } from "../shared/auth/useAuth";
+import { RegistrationError, useAuth } from "../shared/auth/useAuth";
 import { emailError, passwordError } from "../shared/lib/validation";
 
 const ROLES = [
@@ -33,8 +33,12 @@ export default function RegisterPage() {
     try {
       await register(email, password, role);
       navigate("/", { replace: true });
-    } catch {
-      setError("Registrierung fehlgeschlagen. Bitte versuche es erneut.");
+    } catch (e) {
+      setError(
+        e instanceof RegistrationError
+          ? e.message
+          : "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
+      );
     } finally {
       setLoading(false);
     }

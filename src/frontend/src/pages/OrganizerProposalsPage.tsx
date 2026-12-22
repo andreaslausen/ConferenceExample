@@ -9,12 +9,12 @@ import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useConferenceName } from "../shared/lib/useConferenceName";
 import { ConfirmDialog, Sheet } from "../shared/components/Dialog";
 import { useToast } from "../shared/components/useToast";
+import { apiErrorText } from "../shared/lib/apiError";
 import {
   DECISION_REASON_MAX_LENGTH,
   REVIEW_COMMENT_MAX_LENGTH,
   REVIEW_MAX_RATING,
   decisionReasonError,
-  problemDetail,
   reviewCommentError,
 } from "../shared/lib/validation";
 
@@ -232,7 +232,7 @@ export default function OrganizerProposalsPage() {
     if (error) {
       toast({
         title: "Annehmen fehlgeschlagen.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -263,7 +263,7 @@ export default function OrganizerProposalsPage() {
     if (error) {
       toast({
         title: "Ablehnen fehlgeschlagen.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -296,7 +296,7 @@ export default function OrganizerProposalsPage() {
     if (error) {
       toast({
         title: "Auf die Warteliste setzen fehlgeschlagen.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;
@@ -327,7 +327,7 @@ export default function OrganizerProposalsPage() {
     if (error) {
       toast({
         title: "Bewertung speichern fehlgeschlagen.",
-        description: problemDetail(error),
+        description: apiErrorText(error),
         variant: "destructive",
       });
       return;

@@ -18,7 +18,8 @@ public class CurrentSpeakerProvider(
         if (speakerId is null)
         {
             return Error.NotFound(
-                "No speaker profile exists for this account. Create a speaker profile first."
+                "No speaker profile exists for this account. Create a speaker profile first.",
+                ErrorCodes.SpeakerProfileRequired
             );
         }
 

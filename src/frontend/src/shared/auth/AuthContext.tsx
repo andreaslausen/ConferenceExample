@@ -4,7 +4,8 @@ import {
   type ReactNode,
 } from "react";
 import apiClient, { getToken, setToken, clearToken } from "../api/client";
-import { AuthContext, type AuthUser, type UserRole } from "./useAuth";
+import { apiErrorCode, apiErrorText } from "../lib/apiError";
+import { AuthContext, RegistrationError, type AuthUser, type UserRole } from "./useAuth";
 
 function decodeJwt(token: string): AuthUser {
   const payload = JSON.parse(atob(token.split(".")[1])) as Record<
@@ -63,7 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { email, password, role },
       });
       if (error || !data) {
-        throw new Error("Registrierung fehlgeschlagen");
+        throw new RegistrationError(
+          apiErrorCode(error)
+            ? apiErrorText(error)
+            : "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
+        );
       }
       const jwt = data.token;
       setToken(jwt);

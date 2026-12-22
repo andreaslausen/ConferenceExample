@@ -8,6 +8,9 @@ export interface AuthUser {
   role: UserRole;
 }
 
+/** Why a registration was refused, in German and meant to be shown to the visitor. */
+export class RegistrationError extends Error {}
+
 export interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;

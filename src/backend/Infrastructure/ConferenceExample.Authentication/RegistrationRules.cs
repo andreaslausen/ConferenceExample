@@ -13,18 +13,18 @@ public static class RegistrationRules
     public const int MaxEmailLength = 254;
 
     /// <summary>The reason the input is refused, or <c>null</c> when it is acceptable.</summary>
-    public static string? Validate(string? email, string? password) =>
+    public static RegistrationRefusal? Validate(string? email, string? password) =>
         ValidateEmail(email) ?? ValidatePassword(password);
 
     /// <summary>
     /// A single address of the form <c>name@domain.tld</c>: no display name, no surrounding white
     /// space, a domain with at least one dot.
     /// </summary>
-    public static string? ValidateEmail(string? email)
+    public static RegistrationRefusal? ValidateEmail(string? email)
     {
         if (string.IsNullOrWhiteSpace(email))
         {
-            return "The email address is required.";
+            return new(AuthenticationErrorCodes.EmailRequired, "The email address is required.");
         }
 
         if (
@@ -36,7 +36,7 @@ public static class RegistrationRules
             || address.Host.EndsWith('.')
         )
         {
-            return "The email address is not valid.";
+            return new(AuthenticationErrorCodes.EmailInvalid, "The email address is not valid.");
         }
 
         return null;
@@ -45,7 +45,7 @@ public static class RegistrationRules
     /// <summary>
     /// At least <see cref="MinPasswordLength"/> characters, containing a letter and a digit.
     /// </summary>
-    public static string? ValidatePassword(string? password)
+    public static RegistrationRefusal? ValidatePassword(string? password)
     {
         if (
             password is null
@@ -54,14 +54,23 @@ public static class RegistrationRules
             || !password.Any(char.IsDigit)
         )
         {
-            return $"The password must have at least {MinPasswordLength} characters and contain a letter and a digit.";
+            return new(
+                AuthenticationErrorCodes.PasswordTooWeak,
+                $"The password must have at least {MinPasswordLength} characters and contain a letter and a digit."
+            );
         }
 
         if (password.Length > MaxPasswordLength)
         {
-            return $"The password must have a maximum of {MaxPasswordLength} characters.";
+            return new(
+                AuthenticationErrorCodes.PasswordTooLong,
+                $"The password must have a maximum of {MaxPasswordLength} characters."
+            );
         }
 
         return null;
     }
 }
+
+/// <summary>Why a registration is refused: a stable code and the English message.</summary>
+public sealed record RegistrationRefusal(string Code, string Message);

@@ -17,7 +17,9 @@ public class AuthController(IAuthenticationService authenticationService) : Cont
 
         if (!result.Success)
         {
-            return BadRequest(new ErrorResponseDto(result.ErrorMessage ?? "Registration failed"));
+            return BadRequest(
+                new ErrorResponseDto(result.ErrorMessage ?? "Registration failed", result.ErrorCode)
+            );
         }
 
         return Ok(
@@ -36,7 +38,9 @@ public class AuthController(IAuthenticationService authenticationService) : Cont
 
         if (!result.Success)
         {
-            return BadRequest(new ErrorResponseDto(result.ErrorMessage ?? "Login failed"));
+            return BadRequest(
+                new ErrorResponseDto(result.ErrorMessage ?? "Login failed", result.ErrorCode)
+            );
         }
 
         return Ok(
@@ -55,4 +59,5 @@ public record LoginRequestDto(string Email, string Password);
 
 public record LoginResponseDto(string Token);
 
-public record ErrorResponseDto(string Message);
+/// <param name="ErrorCode">One of the <c>AuthenticationErrorCodes</c>; absent when the failure has none.</param>
+public record ErrorResponseDto(string Message, string? ErrorCode = null);
