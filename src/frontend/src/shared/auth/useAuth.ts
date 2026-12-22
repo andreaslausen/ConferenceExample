@@ -8,18 +8,8 @@ export interface AuthUser {
   role: UserRole;
 }
 
-/** Why a registration was refused, when the backend names a reason the visitor can act on. */
-export type RegistrationFailure = "invitation-code" | "organizer-disabled" | "other";
-
-export class RegistrationError extends Error {
-  readonly failure: RegistrationFailure;
-
-  /** @param message What to tell the visitor, in German. */
-  constructor(failure: RegistrationFailure, message: string) {
-    super(message);
-    this.failure = failure;
-  }
-}
+/** Why a registration was refused, in German and meant to be shown to the visitor. */
+export class RegistrationError extends Error {}
 
 export interface AuthContextValue {
   user: AuthUser | null;
@@ -30,7 +20,6 @@ export interface AuthContextValue {
     email: string,
     password: string,
     role: number,
-    invitationCode?: string,
   ) => Promise<void>;
 }
 

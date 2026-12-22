@@ -31,10 +31,6 @@ export function passwordError(password: string): string | null {
     : `Das Passwort braucht mindestens ${PASSWORD_MIN_LENGTH} Zeichen, darunter einen Buchstaben und eine Ziffer.`;
 }
 
-export function invitationCodeError(code: string): string | null {
-  return code.trim() === "" ? "Bitte gib den Einladungscode ein." : null;
-}
-
 export function talkTypeDurationError(minutes: number): string | null {
   return Number.isInteger(minutes) &&
     minutes >= TALK_TYPE_MIN_MINUTES &&

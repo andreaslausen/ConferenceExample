@@ -3,13 +3,12 @@ import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { RegistrationError, useAuth } from "../shared/auth/useAuth";
 import { RETURN_PARAM, safeReturnPath, withReturnPath } from "../shared/lib/returnPath";
-import { emailError, invitationCodeError, passwordError } from "../shared/lib/validation";
+import { emailError, passwordError } from "../shared/lib/validation";
 
 const ROLES = [
   { label: "Speaker", value: 0 },
   { label: "Organizer", value: 1 },
 ] as const;
-const ORGANIZER = 1;
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -20,8 +19,6 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<number>(0);
-  const [invitationCode, setInvitationCode] = useState("");
-  const [codeRefused, setCodeRefused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -29,40 +26,22 @@ export default function RegisterPage() {
   // Shown once the form was submitted, and kept up to date while the visitor corrects it.
   const emailMessage = submitted ? emailError(email) : null;
   const passwordMessage = submitted ? passwordError(password) : null;
-  const needsCode = role === ORGANIZER;
-  const codeMessage = !needsCode
-    ? null
-    : codeRefused
-      ? "Der Einladungscode ist nicht gültig."
-      : submitted
-        ? invitationCodeError(invitationCode)
-        : null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setCodeRefused(false);
     setSubmitted(true);
-    if (
-      emailError(email) ||
-      passwordError(password) ||
-      (needsCode && invitationCodeError(invitationCode))
-    )
-      return;
+    if (emailError(email) || passwordError(password)) return;
     setLoading(true);
     try {
-      await register(email, password, role, needsCode ? invitationCode : undefined);
+      await register(email, password, role);
       navigate(next ?? "/", { replace: true });
     } catch (e) {
-      if (e instanceof RegistrationError && e.failure === "invitation-code") {
-        setCodeRefused(true);
-      } else {
-        setError(
-          e instanceof RegistrationError
-            ? e.message
-            : "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
-        );
-      }
+      setError(
+        e instanceof RegistrationError
+          ? e.message
+          : "Registrierung fehlgeschlagen. Bitte versuche es erneut.",
+      );
     } finally {
       setLoading(false);
     }
@@ -149,33 +128,6 @@ export default function RegisterPage() {
               ))}
             </RadioGroupPrimitive.Root>
           </fieldset>
-
-          {needsCode && (
-            <div className="space-y-1.5">
-              <label htmlFor="invitation-code" className="text-sm font-medium">
-                Einladungscode
-              </label>
-              <input
-                id="invitation-code"
-                type="text"
-                autoComplete="off"
-                required
-                value={invitationCode}
-                onChange={(e) => {
-                  setInvitationCode(e.target.value);
-                  setCodeRefused(false);
-                }}
-                aria-invalid={codeMessage !== null}
-                aria-describedby={codeMessage ? "invitation-code-error" : undefined}
-                className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              />
-              {codeMessage && (
-                <p id="invitation-code-error" role="alert" className="text-destructive text-sm">
-                  {codeMessage}
-                </p>
-              )}
-            </div>
-          )}
 
           {error && (
             <p role="alert" className="text-destructive text-sm">

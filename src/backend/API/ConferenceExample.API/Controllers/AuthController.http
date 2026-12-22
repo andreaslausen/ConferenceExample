@@ -11,16 +11,13 @@ Content-Type: application/json
 }
 
 ### Register as Organizer
-# Needs the invitation code configured under Registration:OrganizerInvitationCode
-# (in the Development environment: dev-organizer-code).
 POST {{host}}/api/auth/register
 Content-Type: application/json
 
 {
   "email": "organizer@example.com",
   "password": "SecurePassword123!",
-  "role": 1,
-  "invitationCode": "dev-organizer-code"
+  "role": 1
 }
 
 ### Register as Attendee

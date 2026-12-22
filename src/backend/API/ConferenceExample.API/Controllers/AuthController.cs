@@ -11,29 +11,12 @@ public class AuthController(IAuthenticationService authenticationService) : Cont
     [HttpPost("register", Name = "Register")]
     [ProducesResponseType<RegisterResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponseDto>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ErrorResponseDto>(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto dto)
     {
-        var result = await authenticationService.Register(
-            dto.Email,
-            dto.Password,
-            dto.Role,
-            dto.InvitationCode
-        );
+        var result = await authenticationService.Register(dto.Email, dto.Password, dto.Role);
 
         if (!result.Success)
         {
-            if (result.Forbidden)
-            {
-                return StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    new ErrorResponseDto(
-                        result.ErrorMessage ?? "Registration is not allowed",
-                        result.ErrorCode
-                    )
-                );
-            }
-
             return BadRequest(
                 new ErrorResponseDto(result.ErrorMessage ?? "Registration failed", result.ErrorCode)
             );
@@ -68,13 +51,7 @@ public class AuthController(IAuthenticationService authenticationService) : Cont
     }
 }
 
-/// <param name="InvitationCode">Required to register as an organizer; ignored for other roles.</param>
-public record RegisterRequestDto(
-    string Email,
-    string Password,
-    UserRole Role,
-    string? InvitationCode = null
-);
+public record RegisterRequestDto(string Email, string Password, UserRole Role);
 
 public record RegisterResponseDto(string Token);
 
