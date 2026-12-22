@@ -18,7 +18,7 @@ const POLL_INTERVAL_MS = 3000;
 
 // What the conference has decided on a submission the speaker can still take back: everything but
 // an accepted talk, and a submission the conference has not confirmed yet.
-const WITHDRAWABLE_STATUSES = ["Submitted", "Rejected", "Failed"];
+const WITHDRAWABLE_STATUSES = ["Submitted", "Rejected", "Waitlisted", "Failed"];
 
 // Mirrors Talk.MaxCoSpeakers in the backend domain.
 const MAX_CO_SPEAKERS = 3;

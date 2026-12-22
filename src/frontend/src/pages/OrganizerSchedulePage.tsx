@@ -124,6 +124,7 @@ function TalkCard({ talk, isDragging = false }: { talk: ScheduledTalk; isDraggin
     Pending: "Ausstehend",
     Accepted: "Angenommen",
     Rejected: "Abgelehnt",
+    Waitlisted: "Warteliste",
   };
   return (
     <div

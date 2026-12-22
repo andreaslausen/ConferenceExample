@@ -19,6 +19,7 @@ using ConferenceExample.Conference.Application.GetConferenceTimeSlots;
 using ConferenceExample.Conference.Application.GetMyConferences;
 using ConferenceExample.Conference.Application.RejectTalk;
 using ConferenceExample.Conference.Application.RenameConference;
+using ConferenceExample.Conference.Application.ReviewTalk;
 using ConferenceExample.Conference.Application.ScheduleTalk;
 using ConferenceExample.Conference.Application.UpdateConferenceDetails;
 using ConferenceExample.Conference.Application.UpdateRoom;
@@ -165,16 +166,22 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     [HttpGet("{id:guid}/talks", Name = "GetConferenceTalks")]
     [Authorize(Roles = nameof(UserRole.Organizer))]
     [ProducesResponseType<PagedResult<GetConferenceTalksDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PagedResult<GetConferenceTalksDto>>> GetConferenceTalks(
         Guid id,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? status = null,
+        [FromQuery] int? minRating = null,
+        [FromQuery] string? sort = null
     )
     {
-        return (await conferenceService.GetConferenceTalks(id, page, pageSize)).Match(talks =>
+        return (
+            await conferenceService.GetConferenceTalks(id, page, pageSize, status, minRating, sort)
+        ).Match(talks =>
             Ok(
                 new PagedResult<GetConferenceTalksDto>(
                     talks.Items,
@@ -213,6 +220,34 @@ public class ConferencesController(IConferenceService conferenceService) : Contr
     )
     {
         return (await conferenceService.RejectTalk(conferenceId, talkId, dto)).Match(NoContent);
+    }
+
+    [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/waitlist", Name = "WaitlistTalk")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> WaitlistTalk(Guid conferenceId, Guid talkId)
+    {
+        return (await conferenceService.WaitlistTalk(conferenceId, talkId)).Match(NoContent);
+    }
+
+    [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/review", Name = "ReviewTalk")]
+    [Authorize(Roles = nameof(UserRole.Organizer))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ReviewTalk(
+        Guid conferenceId,
+        Guid talkId,
+        [FromBody] ReviewTalkDto dto
+    )
+    {
+        return (await conferenceService.ReviewTalk(conferenceId, talkId, dto)).Match(NoContent);
     }
 
     [HttpPut("{conferenceId:guid}/talks/{talkId:guid}/schedule", Name = "ScheduleTalk")]

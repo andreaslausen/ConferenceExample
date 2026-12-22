@@ -70,6 +70,17 @@ public class ConferenceTalkDocument
     [BsonElement("decisionReason")]
     public string? DecisionReason { get; set; }
 
+    /// <summary>
+    /// The organizer's internal rating (1 to 5 stars). Only the organizer's list reads it; it is
+    /// never projected into the Talk BC or the program.
+    /// </summary>
+    [BsonElement("rating")]
+    public int? Rating { get; set; }
+
+    /// <summary>The organizer's internal comment, with the same visibility as <see cref="Rating"/>.</summary>
+    [BsonElement("reviewComment")]
+    public string? ReviewComment { get; set; }
+
     [BsonElement("slotStart")]
     [BsonRepresentation(BsonType.String)]
     public DateTimeOffset? SlotStart { get; set; }

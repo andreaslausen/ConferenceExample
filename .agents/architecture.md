@@ -37,9 +37,9 @@ rationale.
    the event's snapshot with name and biography of everyone involved (owner and co-speakers)
    from its own speaker projection.
 3. The Talk BC projects the outcome back into its submission read model
-   (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkSubmissionRejected` event handlers),
+   (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkWaitlisted`/`TalkSubmissionRejected` event handlers),
    so the speaker sees `Pending` → `Submitted` → `Accepted` /
-   `Rejected`, or `Failed` with a reason. A rejection may carry the organizer's optional reason (`DecisionReason`, at most 1000 characters, 400 beyond that;
+   `Rejected` / `Waitlisted`, or `Failed` with a reason. A rejection may carry the organizer's optional reason (`DecisionReason`, at most 1000 characters, 400 beyond that;
    `TalkRejectedEvent.Reason`), which both contexts project onto their submission documents (`decisionReason`, shown to the organizer and
    to the speaker) and which an acceptance afterwards clears; it is separate from the technical `Reason`/`ReasonCode` of `Failed`. It also projects the Conference BC's scheduling events
    (`TalkScheduledEvent`, `TalkAssignedToRoomEvent`, `TalkUnscheduledEvent`) onto the submission (time slot and room name,
@@ -56,6 +56,19 @@ it also judges the optional `SubmissionDeadline` (`SubmitTalk(talkId, talkTypeId
 the Talk event's `OccurredAt`, not the moment the Conference BC gets to it; a submission after the deadline is rejected with
 `SubmissionDeadlinePassed` even though the call is still open, because only the organizer closes the call). Its `TalkSubmissionRejectedEvent` carries a machine-readable `ReasonCode` (`SubmissionRejectionReason`) next to the English
 `Reason`, which the Talk BC stores and exposes (`GetTalkSubmissionsDto.ReasonCode`) so the UI can show its own German text.
+
+**The waiting list and the internal review.** Besides accepting and rejecting, the organizer can put a submission on the waiting list
+(`PUT .../talks/{talkId}/waitlist`, `Conference.WaitlistTalk`, `TalkWaitlistedEvent`; `TalkStatus.Waitlisted` / `SubmissionStatus.Waitlisted`).
+It is a third decision like the other two: the same lock after the program is published, the organizer may change it into an acceptance or
+a rejection (and back), the Talk BC projects it through its own `TalkWaitlistedEventHandler` and the shared `TalkSubmissionStatusUpdater`
+(a decision, so it is version-guarded, stamps `DecisionChangedAt` for the speaker's news, and clears a `decisionReason`), and the speaker can still
+withdraw it. Everything that evaluates the status treats it like a rejected talk except for the label: only `Accepted` talks belong in the program,
+can be planned, occupy a room, count towards publishing or make a submission non-withdrawable. The organizer's rating (1 to 5 stars, `ReviewRating`) and
+comment (at most 2000 characters, `ReviewComment`) are one `TalkReviewedEvent` that replaces the previous review as a whole
+(`PUT .../talks/{talkId}/review`, `Conference.ReviewTalk`; neither rating nor comment takes it back). The aggregate keeps no state for it and does not lock it
+after publication. Only the Conference BC's `conference_talk_readmodels` document (`rating`, `reviewComment`) and `GET .../talks` (organizer only, filterable
+by `status` and `minRating` and sortable with `sort=rating`, evaluated in the database query before paging via `ConferenceTalkFilter`) know it; it is never projected into
+the Talk BC, the program or the schedule.
 
 **Withdrawing a submission.** The owner takes one submission back with `DELETE /api/talks/{id}/submissions/{conferenceId}`
 (`WithdrawTalkSubmissionCommandHandler`): `Talk.WithdrawFromConference` raises `TalkWithdrawnFromConferenceEvent` and forgets that
@@ -120,7 +133,7 @@ room is validated as one final position; don't replace that with two separate ca
 ### The published program is locked
 
 Once the conference status is `ProgramPublished` (which can't be undone), the Conference aggregate refuses
-`AcceptTalk`, `RejectTalk`, `ScheduleTalk`, `AssignTalkToRoom` and `UnscheduleTalk` with a `DomainException` (409),
+`AcceptTalk`, `RejectTalk`, `WaitlistTalk`, `ScheduleTalk`, `AssignTalkToRoom` and `UnscheduleTalk` with a `DomainException` (409),
 so the program can't drift from what was published. `RemoveRoom` refuses (409) any room a talk of the conference
 still has, regardless of status. There is no way to unpublish; that is deliberate.
 
@@ -316,8 +329,8 @@ events of the same aggregate have been applied. When you write or change a proje
   `Update` (only applies when the stored version is lower), so a repeat or a late event changes
   nothing. Replicas without a document version of their own guard the same way (`SpeakerDocument`,
   Talk's `ConferenceDocument`).
-- Handlers that move a status forward (Talk's `TalkSubmissionStatusUpdater`, used by the four submission-outcome
-  handlers) only move it forward. The two decisions (`Accepted`, `Rejected`) are the exception: the organizer may change
+- Handlers that move a status forward (Talk's `TalkSubmissionStatusUpdater`, used by the five submission-outcome
+  handlers) only move it forward. The three decisions (`Accepted`, `Rejected`, `Waitlisted`) are the exception: the organizer may change
   their mind until the program is published, so a decision applies when its stream version is newer than the last one
   (`TalkSubmissionDocument.DecisionVersion`).
 - Handlers that act on the write side (Conference's `TalkSubmittedToConferenceEventHandler` registering a submission)

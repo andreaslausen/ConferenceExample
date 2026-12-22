@@ -13,12 +13,14 @@ using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileUpdat
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkAccepted;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkAssignedToRoom;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkRejected;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkReviewed;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkScheduled;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeDefined;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkUnscheduled;
+using ConferenceExample.Conference.Persistence.EventHandlers.TalkWaitlisted;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotRemoved;
@@ -165,6 +167,18 @@ public static class ConferenceEventSubscriptions
             eventBus,
             scopeFactory,
             nameof(TalkRejectedEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkWaitlistedEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkWaitlistedEvent),
+            (h, e) => h.Handle(e)
+        );
+        SubscribeHandler<ITalkReviewedEventHandler>(
+            eventBus,
+            scopeFactory,
+            nameof(TalkReviewedEvent),
             (h, e) => h.Handle(e)
         );
         SubscribeHandler<ITalkScheduledEventHandler>(

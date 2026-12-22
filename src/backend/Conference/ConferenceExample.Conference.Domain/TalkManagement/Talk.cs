@@ -32,6 +32,8 @@ public class Talk
 
     internal void Reject() => Status = TalkStatus.Rejected;
 
+    internal void Waitlist() => Status = TalkStatus.Waitlisted;
+
     internal void Schedule(Time slot) => Slot = slot;
 
     internal void Unschedule()

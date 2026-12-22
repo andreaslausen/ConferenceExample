@@ -22,6 +22,7 @@ using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
+using ConferenceExample.Talk.Persistence.EventHandlers.TalkWaitlisted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,7 +34,7 @@ namespace ConferenceExample.Talk.Persistence.EventSubscriptions;
 ///
 /// Besides its own events, the Talk BC listens to two other contexts:
 /// the Speaker BC, to learn which speaker profile belongs to which account, and the Conference BC,
-/// to learn what became of a submission (registered, accepted, rejected, or refused outright),
+/// to learn what became of a submission (registered, accepted, rejected, put on the waiting list, or refused outright),
 /// when and where an accepted talk takes place, and which status the conference is in.
 /// It keeps no other copy of their state.
 /// </summary>
@@ -47,6 +48,7 @@ public static class TalkEventSubscriptions
     private const string TalkSubmissionRejectedEventType = "TalkSubmissionRejectedEvent";
     private const string TalkAcceptedEventType = "TalkAcceptedEvent";
     private const string TalkRejectedEventType = "TalkRejectedEvent";
+    private const string TalkWaitlistedEventType = "TalkWaitlistedEvent";
     private const string TalkScheduledEventType = "TalkScheduledEvent";
     private const string TalkAssignedToRoomEventType = "TalkAssignedToRoomEvent";
     private const string TalkUnscheduledEventType = "TalkUnscheduledEvent";
@@ -150,6 +152,13 @@ public static class TalkEventSubscriptions
             eventBus,
             scopeFactory,
             TalkRejectedEventType,
+            (h, e) => h.Handle(e)
+        );
+
+        SubscribeHandler<ITalkWaitlistedEventHandler>(
+            eventBus,
+            scopeFactory,
+            TalkWaitlistedEventType,
             (h, e) => h.Handle(e)
         );
 

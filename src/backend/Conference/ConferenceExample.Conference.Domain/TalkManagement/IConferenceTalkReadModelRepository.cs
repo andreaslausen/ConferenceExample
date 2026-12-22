@@ -8,6 +8,7 @@ public interface IConferenceTalkReadModelRepository
     Task<IReadOnlyList<ConferenceTalkReadModel>> GetByConferenceId(ConferenceId conferenceId);
     Task<(IReadOnlyList<ConferenceTalkReadModel> Items, int TotalCount)> GetByConferenceId(
         ConferenceId conferenceId,
-        PageRequest pageRequest
+        PageRequest pageRequest,
+        ConferenceTalkFilter? filter = null
     );
 }

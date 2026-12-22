@@ -450,6 +450,40 @@ public class Conference : AggregateRoot
     }
 
     /// <summary>
+    /// Puts a talk on the waiting list: neither accepted nor rejected yet. Like the other decisions
+    /// it can be followed by another one (accept or reject) until the program is published. A
+    /// waitlisted talk is not part of the program and cannot be planned.
+    /// </summary>
+    public void WaitlistTalk(TalkId talkId)
+    {
+        EnsureProgramIsNotPublished();
+
+        RaiseEvent(new TalkWaitlistedEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
+    }
+
+    /// <summary>
+    /// Records the organizer's internal assessment of a submission: a rating, a comment, or both.
+    /// It replaces the previous assessment as a whole, so giving neither takes it back. It is the
+    /// organizer's own working note, never shown to the speaker, and has no effect on the decision,
+    /// so it stays possible after the program is published.
+    /// </summary>
+    public void ReviewTalk(TalkId talkId, ReviewRating? rating, ReviewComment? comment)
+    {
+        // Unknown talks are refused (NotPartOfConferenceException -> 404).
+        FindTalk(talkId.Value);
+
+        RaiseEvent(
+            new TalkReviewedEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                talkId.Value,
+                rating?.Value,
+                comment?.Value
+            )
+        );
+    }
+
+    /// <summary>
     /// Places an accepted talk in a time slot, optionally in a room as well. The slot must lie on
     /// the conference days, must not be shorter than the talk's talk type, and the room (the given
     /// one, else the one the talk already has) must be free at that time. Room and slot are
@@ -945,6 +979,9 @@ public class Conference : AggregateRoot
             case TalkRejectedEvent e:
                 FindTalk(e.TalkId).Reject();
                 break;
+            case TalkWaitlistedEvent e:
+                FindTalk(e.TalkId).Waitlist();
+                break;
             case TalkScheduledEvent e:
                 FindTalk(e.TalkId).Schedule(new Time(e.TalkStart, e.TalkEnd));
                 break;
@@ -1038,7 +1075,7 @@ public class Conference : AggregateRoot
     /// </summary>
     private void EnsureProgramIsNotPublished() =>
         EnsureProgramIsNotPublished(
-            "Talks can no longer be accepted, rejected, scheduled or taken out of the schedule."
+            "Talks can no longer be accepted, rejected, put on the waiting list, scheduled or taken out of the schedule."
         );
 
     private void EnsureProgramIsNotPublished(string consequence)
