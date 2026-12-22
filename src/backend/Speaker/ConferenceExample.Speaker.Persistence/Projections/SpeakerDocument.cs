@@ -23,6 +23,15 @@ public class SpeakerDocument
     [BsonElement("biography")]
     public string Biography { get; set; } = string.Empty;
 
+    [BsonElement("company")]
+    public string? Company { get; set; }
+
+    [BsonElement("website")]
+    public string? Website { get; set; }
+
+    [BsonElement("links")]
+    public List<string> Links { get; set; } = new();
+
     [BsonElement("createdAt")]
     public DateTimeOffset CreatedAt { get; set; }
 

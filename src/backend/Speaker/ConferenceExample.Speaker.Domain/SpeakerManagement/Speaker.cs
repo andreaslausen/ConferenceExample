@@ -14,6 +14,11 @@ public class Speaker : AggregateRoot
     public Name Name { get; private set; } = null!;
     public SpeakerBiography Biography { get; private set; } = null!;
 
+    /// <summary>Optional; profiles created before this existed have none.</summary>
+    public SpeakerCompany? Company { get; private set; }
+
+    public SpeakerLinks Links { get; private set; } = SpeakerLinks.None;
+
     private Speaker() { }
 
     public static Speaker LoadFromHistory(IEnumerable<IDomainEvent> events)
@@ -23,8 +28,17 @@ public class Speaker : AggregateRoot
         return speaker;
     }
 
-    public static Speaker Create(SpeakerId id, UserId userId, Name name, SpeakerBiography biography)
+    public static Speaker Create(
+        SpeakerId id,
+        UserId userId,
+        Name name,
+        SpeakerBiography biography,
+        SpeakerCompany? company = null,
+        SpeakerLinks? links = null
+    )
     {
+        links ??= SpeakerLinks.None;
+
         var speaker = new Speaker();
         speaker.RaiseEvent(
             new SpeakerProfileCreatedEvent(
@@ -33,21 +47,37 @@ public class Speaker : AggregateRoot
                 userId.Value,
                 name.FirstName,
                 name.LastName,
-                biography.Content
+                biography.Content,
+                company?.Value,
+                links.Website?.Value,
+                links.Additional.Select(l => l.Value).ToList()
             )
         );
         return speaker;
     }
 
-    public void UpdateProfile(Name name, SpeakerBiography biography)
+    /// <summary>
+    /// Replaces the profile as a whole: a company or links that are not given are taken away.
+    /// </summary>
+    public void UpdateProfile(
+        Name name,
+        SpeakerBiography biography,
+        SpeakerCompany? company = null,
+        SpeakerLinks? links = null
+    )
     {
+        links ??= SpeakerLinks.None;
+
         RaiseEvent(
             new SpeakerProfileUpdatedEvent(
                 Id.Value,
                 DateTimeOffset.UtcNow,
                 name.FirstName,
                 name.LastName,
-                biography.Content
+                biography.Content,
+                company?.Value,
+                links.Website?.Value,
+                links.Additional.Select(l => l.Value).ToList()
             )
         );
     }
@@ -61,11 +91,20 @@ public class Speaker : AggregateRoot
                 UserId = new UserId(new GuidV7(e.UserId));
                 Name = new Name(e.FirstName, e.LastName);
                 Biography = new SpeakerBiography(e.Biography);
+                ApplyContactDetails(e.Company, e.Website, e.Links);
                 break;
             case SpeakerProfileUpdatedEvent e:
                 Name = new Name(e.FirstName, e.LastName);
                 Biography = new SpeakerBiography(e.Biography);
+                ApplyContactDetails(e.Company, e.Website, e.Links);
                 break;
         }
+    }
+
+    // Events from before company and links existed carry neither; they read as "none".
+    private void ApplyContactDetails(string? company, string? website, List<string>? links)
+    {
+        Company = SpeakerCompany.FromOptional(company);
+        Links = SpeakerLinks.FromOptional(website, links);
     }
 }

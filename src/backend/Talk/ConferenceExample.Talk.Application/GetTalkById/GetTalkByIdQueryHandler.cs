@@ -52,7 +52,11 @@ public class GetTalkByIdQueryHandler(
             talk.SpeakerId,
             talk.CoSpeakerIds.ToList(),
             talk.Tags.ToList(),
-            talk.SubmissionCount
+            talk.SubmissionCount,
+            talk.InvitedSpeakerIds ?? [],
+            talk.Language,
+            talk.Level,
+            talk.OrganizerNotes
         );
     }
 }

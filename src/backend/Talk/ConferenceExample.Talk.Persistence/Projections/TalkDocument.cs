@@ -24,8 +24,22 @@ public class TalkDocument
     [BsonRepresentation(BsonType.String)]
     public List<string> CoSpeakerIds { get; set; } = new();
 
+    /// <summary>Speakers invited as co-speaker who have not answered yet.</summary>
+    [BsonElement("invitedSpeakerIds")]
+    [BsonRepresentation(BsonType.String)]
+    public List<string> InvitedSpeakerIds { get; set; } = new();
+
     [BsonElement("tags")]
     public List<string> Tags { get; set; } = new();
+
+    [BsonElement("language")]
+    public string? Language { get; set; }
+
+    [BsonElement("level")]
+    public string? Level { get; set; }
+
+    [BsonElement("organizerNotes")]
+    public string? OrganizerNotes { get; set; }
 
     [BsonElement("submissionCount")]
     public int SubmissionCount { get; set; }

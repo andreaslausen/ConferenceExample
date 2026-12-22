@@ -31,7 +31,9 @@ public class UpdateSpeakerProfileCommandHandler(
 
         speaker.UpdateProfile(
             new Name(command.FirstName, command.LastName),
-            new SpeakerBiography(command.Biography)
+            new SpeakerBiography(command.Biography),
+            SpeakerCompany.FromOptional(command.Company),
+            SpeakerLinks.FromOptional(command.Website, command.Links)
         );
 
         await speakerRepository.Save(speaker);

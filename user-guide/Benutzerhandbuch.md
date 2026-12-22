@@ -59,7 +59,7 @@ Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **
 
 ![Fehlermeldung bei falschem Passwort](screenshots/40-login-fehler.png)
 
-Die Kopfleiste zeigt dir nach der Anmeldung die passenden Bereiche: Organizer sehen **Verwaltung**, Speaker sehen **Profil** und **Meine Talks**. Steht neben **Meine Talks** eine Zahl, gibt es Neuigkeiten zu deinen Talks (Abschnitt 4.5). Mit **Abmelden** beendest du die Sitzung.
+Die Kopfleiste zeigt dir nach der Anmeldung die passenden Bereiche: Organizer sehen **Verwaltung**, Speaker sehen **Profil** und **Meine Talks**. Steht neben **Meine Talks** eine Zahl, gibt es Neuigkeiten zu deinen Talks (Abschnitt 4.5) oder offene Einladungen als Co-Speaker (Abschnitt 4.4). Mit **Abmelden** beendest du die Sitzung.
 
 Wer nicht angemeldet ist und eine geschützte Seite aufruft, wird zur Anmeldung geleitet. Ein Speaker, der eine Organizer-Seite aufruft, sieht die Seite „Kein Zugriff“.
 
@@ -149,8 +149,10 @@ Der Call for Speakers endet nicht von selbst: Auch nach der Einreichungsfrist bl
 Lege zuerst dein Profil an. Nur Speaker mit Profil erscheinen mit Namen bei Talks und im Programm und lassen sich als Co-Speaker finden.
 
 1. Melde dich als Speaker an und klicke in der Kopfleiste auf **Profil**.
-2. Trage Vorname, Nachname und Biografie ein.
+2. Trage Vorname, Nachname und Biografie ein. Optional gibst du die **Firma / Organisation** (bis zu 100 Zeichen), eine **Website** und mit **Link hinzufügen** bis zu drei **weitere Links** an. Ein Link muss eine vollständige Adresse mit `http://` oder `https://` sein (höchstens 200 Zeichen); ein Foto gibt es nicht.
 3. Klicke auf **Speichern**. Die Seite heißt danach „Profil bearbeiten“; hier kannst du es jederzeit ändern.
+
+Firma und Links sieht der Organizer in den Details einer Einreichung, so wie sie beim Einreichen waren; im öffentlichen Programm stehen sie nicht.
 
 ![Profil anlegen](screenshots/11-speaker-profil-anlegen.png)
 
@@ -162,7 +164,7 @@ Lege zuerst dein Profil an. Nur Speaker mit Profil erscheinen mit Namen bei Talk
 
 ![Meine Talks (noch leer)](screenshots/13-meine-talks-leer.png)
 
-2. Trage Titel und Abstract ein. Der Titel darf nicht leer sein. Tags sind optional und werden durch Kommas getrennt, zum Beispiel „Architecture, CQRS“.
+2. Trage Titel und Abstract ein. Der Titel darf nicht leer sein. Tags sind optional und werden durch Kommas getrennt, zum Beispiel „Architecture, CQRS“. Ebenfalls optional sind die **Sprache** (Deutsch oder Englisch), das **Level** (Einsteiger, Fortgeschritten oder Experte) und **Hinweise an den Organizer** (bis zu 2000 Zeichen). Sprache und Level zeigt das öffentliche Programm; die Hinweise sieht nur der Organizer, bei dem du den Talk einreichst.
 3. Klicke auf **Talk anlegen**.
 
 ![Talk anlegen](screenshots/14-talk-anlegen.png)
@@ -197,15 +199,17 @@ Unter **Einreichungen** in der Detailseite des Talks steht bei jeder Einreichung
 
 Zurückziehen lässt sich eine Einreichung mit dem Status **Eingereicht**, **Abgelehnt**, **Warteliste** oder **Nicht möglich**. Ein angenommener Talk bleibt bei der Konferenz, auch vor der Veröffentlichung des Programms, und eine Einreichung mit dem Status **Wird geprüft** erst, wenn die Konferenz sie bestätigt hat. Nur der Owner des Talks kann zurückziehen, nicht ein Co-Speaker.
 
-### 4.4 Co-Speaker hinzufügen
+### 4.4 Co-Speaker einladen
 
 1. Öffne den Talk über **Meine Talks**.
-2. Tippe im Feld **Co-Speaker hinzufügen** mindestens drei Zeichen des Namens.
-3. Klicke in der Trefferliste auf **Hinzufügen**.
+2. Tippe im Feld **Co-Speaker einladen** mindestens drei Zeichen des Namens.
+3. Klicke in der Trefferliste auf **Einladen**.
 
-Der Co-Speaker erscheint sofort in der Liste **Speaker**. Gefunden werden Speaker, die ein Profil angelegt haben.
+Der eingeladene Speaker erscheint in der Liste **Speaker** mit dem Hinweis **Einladung offen**; mit **Zurückziehen** nimmst du die Einladung zurück. Gefunden werden Speaker, die ein Profil angelegt haben. Offene Einladungen zählen zum Maximum von drei Co-Speakern.
 
-Im Programm einer Konferenz stehen die Co-Speaker, die beim Einreichen des Talks eingetragen waren. Wer erst nach dem Einreichen hinzugefügt oder entfernt wird, erreicht eine bereits eingereichte Einreichung nicht mehr.
+Der Eingeladene sieht die Einladung unter **Meine Talks** im Abschnitt **Einladungen** und als Zahl neben **Meine Talks**. Mit **Annehmen** wird er Co-Speaker und sieht den Talk; mit **Ablehnen** bleibt der Talk unverändert, und du kannst ihn später erneut einladen. Solange er nicht zugestimmt hat, erscheint er weder im Programm noch beim Organizer.
+
+Im Programm einer Konferenz stehen die Co-Speaker, die beim Einreichen des Talks zugestimmt hatten. Wer erst nach dem Einreichen zustimmt, hinzugefügt oder entfernt wird, erreicht eine bereits eingereichte Einreichung nicht mehr.
 
 ![Co-Speaker suchen](screenshots/20-co-speaker-suche.png)
 
@@ -231,7 +235,7 @@ Auch nachdem die Konferenz ihr Programm veröffentlicht hat, kannst du den Talk 
 
 1. Öffne die Konferenz und klicke auf die Kachel **Einreichungen**.
 2. Die Tabelle zeigt alle Einreichungen mit Titel, Speaker, Status und deiner Bewertung. Die Reiter **Alle**, **Ausstehend**, **Angenommen**, **Abgelehnt** und **Warteliste** filtern die Liste. Mit **Bewertung** (Alle, ab 1 bis ab 5 Sterne) zeigst du nur Einreichungen ab einer Mindestbewertung, mit **Sortierung** („Beste Bewertung zuerst“) stehen die am besten bewerteten oben und unbewertete am Ende. Filter und Sortierung gelten für die ganze Liste, nicht nur für die angezeigte Seite.
-3. Klicke auf den Titel (oder die Zeile), um die Details der Einreichung zu öffnen: Talk-Typ, Speaker und Co-Speaker mit Biografie, Status, Tags und Abstract. Angezeigt wird der Stand zum Zeitpunkt der Einreichung; spätere Änderungen des Speakers erscheinen hier nicht. Zieht ein Speaker seine Einreichung zurück, verschwindet sie aus dieser Tabelle.
+3. Klicke auf den Titel (oder die Zeile), um die Details der Einreichung zu öffnen: Talk-Typ, Speaker und Co-Speaker mit Biografie, Firma und Links, Sprache und Level, Hinweise des Speakers, Status, Tags und Abstract. Angezeigt wird der Stand zum Zeitpunkt der Einreichung; spätere Änderungen des Speakers erscheinen hier nicht. Zieht ein Speaker seine Einreichung zurück, verschwindet sie aus dieser Tabelle.
 4. Klicke in der Tabelle oder in den Details auf **Annehmen** oder **Ablehnen**. **Annehmen** gilt sofort. **Ablehnen** fragt vorher nach: Im Dialog kannst du eine **Begründung (optional)** von bis zu 1000 Zeichen eingeben und mit **Ablehnen** bestätigen oder mit **Abbrechen** zurückgehen. Die Begründung sieht der Speaker bei seiner Einreichung; du siehst sie in den Details der abgelehnten Einreichung unter **Begründung der Ablehnung**.
 5. Mit **Warteliste** (Tabelle) bzw. **Auf die Warteliste** (Details) stellst du eine Einreichung zurück, ohne sie anzunehmen oder abzulehnen. Sie gilt sofort. Der Speaker sieht den Status **Warteliste**; der Talk gehört nicht zum Programm und lässt sich nicht einplanen. Eine Einreichung auf der Warteliste kannst du später noch annehmen oder ablehnen, und ein angenommener oder abgelehnter Talk lässt sich auf die Warteliste setzen (eine Begründung der Ablehnung entfällt dabei).
 6. In den Details steht unter **Interne Bewertung** eine Bewertung von 1 bis 5 Sternen (ein Klick auf den gewählten Stern nimmt die Bewertung zurück) und ein **Interner Kommentar** von bis zu 2000 Zeichen. **Bewertung speichern** übernimmt beides, auch wenn nur eines von beiden ausgefüllt ist; eine leere Bewertung ohne Kommentar nimmt sie zurück. Bewertung und Kommentar sieht nur der Organizer der Konferenz, nie der Speaker, und sie ändern nichts an der Entscheidung. Sie lassen sich auch nach der Veröffentlichung des Programms noch ändern.
@@ -340,7 +344,7 @@ Besucher brauchen kein Konto.
 2. Klicke auf eine Konferenz.
 3. Die Seite zeigt Name, Zeitraum, Ort, die Webseite der Konferenz und ihre Beschreibung, sofern der Organizer sie angegeben hat. Nimmt die Konferenz Einreichungen an, stehen darunter die Einreichungsfrist und die Hinweise für Speaker. Darunter folgt unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen (Speaker und Co-Speaker) und Talk-Typ. Solange der Organizer das Programm nicht veröffentlicht hat, steht dort „Für diese Konferenz ist noch kein Programm veröffentlicht.“
 4. Liegt das Programm auf mehreren Tagen, steht über der Tabelle je Tag ein Reiter mit Wochentag und Datum (z. B. „Di., 18.05.“). Ein Klick darauf zeigt die Talks dieses Tages unter der Überschrift mit ausgeschriebenem Wochentag („Dienstag, 18.05.2027“). Geöffnet ist zuerst der erste Tag, während der Konferenz der heutige. Bei einem Programm an nur einem Tag gibt es keine Reiter.
-5. Ein Klick auf einen Talk öffnet die Details: Tag, Uhrzeit und Raum, Talk-Typ, Speaker und Co-Speaker, Tags und Abstract. Mit **✕** schließt du sie wieder.
+5. Ein Klick auf einen Talk öffnet die Details: Tag, Uhrzeit und Raum, Talk-Typ, Speaker und Co-Speaker, Sprache und Level (falls angegeben), Tags und Abstract. Mit **✕** schließt du sie wieder.
 6. Mit den Auswahlfeldern **Talk-Typ** und **Tag** über der Tabelle zeigst du nur die passenden Talks. **Alle** hebt die Auswahl wieder auf. Das Feld **Talk-Typ** erscheint erst, wenn die Konferenz mehr als einen Talk-Typ im Programm hat, das Feld **Tag**, sobald ein Talk Tags hat.
 7. **Kalender (.ics)** neben der Überschrift **Programm** lädt das gesamte Programm als iCalendar-Datei herunter (`program.ics`), die sich in gängige Kalenderprogramme importieren lässt. Jeder Talk ist ein Termin mit Raum als Ort sowie Talk-Typ, Speakern und Abstract als Beschreibung. Zeiten stehen in UTC, das Kalenderprogramm rechnet sie in die eigene Zeitzone um.
 

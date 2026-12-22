@@ -3,7 +3,13 @@ import { useNavigate } from "react-router-dom";
 import apiClient from "../shared/api/client";
 import { PageLayout, Breadcrumbs } from "../shared/components/Layout";
 import { useToast } from "../shared/components/useToast";
-import { problemDetail, titleError } from "../shared/lib/validation";
+import { organizerNotesError, problemDetail, titleError } from "../shared/lib/validation";
+import {
+  EMPTY_TALK_DETAILS,
+  optionalValue,
+  type TalkDetailsValue,
+} from "../shared/lib/talkDetails";
+import { TalkDetailsFields } from "../shared/components/TalkDetailsFields";
 
 /**
  * Creating a talk is independent of any conference — a talk exists on its own, and is submitted
@@ -17,13 +23,15 @@ export default function NewTalkPage() {
   const [title, setTitle] = useState("");
   const [abstract, setAbstract] = useState("");
   const [tagsInput, setTagsInput] = useState("");
+  const [details, setDetails] = useState<TalkDetailsValue>(EMPTY_TALK_DETAILS);
   const [submitted, setSubmitted] = useState(false);
   const titleMessage = submitted ? titleError(title) : null;
+  const notesMessage = organizerNotesError(details.organizerNotes);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (titleError(title)) return;
+    if (titleError(title) || notesMessage) return;
     setSubmitting(true);
 
     const tags = tagsInput
@@ -32,7 +40,14 @@ export default function NewTalkPage() {
       .filter(Boolean);
 
     const { error, response } = await apiClient.POST("/api/Talks", {
-      body: { title: title.trim(), abstract, tags },
+      body: {
+        title: title.trim(),
+        abstract,
+        tags,
+        language: optionalValue(details.language),
+        level: optionalValue(details.level),
+        organizerNotes: optionalValue(details.organizerNotes),
+      },
     });
 
     if (error) {
@@ -107,6 +122,8 @@ export default function NewTalkPage() {
           />
           <p className="text-muted-foreground mt-1 text-xs">Kommagetrennt, optional.</p>
         </div>
+
+        <TalkDetailsFields value={details} onChange={setDetails} notesError={notesMessage} />
 
         <button
           type="submit"

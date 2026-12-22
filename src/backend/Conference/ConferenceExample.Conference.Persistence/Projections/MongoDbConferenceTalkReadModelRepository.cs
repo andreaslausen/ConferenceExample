@@ -121,7 +121,9 @@ public class MongoDbConferenceTalkReadModelRepository
                     c.SpeakerId.ToGuid(),
                     c.FirstName,
                     c.LastName,
-                    c.Biography
+                    c.Biography,
+                    c.Company,
+                    c.Links
                 ))
                 .ToList(),
             d.Status,
@@ -133,7 +135,12 @@ public class MongoDbConferenceTalkReadModelRepository
             d.RoomName,
             d.DecisionReason,
             d.Rating,
-            d.ReviewComment
+            d.ReviewComment,
+            d.SpeakerCompany,
+            d.SpeakerLinks,
+            d.Language,
+            d.Level,
+            d.OrganizerNotes
         );
 
     public async Task Save(ConferenceTalkDocument talkDocument)

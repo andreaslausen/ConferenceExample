@@ -107,14 +107,20 @@ The events of the Talk bounded context:
 | `TalkTagAddedEvent`, `TalkTagRemovedEvent`
 | A tag was added to or removed from the talk.
 
+| `CoSpeakerInvitedEvent`, `CoSpeakerInvitationDeclinedEvent`, `CoSpeakerInvitationWithdrawnEvent`
+| The owner invited another speaker as co-speaker, the invited speaker declined, or the owner took the invitation back. Open invitations count towards the maximum of three.
+
 | `CoSpeakerAddedEvent`, `CoSpeakerRemovedEvent`
-| The owner added another speaker as co-speaker (at most three) or removed one again.
+| The invited speaker accepted and became a co-speaker (at most three), or the owner removed one again.
+
+| `TalkDetailsEditedEvent`
+| The language, level or notes for the organizer of the talk were set or changed.
 
 | `TalkDeletedEvent`
 | The speaker withdrew the talk from their own list.
 
 | `TalkSubmittedToConferenceEvent`
-| The speaker submitted the talk to a conference. Carries a *snapshot* of title, abstract, tags and co-speakers (see <<adr-5>>).
+| The speaker submitted the talk to a conference. Carries a *snapshot* of title, abstract, tags, language, level, notes for the organizer and the co-speakers who had agreed (see <<adr-5>>).
 |===
 
 Business rejections are facts too. When a conference turns a submission away, it does not throw — it records a `TalkSubmissionRejectedEvent` with the reason, which the Talk context later projects as a failed submission.

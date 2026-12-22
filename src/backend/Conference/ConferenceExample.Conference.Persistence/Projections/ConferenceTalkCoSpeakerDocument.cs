@@ -21,4 +21,10 @@ public class ConferenceTalkCoSpeakerDocument
 
     [BsonElement("biography")]
     public string Biography { get; set; } = string.Empty;
+
+    [BsonElement("company")]
+    public string? Company { get; set; }
+
+    [BsonElement("links")]
+    public List<string> Links { get; set; } = new();
 }

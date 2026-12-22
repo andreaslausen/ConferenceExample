@@ -1108,7 +1108,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Speaker</code> aggregate</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Holds name and biography and enforces their invariants through its value objects. Raises <code>SpeakerProfileCreatedEvent</code> and <code>SpeakerProfileUpdatedEvent</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Holds name and biography and the optional company, website and links, and enforces their invariants through its value objects (<code>SpeakerCompany</code>, <code>SpeakerLink</code>, <code>SpeakerLinks</code>). Raises <code>SpeakerProfileCreatedEvent</code> and <code>SpeakerProfileUpdatedEvent</code>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>ISpeakerLookup</code></p></td>
@@ -1125,7 +1125,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tbody>
 </table>
 <div class="paragraph">
-<p><strong>Interfaces to other contexts:</strong> Talk consumes <code>SpeakerProfileCreatedEvent</code> to learn which profile belongs to which account. Conference consumes both events to hold the speaker&#8217;s name and biography for submission snapshots.</p>
+<p><strong>Interfaces to other contexts:</strong> Talk consumes <code>SpeakerProfileCreatedEvent</code> to learn which profile belongs to which account. Conference consumes both events to hold the speaker&#8217;s name, biography, company and links for submission snapshots.</p>
 </div>
 </div>
 <div class="sect3">
@@ -1441,8 +1441,16 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <td class="tableblock halign-left valign-top"><p class="tableblock">A tag was added to or removed from the talk.</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CoSpeakerInvitedEvent</code>, <code>CoSpeakerInvitationDeclinedEvent</code>, <code>CoSpeakerInvitationWithdrawnEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The owner invited another speaker as co-speaker, the invited speaker declined, or the owner took the invitation back. Open invitations count towards the maximum of three.</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>CoSpeakerAddedEvent</code>, <code>CoSpeakerRemovedEvent</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The owner added another speaker as co-speaker (at most three) or removed one again.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The invited speaker accepted and became a co-speaker (at most three), or the owner removed one again.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkDetailsEditedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The language, level or notes for the organizer of the talk were set or changed.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkDeletedEvent</code></p></td>
@@ -1450,7 +1458,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkSubmittedToConferenceEvent</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">The speaker submitted the talk to a conference. Carries a <strong>snapshot</strong> of title, abstract, tags and co-speakers (see <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a>).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The speaker submitted the talk to a conference. Carries a <strong>snapshot</strong> of title, abstract, tags, language, level, notes for the organizer and the co-speakers who had agreed (see <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a>).</p></td>
 </tr>
 </tbody>
 </table>
@@ -2778,7 +2786,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-21 12:02:56 UTC
+Last updated 2026-12-21 12:13:06 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

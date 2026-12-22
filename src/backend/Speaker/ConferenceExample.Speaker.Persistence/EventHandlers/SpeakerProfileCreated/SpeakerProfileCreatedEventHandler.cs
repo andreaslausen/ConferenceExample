@@ -20,6 +20,9 @@ public class SpeakerProfileCreatedEventHandler(ISpeakerDocumentRepository docume
             FirstName = payload.FirstName,
             LastName = payload.LastName,
             Biography = payload.Biography,
+            Company = payload.Company,
+            Website = payload.Website,
+            Links = payload.Links ?? [],
             CreatedAt = storedEvent.OccurredAt,
             LastModifiedAt = storedEvent.OccurredAt,
             Version = storedEvent.Version,
@@ -28,5 +31,14 @@ public class SpeakerProfileCreatedEventHandler(ISpeakerDocumentRepository docume
         await documentRepository.Save(newDocument);
     }
 
-    private record Payload(Guid UserId, string FirstName, string LastName, string Biography);
+    // Company, website and links are missing from events stored before they existed.
+    private record Payload(
+        Guid UserId,
+        string FirstName,
+        string LastName,
+        string Biography,
+        string? Company = null,
+        string? Website = null,
+        List<string>? Links = null
+    );
 }

@@ -14,8 +14,12 @@ namespace ConferenceExample.Talk.Domain.TalkManagement.Events;
 /// BC snapshots those from its own speaker projection when it registers the submission, so the
 /// Talk BC never has to read another context's profile data to raise one of its own events.
 ///
+/// <c>Language</c>, <c>Level</c> and <c>OrganizerNotes</c> are the talk's optional details at that
+/// moment (names of <see cref="TalkLanguage"/> and <see cref="TalkLevel"/>); the notes are for the
+/// organizer's eyes only.
+///
 /// Events stored before co-speakers existed have no <c>CoSpeakerIds</c>; consumers must treat a
-/// missing list as empty.
+/// missing list as empty. Events from before the details existed have none of them.
 /// </summary>
 public record TalkSubmittedToConferenceEvent(
     Guid AggregateId,
@@ -26,5 +30,8 @@ public record TalkSubmittedToConferenceEvent(
     string Title,
     string Abstract,
     List<string> Tags,
-    List<Guid> CoSpeakerIds
+    List<Guid> CoSpeakerIds,
+    string? Language = null,
+    string? Level = null,
+    string? OrganizerNotes = null
 ) : IDomainEvent;

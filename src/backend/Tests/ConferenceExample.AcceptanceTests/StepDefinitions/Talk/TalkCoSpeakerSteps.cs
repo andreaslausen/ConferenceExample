@@ -3,10 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.API.Controllers;
-using ConferenceExample.Talk.Application.AddCoSpeaker;
 using ConferenceExample.Talk.Application.EditTalk;
+using ConferenceExample.Talk.Application.GetCoSpeakerInvitations;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
+using ConferenceExample.Talk.Application.GetTalkNotifications;
+using ConferenceExample.Talk.Application.InviteCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,8 +20,8 @@ using ConferenceTalkRepository = ConferenceExample.Conference.Persistence.Projec
 namespace ConferenceExample.AcceptanceTests.StepDefinitions.Talk;
 
 /// <summary>
-/// Co-speakers: the owner adds and removes them, they see the talk read-only, and a submission
-/// carries a snapshot of everyone involved to the conference.
+/// Co-speakers: the owner invites them, they become co-speakers by accepting, they see the talk
+/// read-only, and a submission carries a snapshot of everyone involved to the conference.
 /// </summary>
 [Binding]
 public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
@@ -29,42 +31,101 @@ public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
         PropertyNameCaseInsensitive = true,
     };
 
-    [Given("the speaker has added the other speaker as co-speaker")]
-    public async Task GivenTheSpeakerHasAddedTheOtherSpeakerAsCoSpeaker()
+    [Given("the speaker has invited the other speaker as co-speaker")]
+    public async Task GivenTheSpeakerHasInvitedTheOtherSpeaker()
     {
-        await AddKnownCoSpeaker(state.OtherSpeakerId);
+        await InviteKnownCoSpeaker(state.OtherSpeakerId);
         Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
-    [Given("the speaker has added further speaker {int} as co-speaker")]
-    public async Task GivenTheSpeakerHasAddedFurtherSpeakerAsCoSpeaker(int number)
+    [Given("the speaker has invited further speaker {int} as co-speaker")]
+    public async Task GivenTheSpeakerHasInvitedFurtherSpeaker(int number)
     {
-        await AddKnownCoSpeaker(state.FurtherSpeakers[number - 1].SpeakerId);
+        await InviteKnownCoSpeaker(state.FurtherSpeakers[number - 1].SpeakerId);
         Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
-    [When("the speaker adds the other speaker as co-speaker")]
-    public async Task WhenTheSpeakerAddsTheOtherSpeakerAsCoSpeaker()
+    [Given("the other speaker has accepted the invitation")]
+    public async Task GivenTheOtherSpeakerHasAcceptedTheInvitation()
     {
-        await AddKnownCoSpeaker(state.OtherSpeakerId);
+        state.SignInAsOtherSpeaker();
+        await AnswerInvitation("accept");
+        Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
-    [When("the speaker adds further speaker {int} as co-speaker")]
-    public async Task WhenTheSpeakerAddsFurtherSpeakerAsCoSpeaker(int number)
+    [Given("further speaker {int} has accepted the invitation")]
+    public async Task GivenFurtherSpeakerHasAcceptedTheInvitation(int number)
     {
-        await AddKnownCoSpeaker(state.FurtherSpeakers[number - 1].SpeakerId);
+        state.SignInAsFurtherSpeaker(number);
+        await AnswerInvitation("accept");
+        Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
-    [When("the speaker adds themselves as co-speaker")]
-    public async Task WhenTheSpeakerAddsThemselvesAsCoSpeaker()
+    [Given("the other speaker has declined the invitation")]
+    public async Task GivenTheOtherSpeakerHasDeclinedTheInvitation()
     {
-        await AddCoSpeaker(state.SpeakerId);
+        state.SignInAsOtherSpeaker();
+        await AnswerInvitation("decline");
+        Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
-    [When("the speaker adds a speaker without a profile as co-speaker")]
-    public async Task WhenTheSpeakerAddsASpeakerWithoutAProfileAsCoSpeaker()
+    [When("the speaker invites the other speaker as co-speaker")]
+    public async Task WhenTheSpeakerInvitesTheOtherSpeaker()
     {
-        await AddCoSpeaker(Guid.CreateVersion7());
+        await InviteKnownCoSpeaker(state.OtherSpeakerId);
+    }
+
+    [When("the speaker invites further speaker {int} as co-speaker")]
+    public async Task WhenTheSpeakerInvitesFurtherSpeaker(int number)
+    {
+        await InviteKnownCoSpeaker(state.FurtherSpeakers[number - 1].SpeakerId);
+    }
+
+    [When("the speaker invites themselves as co-speaker")]
+    public async Task WhenTheSpeakerInvitesThemselves()
+    {
+        await InviteCoSpeaker(state.SpeakerId);
+    }
+
+    [When("the speaker invites a speaker without a profile as co-speaker")]
+    public async Task WhenTheSpeakerInvitesASpeakerWithoutAProfile()
+    {
+        await InviteCoSpeaker(Guid.CreateVersion7());
+    }
+
+    [When("the other speaker accepts the invitation")]
+    public async Task WhenTheOtherSpeakerAcceptsTheInvitation()
+    {
+        state.SignInAsOtherSpeaker();
+        await AnswerInvitation("accept");
+    }
+
+    [When("the other speaker declines the invitation")]
+    public async Task WhenTheOtherSpeakerDeclinesTheInvitation()
+    {
+        state.SignInAsOtherSpeaker();
+        await AnswerInvitation("decline");
+    }
+
+    [When("further speaker {int} accepts the invitation")]
+    public async Task WhenFurtherSpeakerAcceptsTheInvitation(int number)
+    {
+        state.SignInAsFurtherSpeaker(number);
+        await AnswerInvitation("accept");
+    }
+
+    [When("the speaker accepts the invitation")]
+    public async Task WhenTheSpeakerAcceptsTheInvitation()
+    {
+        state.SignInAsSpeaker();
+        await AnswerInvitation("accept");
+    }
+
+    [When("the speaker withdraws the invitation of the other speaker")]
+    public async Task WhenTheSpeakerWithdrawsTheInvitation()
+    {
+        state.SignInAsSpeaker();
+        await RemoveCoSpeaker(state.OtherSpeakerId);
     }
 
     [When("the speaker removes the other speaker as co-speaker")]
@@ -103,14 +164,14 @@ public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
         );
     }
 
-    [When("the other speaker tries to add further speaker {int} as co-speaker")]
-    public async Task WhenTheOtherSpeakerTriesToAddFurtherSpeaker(int number)
+    [When("the other speaker tries to invite further speaker {int} as co-speaker")]
+    public async Task WhenTheOtherSpeakerTriesToInviteFurtherSpeaker(int number)
     {
         state.SignInAsOtherSpeaker();
 
         state.LastResponse = await httpClient.PostAsJsonAsync(
             $"/api/talks/{state.TalkId}/co-speakers",
-            new AddCoSpeakerDto(state.FurtherSpeakers[number - 1].SpeakerId)
+            new InviteCoSpeakerDto(state.FurtherSpeakers[number - 1].SpeakerId)
         );
     }
 
@@ -155,6 +216,104 @@ public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
             $"GET /api/talks/{state.TalkId} returning {expectedCount} co-speaker(s)"
         );
         Assert.Equal(expectedCount, talk.CoSpeakerIds.Count);
+    }
+
+    [Then("the talk has {int} pending invitation(s)")]
+    public async Task ThenTheTalkHasPendingInvitations(int expectedCount)
+    {
+        // Straight from the database — confirms the projection landed in MongoDB.
+        var document = await Eventually.Succeeds(
+            async () =>
+            {
+                using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+                var repository =
+                    scope.ServiceProvider.GetRequiredService<ITalkDocumentRepository>();
+                var stored = await repository.GetById(state.TalkId);
+                return stored?.InvitedSpeakerIds.Count == expectedCount ? stored : null;
+            },
+            $"Talk {state.TalkId} having {expectedCount} pending invitation(s) in the database"
+        );
+        Assert.Equal(expectedCount, document.InvitedSpeakerIds.Count);
+
+        // And through the API's own read path.
+        state.SignInAsSpeaker();
+        var talk = await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync($"/api/talks/{state.TalkId}");
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var body = await response.Content.ReadFromJsonAsync<GetTalkByIdDto>(
+                    ResponseJsonOptions
+                );
+                return body?.InvitedSpeakerIds.Count == expectedCount ? body : null;
+            },
+            $"GET /api/talks/{state.TalkId} returning {expectedCount} pending invitation(s)"
+        );
+        Assert.Equal(expectedCount, talk.InvitedSpeakerIds.Count);
+    }
+
+    [Then("the other speaker eventually sees an invitation to the talk titled {string}")]
+    public async Task ThenTheOtherSpeakerSeesAnInvitation(string title)
+    {
+        state.SignInAsOtherSpeaker();
+
+        var invitation = await Eventually.Succeeds(
+            async () => (await GetInvitations()).FirstOrDefault(i => i.TalkId == state.TalkId),
+            $"An invitation to talk {state.TalkId} appearing for the other speaker"
+        );
+
+        Assert.Equal(title, invitation.Title);
+        Assert.Equal(state.SpeakerId, invitation.OwnerSpeakerId);
+    }
+
+    [Then("the other speaker eventually has no invitations")]
+    public async Task ThenTheOtherSpeakerHasNoInvitations()
+    {
+        // Wait for the projection first, otherwise "not listed yet" would pass for the wrong reason.
+        await Eventually.Succeeds(
+            async () =>
+            {
+                using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+                var repository =
+                    scope.ServiceProvider.GetRequiredService<ITalkDocumentRepository>();
+                var stored = await repository.GetById(state.TalkId);
+                return
+                    stored is not null
+                    && !stored.InvitedSpeakerIds.Contains(state.OtherSpeakerId.ToString())
+                    ? stored
+                    : null;
+            },
+            $"Talk {state.TalkId} dropping the other speaker's invitation in the database"
+        );
+
+        state.SignInAsOtherSpeaker();
+        Assert.Empty(await GetInvitations());
+    }
+
+    [Then("the other speaker is told about {int} invitation(s)")]
+    public async Task ThenTheOtherSpeakerIsToldAboutInvitations(int expectedCount)
+    {
+        state.SignInAsOtherSpeaker();
+
+        var notifications = await Eventually.Succeeds(
+            async () =>
+            {
+                var response = await httpClient.GetAsync("/api/talks/notifications");
+                if (response.StatusCode != HttpStatusCode.OK)
+                    return null;
+
+                var body = await response.Content.ReadFromJsonAsync<GetTalkNotificationsDto>(
+                    ResponseJsonOptions
+                );
+                return body?.InvitationCount == expectedCount ? body : null;
+            },
+            $"The other speaker's notifications counting {expectedCount} invitation(s)"
+        );
+
+        // An invitation is not news about a decision or a schedule.
+        Assert.Equal(0, notifications.NewCount);
     }
 
     [Then("the other speaker eventually sees the talk in their talks as a co-speaker")]
@@ -242,6 +401,16 @@ public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
         Assert.Contains(expectedName, body, StringComparison.Ordinal);
     }
 
+    [Then("the conference has the talk without co-speakers")]
+    public async Task ThenTheConferenceHasTheTalkWithoutCoSpeakers()
+    {
+        var document = await WaitForConferenceTalk();
+        Assert.Empty(document.CoSpeakers);
+
+        var body = await GetConferenceTalksBody(_ => true);
+        Assert.DoesNotContain("John Smith", body, StringComparison.Ordinal);
+    }
+
     [Then("the conference still has the talk with exactly the co-speaker {string}")]
     public async Task ThenTheConferenceStillHasTheTalkWithExactlyTheCoSpeaker(string expectedName)
     {
@@ -258,19 +427,29 @@ public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
     }
 
     // For co-speakers who do have a profile: the Talk context only accepts them once it knows them.
-    private async Task AddKnownCoSpeaker(Guid coSpeakerId)
+    private async Task InviteKnownCoSpeaker(Guid coSpeakerId)
     {
         await SpeakerReplication.WaitUntilTalkContextKnows(coSpeakerId);
-        await AddCoSpeaker(coSpeakerId);
+        await InviteCoSpeaker(coSpeakerId);
     }
 
-    private async Task AddCoSpeaker(Guid coSpeakerId)
+    private async Task InviteCoSpeaker(Guid coSpeakerId)
     {
         state.SignInAsSpeaker();
 
         state.LastResponse = await httpClient.PostAsJsonAsync(
             $"/api/talks/{state.TalkId}/co-speakers",
-            new AddCoSpeakerDto(coSpeakerId)
+            new InviteCoSpeakerDto(coSpeakerId)
+        );
+    }
+
+    // The invited speaker must be signed in already.
+    private async Task AnswerInvitation(string answer)
+    {
+        // The invitation is projected asynchronously; answering is possible from the event store at once.
+        state.LastResponse = await httpClient.PostAsync(
+            $"/api/talks/{state.TalkId}/invitation/{answer}",
+            null
         );
     }
 
@@ -279,6 +458,17 @@ public class TalkCoSpeakerSteps(HttpClient httpClient, ScenarioState state)
         state.LastResponse = await httpClient.DeleteAsync(
             $"/api/talks/{state.TalkId}/co-speakers/{coSpeakerId}"
         );
+    }
+
+    private async Task<IReadOnlyList<GetCoSpeakerInvitationsDto>> GetInvitations()
+    {
+        var response = await httpClient.GetAsync("/api/talks/invitations");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var invitations = await response.Content.ReadFromJsonAsync<
+            List<GetCoSpeakerInvitationsDto>
+        >(ResponseJsonOptions);
+        return invitations ?? [];
     }
 
     private async Task<GetMyTalksDto?> FindInMyTalks(Guid talkId)

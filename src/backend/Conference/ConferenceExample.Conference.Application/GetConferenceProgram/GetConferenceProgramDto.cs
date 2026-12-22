@@ -12,5 +12,7 @@ public record GetConferenceProgramDto(
     string Abstract,
     Guid TalkTypeId,
     string TalkTypeName,
-    IReadOnlyList<string> Tags
+    IReadOnlyList<string> Tags,
+    string? Language = null,
+    string? Level = null
 );

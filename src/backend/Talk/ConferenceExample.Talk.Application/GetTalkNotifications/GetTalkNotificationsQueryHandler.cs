@@ -6,7 +6,7 @@ namespace ConferenceExample.Talk.Application.GetTalkNotifications;
 /// <summary>
 /// Answers "is there news for me?" for the badge in the navigation: how many submissions of the
 /// speaker's talks (as owner or co-speaker) were decided or rescheduled since the speaker last
-/// looked at the talk.
+/// looked at the talk, and how many invitations to co-speak a talk wait for an answer.
 /// </summary>
 public class GetTalkNotificationsQueryHandler(
     ITalkReadModelRepository talkReadModelRepository,
@@ -40,6 +40,8 @@ public class GetTalkNotificationsQueryHandler(
                 || TalkNotifications.IsNew(submission.ScheduleChangedAt, seen);
         });
 
-        return new GetTalkNotificationsDto(newCount);
+        var invitations = await talkReadModelRepository.GetInvitedTo(speakerId);
+
+        return new GetTalkNotificationsDto(newCount, invitations.Count);
     }
 }

@@ -11,9 +11,11 @@ namespace ConferenceExample.Talk.Domain.TalkManagement;
 /// on its own, and can be submitted to any number of conferences; each submission freezes the
 /// talk's content — and its co-speakers — at that moment.
 ///
-/// The owner can add up to <see cref="MaxCoSpeakers"/> co-speakers. Which speakers may do so is an
-/// authorization question for the application layer; the aggregate enforces only the rules about
-/// the co-speaker list itself.
+/// The owner can invite up to <see cref="MaxCoSpeakers"/> co-speakers (pending invitations count). A
+/// speaker becomes a co-speaker only by accepting the invitation; until then they are not part of
+/// the talk, so a submission never names them. Which speakers may do what is an authorization
+/// question for the application layer; the aggregate enforces only the rules about the
+/// invitations and the co-speaker list itself.
 /// </summary>
 public class Talk : AggregateRoot
 {
@@ -21,6 +23,7 @@ public class Talk : AggregateRoot
 
     private readonly List<TalkTag> _tags = [];
     private readonly List<SpeakerId> _coSpeakerIds = [];
+    private readonly List<SpeakerId> _invitedSpeakerIds = [];
     private readonly List<TalkSubmission> _submissions = [];
 
     public TalkId Id { get; private set; } = null!;
@@ -29,6 +32,12 @@ public class Talk : AggregateRoot
     public SpeakerId SpeakerId { get; private set; } = null!;
     public bool IsDeleted { get; private set; }
     public IReadOnlyList<SpeakerId> CoSpeakerIds => _coSpeakerIds;
+
+    /// <summary>Speakers who were invited as co-speaker and have not answered yet.</summary>
+    public IReadOnlyList<SpeakerId> InvitedSpeakerIds => _invitedSpeakerIds;
+
+    /// <summary>Optional language, level and notes for the organizer.</summary>
+    public TalkDetails Details { get; private set; } = TalkDetails.None;
     public IReadOnlyList<TalkTag> Tags => _tags;
     public IReadOnlyList<TalkSubmission> Submissions => _submissions;
 
@@ -46,9 +55,12 @@ public class Talk : AggregateRoot
         TalkTitle title,
         Abstract @abstract,
         IEnumerable<TalkTag> tags,
-        SpeakerId speakerId
+        SpeakerId speakerId,
+        TalkDetails? details = null
     )
     {
+        details ??= TalkDetails.None;
+
         ArgumentNullException.ThrowIfNull(tags);
         EnsureTitleIsNotBlank(title);
 
@@ -60,7 +72,10 @@ public class Talk : AggregateRoot
                 title.Title,
                 @abstract.Content,
                 speakerId.Value,
-                tags.Select(t => t.Tag).ToList()
+                tags.Select(t => t.Tag).ToList(),
+                details.Language?.ToString(),
+                details.Level?.ToString(),
+                details.Notes?.Value
             )
         );
         return talk;
@@ -84,6 +99,22 @@ public class Talk : AggregateRoot
         }
     }
 
+    /// <summary>Replaces language, level and notes for the organizer as a whole.</summary>
+    public void EditDetails(TalkDetails details)
+    {
+        EnsureNotDeleted();
+
+        RaiseEvent(
+            new TalkDetailsEditedEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                details.Language?.ToString(),
+                details.Level?.ToString(),
+                details.Notes?.Value
+            )
+        );
+    }
+
     public void EditAbstract(Abstract @abstract)
     {
         EnsureNotDeleted();
@@ -105,7 +136,12 @@ public class Talk : AggregateRoot
         RaiseEvent(new TalkTagRemovedEvent(Id.Value, DateTimeOffset.UtcNow, tag.Tag));
     }
 
-    public void AddCoSpeaker(SpeakerId coSpeakerId)
+    /// <summary>
+    /// Invites another speaker to be a co-speaker. The speaker is not a co-speaker before they
+    /// accept (<see cref="AcceptCoSpeakerInvitation"/>). Pending invitations count towards
+    /// <see cref="MaxCoSpeakers"/>.
+    /// </summary>
+    public void InviteCoSpeaker(SpeakerId coSpeakerId)
     {
         EnsureNotDeleted();
 
@@ -123,19 +159,64 @@ public class Talk : AggregateRoot
             );
         }
 
-        if (_coSpeakerIds.Count >= MaxCoSpeakers)
+        if (_invitedSpeakerIds.Contains(coSpeakerId))
         {
             throw new DomainException(
-                $"Talk '{Id.Value}' already has the maximum of {MaxCoSpeakers} co-speakers."
+                $"Speaker '{coSpeakerId.Value}' has already been invited to talk '{Id.Value}'."
             );
         }
+
+        if (_coSpeakerIds.Count + _invitedSpeakerIds.Count >= MaxCoSpeakers)
+        {
+            throw new DomainException(
+                $"Talk '{Id.Value}' already has the maximum of {MaxCoSpeakers} co-speakers and invitations."
+            );
+        }
+
+        RaiseEvent(new CoSpeakerInvitedEvent(Id.Value, DateTimeOffset.UtcNow, coSpeakerId.Value));
+    }
+
+    /// <summary>
+    /// The invited speaker agrees: they become a co-speaker. This is the same <c>CoSpeakerAddedEvent</c>
+    /// that co-speakers were added with before invitations existed, so older talks read the same.
+    /// </summary>
+    public void AcceptCoSpeakerInvitation(SpeakerId coSpeakerId)
+    {
+        EnsureNotDeleted();
+        EnsureInvited(coSpeakerId);
 
         RaiseEvent(new CoSpeakerAddedEvent(Id.Value, DateTimeOffset.UtcNow, coSpeakerId.Value));
     }
 
+    /// <summary>The invited speaker refuses; the invitation is gone and the place is free again.</summary>
+    public void DeclineCoSpeakerInvitation(SpeakerId coSpeakerId)
+    {
+        EnsureNotDeleted();
+        EnsureInvited(coSpeakerId);
+
+        RaiseEvent(
+            new CoSpeakerInvitationDeclinedEvent(Id.Value, DateTimeOffset.UtcNow, coSpeakerId.Value)
+        );
+    }
+
+    /// <summary>
+    /// Takes a co-speaker off the talk, or withdraws an invitation that has not been answered yet.
+    /// </summary>
     public void RemoveCoSpeaker(SpeakerId coSpeakerId)
     {
         EnsureNotDeleted();
+
+        if (_invitedSpeakerIds.Contains(coSpeakerId))
+        {
+            RaiseEvent(
+                new CoSpeakerInvitationWithdrawnEvent(
+                    Id.Value,
+                    DateTimeOffset.UtcNow,
+                    coSpeakerId.Value
+                )
+            );
+            return;
+        }
 
         if (!_coSpeakerIds.Contains(coSpeakerId))
         {
@@ -168,6 +249,16 @@ public class Talk : AggregateRoot
         }
 
         RaiseEvent(new TalkSeenBySpeakerEvent(Id.Value, seenAt, speakerId.Value));
+    }
+
+    private void EnsureInvited(SpeakerId coSpeakerId)
+    {
+        if (!_invitedSpeakerIds.Contains(coSpeakerId))
+        {
+            throw new DomainException(
+                $"Speaker '{coSpeakerId.Value}' has not been invited to talk '{Id.Value}'."
+            );
+        }
     }
 
     /// <summary>
@@ -203,7 +294,10 @@ public class Talk : AggregateRoot
                 Title.Title,
                 Abstract.Content,
                 _tags.Select(t => t.Tag).ToList(),
-                _coSpeakerIds.Select(s => s.Value.Value).ToList()
+                _coSpeakerIds.Select(s => s.Value.Value).ToList(),
+                Details.Language?.ToString(),
+                Details.Level?.ToString(),
+                Details.Notes?.Value
             )
         );
     }
@@ -244,6 +338,10 @@ public class Talk : AggregateRoot
                 Abstract = new Abstract(e.Abstract);
                 SpeakerId = new SpeakerId(new GuidV7(e.SpeakerId));
                 _tags.AddRange(e.Tags.Select(t => new TalkTag(t)));
+                Details = TalkDetails.FromOptional(e.Language, e.Level, e.OrganizerNotes);
+                break;
+            case TalkDetailsEditedEvent e:
+                Details = TalkDetails.FromOptional(e.Language, e.Level, e.OrganizerNotes);
                 break;
             case TalkTitleEditedEvent e:
                 Title = new TalkTitle(e.Title);
@@ -257,7 +355,18 @@ public class Talk : AggregateRoot
             case TalkTagRemovedEvent e:
                 _tags.RemoveAll(t => t.Tag == e.Tag);
                 break;
+            case CoSpeakerInvitedEvent e:
+                _invitedSpeakerIds.Add(new SpeakerId(new GuidV7(e.CoSpeakerId)));
+                break;
+            case CoSpeakerInvitationDeclinedEvent e:
+                _invitedSpeakerIds.Remove(new SpeakerId(new GuidV7(e.CoSpeakerId)));
+                break;
+            case CoSpeakerInvitationWithdrawnEvent e:
+                _invitedSpeakerIds.Remove(new SpeakerId(new GuidV7(e.CoSpeakerId)));
+                break;
             case CoSpeakerAddedEvent e:
+                // Also the answer to an invitation; events from before invitations existed have none.
+                _invitedSpeakerIds.Remove(new SpeakerId(new GuidV7(e.CoSpeakerId)));
                 _coSpeakerIds.Add(new SpeakerId(new GuidV7(e.CoSpeakerId)));
                 break;
             case CoSpeakerRemovedEvent e:

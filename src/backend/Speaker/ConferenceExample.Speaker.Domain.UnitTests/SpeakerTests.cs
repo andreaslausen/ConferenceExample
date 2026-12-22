@@ -107,6 +107,183 @@ public class SpeakerTests
     }
 
     [Fact]
+    public void Create_WithoutCompanyAndLinks_HasNone()
+    {
+        // Act
+        var speaker = CreateSpeaker();
+
+        // Assert
+        Assert.Null(speaker.Company);
+        Assert.Null(speaker.Links.Website);
+        Assert.Empty(speaker.Links.Additional);
+        var created = Assert.IsType<SpeakerProfileCreatedEvent>(
+            Assert.Single(speaker.GetUncommittedEvents())
+        );
+        Assert.Null(created.Company);
+        Assert.Null(created.Website);
+        Assert.Empty(created.Links!);
+    }
+
+    [Fact]
+    public void Create_WithCompanyAndLinks_KeepsThemAndRaisesThemWithTheEvent()
+    {
+        // Act
+        var speaker = SpeakerAggregate.Create(
+            new SpeakerId(GuidV7.NewGuid()),
+            new UserId(GuidV7.NewGuid()),
+            new Name("Jane", "Doe"),
+            new SpeakerBiography("Speaker bio"),
+            new SpeakerCompany("Example GmbH"),
+            SpeakerLinks.FromOptional("https://example.com", ["https://blog.example.com"])
+        );
+
+        // Assert
+        Assert.Equal("Example GmbH", speaker.Company?.Value);
+        Assert.Equal("https://example.com", speaker.Links.Website?.Value);
+        Assert.Equal("https://blog.example.com", Assert.Single(speaker.Links.Additional).Value);
+        var created = Assert.IsType<SpeakerProfileCreatedEvent>(
+            Assert.Single(speaker.GetUncommittedEvents())
+        );
+        Assert.Equal("Example GmbH", created.Company);
+        Assert.Equal("https://example.com", created.Website);
+        Assert.Equal(["https://blog.example.com"], created.Links);
+    }
+
+    [Fact]
+    public void UpdateProfile_ReplacesCompanyAndLinksAsAWhole()
+    {
+        // Arrange
+        var speaker = SpeakerAggregate.Create(
+            new SpeakerId(GuidV7.NewGuid()),
+            new UserId(GuidV7.NewGuid()),
+            new Name("Jane", "Doe"),
+            new SpeakerBiography("Speaker bio"),
+            new SpeakerCompany("Example GmbH"),
+            SpeakerLinks.FromOptional("https://example.com", ["https://blog.example.com"])
+        );
+        speaker.ClearUncommittedEvents();
+
+        // Act
+        speaker.UpdateProfile(
+            new Name("Jane", "Doe"),
+            new SpeakerBiography("Speaker bio"),
+            new SpeakerCompany("Other AG"),
+            SpeakerLinks.FromOptional(null, ["https://social.example.com/jane"])
+        );
+
+        // Assert
+        Assert.Equal("Other AG", speaker.Company?.Value);
+        Assert.Null(speaker.Links.Website);
+        Assert.Equal(
+            "https://social.example.com/jane",
+            Assert.Single(speaker.Links.Additional).Value
+        );
+        var updated = Assert.IsType<SpeakerProfileUpdatedEvent>(
+            Assert.Single(speaker.GetUncommittedEvents())
+        );
+        Assert.Equal("Other AG", updated.Company);
+        Assert.Null(updated.Website);
+        Assert.Equal(["https://social.example.com/jane"], updated.Links);
+    }
+
+    [Fact]
+    public void UpdateProfile_WithoutCompanyAndLinks_TakesThemAway()
+    {
+        // Arrange
+        var speaker = SpeakerAggregate.Create(
+            new SpeakerId(GuidV7.NewGuid()),
+            new UserId(GuidV7.NewGuid()),
+            new Name("Jane", "Doe"),
+            new SpeakerBiography("Speaker bio"),
+            new SpeakerCompany("Example GmbH"),
+            SpeakerLinks.FromOptional("https://example.com", [])
+        );
+        speaker.ClearUncommittedEvents();
+
+        // Act
+        speaker.UpdateProfile(new Name("Jane", "Doe"), new SpeakerBiography("Speaker bio"));
+
+        // Assert
+        Assert.Null(speaker.Company);
+        Assert.Null(speaker.Links.Website);
+        Assert.Empty(speaker.Links.Additional);
+        var updated = Assert.IsType<SpeakerProfileUpdatedEvent>(
+            Assert.Single(speaker.GetUncommittedEvents())
+        );
+        Assert.Null(updated.Company);
+        Assert.Null(updated.Website);
+        Assert.Empty(updated.Links!);
+    }
+
+    [Fact]
+    public void LoadFromHistory_ReplaysCompanyAndLinks()
+    {
+        // Arrange
+        var speakerId = GuidV7.NewGuid();
+        var created = new SpeakerProfileCreatedEvent(
+            speakerId,
+            DateTimeOffset.UtcNow,
+            GuidV7.NewGuid(),
+            "Jane",
+            "Doe",
+            "Speaker bio",
+            "Example GmbH",
+            "https://example.com",
+            ["https://blog.example.com"]
+        );
+        var updated = new SpeakerProfileUpdatedEvent(
+            speakerId,
+            DateTimeOffset.UtcNow,
+            "Jane",
+            "Doe",
+            "Speaker bio",
+            "Other AG",
+            null,
+            ["https://social.example.com/jane"]
+        );
+
+        // Act
+        var afterCreate = SpeakerAggregate.LoadFromHistory([created]);
+        var afterUpdate = SpeakerAggregate.LoadFromHistory([created, updated]);
+
+        // Assert
+        Assert.Equal("Example GmbH", afterCreate.Company?.Value);
+        Assert.Equal("https://example.com", afterCreate.Links.Website?.Value);
+        Assert.Equal("https://blog.example.com", Assert.Single(afterCreate.Links.Additional).Value);
+        Assert.Equal("Other AG", afterUpdate.Company?.Value);
+        Assert.Null(afterUpdate.Links.Website);
+        Assert.Equal(
+            "https://social.example.com/jane",
+            Assert.Single(afterUpdate.Links.Additional).Value
+        );
+    }
+
+    [Fact]
+    public void LoadFromHistory_ProfileFromBeforeCompanyAndLinksExisted_HasNone()
+    {
+        // Arrange
+        var events = new List<IDomainEvent>
+        {
+            new SpeakerProfileCreatedEvent(
+                GuidV7.NewGuid(),
+                DateTimeOffset.UtcNow,
+                GuidV7.NewGuid(),
+                "Jane",
+                "Doe",
+                "Speaker bio"
+            ),
+        };
+
+        // Act
+        var speaker = SpeakerAggregate.LoadFromHistory(events);
+
+        // Assert
+        Assert.Null(speaker.Company);
+        Assert.Null(speaker.Links.Website);
+        Assert.Empty(speaker.Links.Additional);
+    }
+
+    [Fact]
     public void LoadFromHistory_ReplaysEventsAndCountsVersion()
     {
         // Arrange

@@ -9,6 +9,7 @@ import { SubmissionStatusBadge } from "../shared/components/SubmissionStatusBadg
 import { useToast } from "../shared/components/useToast";
 import { submissionReasonText } from "../shared/lib/submissionReason";
 import { markTalksSeen } from "../shared/lib/talkNotifications";
+import { languageLabel, levelLabel } from "../shared/lib/talkDetails";
 
 type Talk = components["schemas"]["GetTalkByIdDto"];
 type Submission = components["schemas"]["GetTalkSubmissionsDto"];
@@ -20,7 +21,7 @@ const POLL_INTERVAL_MS = 3000;
 // an accepted talk, and a submission the conference has not confirmed yet.
 const WITHDRAWABLE_STATUSES = ["Submitted", "Rejected", "Waitlisted", "Failed"];
 
-// Mirrors Talk.MaxCoSpeakers in the backend domain.
+// Mirrors Talk.MaxCoSpeakers in the backend domain; pending invitations count towards it.
 const MAX_CO_SPEAKERS = 3;
 
 // Mirrors SearchTerm.MinLength in the speaker domain; shorter terms are rejected by the API.
@@ -52,9 +53,10 @@ function formatSchedule(submission: Submission): string | null {
 }
 
 /**
- * The talk's owner and co-speakers. Only the owner manages co-speakers; for a co-speaker the
- * section is read-only. The owner finds other speakers by name (speaker search) and picks one;
- * nobody has to know or type a speaker id.
+ * The talk's owner, co-speakers and invited speakers. Only the owner manages them; for a
+ * co-speaker the section is read-only. The owner finds other speakers by name (speaker search) and
+ * invites one; the speaker becomes a co-speaker once they accept. Nobody has to know or type a
+ * speaker id.
  */
 function CoSpeakersSection({
   talk,
@@ -63,7 +65,7 @@ function CoSpeakersSection({
 }: {
   talk: Talk;
   isOwner: boolean;
-  onChange: (coSpeakerIds: string[]) => void;
+  onChange: (change: Pick<Talk, "coSpeakerIds" | "invitedSpeakerIds">) => void;
 }) {
   const { toast } = useToast();
   const [names, setNames] = useState<Record<string, string>>({});
@@ -74,7 +76,7 @@ function CoSpeakersSection({
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const speakerIds = [talk.speakerId, ...talk.coSpeakerIds];
+  const speakerIds = [talk.speakerId, ...talk.coSpeakerIds, ...talk.invitedSpeakerIds];
   const idsKey = speakerIds.join(",");
 
   useEffect(() => {
@@ -126,11 +128,11 @@ function CoSpeakersSection({
   }, [searchable, searchTerm]);
 
   const nameOf = (speakerId: string) => names[speakerId] ?? "Speaker wird geladen…";
-  const isFull = talk.coSpeakerIds.length >= MAX_CO_SPEAKERS;
-  // Hide the owner and everyone who is already on the talk from the search results.
+  const isFull = talk.coSpeakerIds.length + talk.invitedSpeakerIds.length >= MAX_CO_SPEAKERS;
+  // Hide the owner and everyone who is already on the talk or invited from the search results.
   const candidates = hits.filter((hit) => !speakerIds.includes(hit.id));
 
-  async function handleAdd(speaker: SpeakerHit) {
+  async function handleInvite(speaker: SpeakerHit) {
     setFormError(null);
 
     setBusy(true);
@@ -147,8 +149,8 @@ function CoSpeakersSection({
           : response.status === 403
             ? "Nur der Owner kann Co-Speaker verwalten."
             : response.status === 409
-              ? `Der Speaker kann nicht hinzugefügt werden (maximal ${MAX_CO_SPEAKERS} Co-Speaker, nicht beim eingereichten oder gelöschten Talk).`
-              : "Co-Speaker konnte nicht hinzugefügt werden.",
+              ? `Der Speaker kann nicht eingeladen werden (maximal ${MAX_CO_SPEAKERS} Co-Speaker einschließlich offener Einladungen, nicht beim eingereichten oder gelöschten Talk).`
+              : "Einladung konnte nicht verschickt werden.",
       );
       return;
     }
@@ -160,12 +162,19 @@ function CoSpeakersSection({
     setSearchInput("");
     setHits([]);
     setSearched(false);
-    toast({ title: "Co-Speaker hinzugefügt." });
-    onChange([...talk.coSpeakerIds, speaker.id]);
+    toast({ title: "Einladung verschickt." });
+    onChange({
+      coSpeakerIds: talk.coSpeakerIds,
+      invitedSpeakerIds: [...talk.invitedSpeakerIds, speaker.id],
+    });
   }
 
   async function handleRemove(speakerId: string) {
-    if (!window.confirm(`${nameOf(speakerId)} als Co-Speaker entfernen?`)) return;
+    const invited = talk.invitedSpeakerIds.includes(speakerId);
+    const question = invited
+      ? `Einladung an ${nameOf(speakerId)} zurückziehen?`
+      : `${nameOf(speakerId)} als Co-Speaker entfernen?`;
+    if (!window.confirm(question)) return;
 
     setBusy(true);
     const { error } = await apiClient.DELETE("/api/Talks/{id}/co-speakers/{speakerId}", {
@@ -174,12 +183,20 @@ function CoSpeakersSection({
     setBusy(false);
 
     if (error) {
-      toast({ title: "Co-Speaker konnte nicht entfernt werden.", variant: "destructive" });
+      toast({
+        title: invited
+          ? "Einladung konnte nicht zurückgezogen werden."
+          : "Co-Speaker konnte nicht entfernt werden.",
+        variant: "destructive",
+      });
       return;
     }
 
-    toast({ title: "Co-Speaker entfernt." });
-    onChange(talk.coSpeakerIds.filter((id) => id !== speakerId));
+    toast({ title: invited ? "Einladung zurückgezogen." : "Co-Speaker entfernt." });
+    onChange({
+      coSpeakerIds: talk.coSpeakerIds.filter((id) => id !== speakerId),
+      invitedSpeakerIds: talk.invitedSpeakerIds.filter((id) => id !== speakerId),
+    });
   }
 
   return (
@@ -219,18 +236,42 @@ function CoSpeakersSection({
             </div>
           </li>
         ))}
+        {talk.invitedSpeakerIds.map((speakerId) => (
+          <li
+            key={speakerId}
+            className="border-border flex items-center justify-between rounded-lg border border-dashed p-3"
+          >
+            <span className="text-muted-foreground text-sm font-medium">{nameOf(speakerId)}</span>
+            <div className="flex items-center gap-2">
+              <span className="bg-secondary text-secondary-foreground rounded-full px-2.5 py-0.5 text-xs font-medium">
+                Einladung offen
+              </span>
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => handleRemove(speakerId)}
+                  disabled={busy}
+                  aria-label={`Einladung an ${nameOf(speakerId)} zurückziehen`}
+                  className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs disabled:pointer-events-none disabled:opacity-50"
+                >
+                  Zurückziehen
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
       </ul>
 
       {isOwner &&
         (isFull ? (
           <p className="text-muted-foreground mt-3 text-sm">
-            Maximal {MAX_CO_SPEAKERS} Co-Speaker erreicht. Entferne einen, um einen anderen
-            hinzuzufügen.
+            Maximal {MAX_CO_SPEAKERS} Co-Speaker erreicht, offene Einladungen eingerechnet. Entferne
+            einen oder ziehe eine Einladung zurück, um einen anderen einzuladen.
           </p>
         ) : (
           <div className="mt-4 max-w-lg space-y-1.5">
             <label htmlFor="co-speaker-search" className="text-sm font-medium">
-              Co-Speaker hinzufügen
+              Co-Speaker einladen
             </label>
             <input
               id="co-speaker-search"
@@ -271,12 +312,12 @@ function CoSpeakersSection({
                         </span>
                         <button
                           type="button"
-                          onClick={() => handleAdd(hit)}
+                          onClick={() => handleInvite(hit)}
                           disabled={busy}
-                          aria-label={`${hit.firstName} ${hit.lastName} als Co-Speaker hinzufügen`}
+                          aria-label={`${hit.firstName} ${hit.lastName} als Co-Speaker einladen`}
                           className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center rounded-md px-3 text-xs font-medium disabled:pointer-events-none disabled:opacity-50"
                         >
-                          Hinzufügen
+                          Einladen
                         </button>
                       </li>
                     ))}
@@ -460,7 +501,31 @@ export default function TalkDetailPage() {
         </div>
       )}
 
-      <p className="text-foreground mb-10 leading-relaxed whitespace-pre-wrap">{talk.abstract}</p>
+      <p className="text-foreground mb-6 leading-relaxed whitespace-pre-wrap">{talk.abstract}</p>
+
+      {(talk.language || talk.level || talk.organizerNotes) && (
+        <dl className="mb-10 space-y-2 text-sm">
+          {talk.language && (
+            <div className="flex gap-2">
+              <dt className="text-muted-foreground w-40 shrink-0">Sprache</dt>
+              <dd>{languageLabel(talk.language)}</dd>
+            </div>
+          )}
+          {talk.level && (
+            <div className="flex gap-2">
+              <dt className="text-muted-foreground w-40 shrink-0">Level</dt>
+              <dd>{levelLabel(talk.level)}</dd>
+            </div>
+          )}
+          {talk.organizerNotes && (
+            <div className="flex gap-2">
+              <dt className="text-muted-foreground w-40 shrink-0">Hinweise an den Organizer</dt>
+              <dd className="whitespace-pre-wrap">{talk.organizerNotes}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {!talk.language && !talk.level && !talk.organizerNotes && <div className="mb-4" />}
 
       {mySpeakerId !== null && !isOwner && (
         <p className="text-muted-foreground mb-6 text-sm">
@@ -471,7 +536,7 @@ export default function TalkDetailPage() {
       <CoSpeakersSection
         talk={talk}
         isOwner={isOwner}
-        onChange={(coSpeakerIds) => setTalk({ ...talk, coSpeakerIds })}
+        onChange={(change) => setTalk({ ...talk, ...change })}
       />
 
       <h2 className="mb-3 text-lg font-semibold">Einreichungen</h2>

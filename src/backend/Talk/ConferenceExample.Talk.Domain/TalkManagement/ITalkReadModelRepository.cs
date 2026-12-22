@@ -16,6 +16,12 @@ public interface ITalkReadModelRepository
     );
 
     /// <summary>
+    /// The talks the speaker was invited to co-speak and has not answered yet, not paged (at most
+    /// a few per talk, and few talks at a time).
+    /// </summary>
+    Task<IReadOnlyList<TalkReadModel>> GetInvitedTo(SpeakerId speakerId);
+
+    /// <summary>
     /// The ids of all talks the speaker owns or co-speaks, not paged.
     /// </summary>
     Task<IReadOnlyList<TalkId>> GetTalkIdsBySpeakerId(SpeakerId speakerId);

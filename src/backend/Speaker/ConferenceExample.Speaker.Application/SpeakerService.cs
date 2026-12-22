@@ -18,13 +18,27 @@ public class SpeakerService(
 {
     public async Task<SpeakerProfileCreatedDto> CreateProfile(CreateSpeakerProfileDto dto)
     {
-        var command = new CreateSpeakerProfileCommand(dto.FirstName, dto.LastName, dto.Biography);
+        var command = new CreateSpeakerProfileCommand(
+            dto.FirstName,
+            dto.LastName,
+            dto.Biography,
+            dto.Company,
+            dto.Website,
+            dto.Links
+        );
         return await createSpeakerProfileCommandHandler.Handle(command);
     }
 
     public async Task<Result> UpdateProfile(UpdateSpeakerProfileDto dto)
     {
-        var command = new UpdateSpeakerProfileCommand(dto.FirstName, dto.LastName, dto.Biography);
+        var command = new UpdateSpeakerProfileCommand(
+            dto.FirstName,
+            dto.LastName,
+            dto.Biography,
+            dto.Company,
+            dto.Website,
+            dto.Links
+        );
         return await updateSpeakerProfileCommandHandler.Handle(command);
     }
 

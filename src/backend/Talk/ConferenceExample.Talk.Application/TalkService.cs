@@ -1,11 +1,14 @@
-using ConferenceExample.Talk.Application.AddCoSpeaker;
+using ConferenceExample.Talk.Application.AcceptCoSpeakerInvitation;
 using ConferenceExample.Talk.Application.CreateTalk;
+using ConferenceExample.Talk.Application.DeclineCoSpeakerInvitation;
 using ConferenceExample.Talk.Application.DeleteTalk;
 using ConferenceExample.Talk.Application.EditTalk;
+using ConferenceExample.Talk.Application.GetCoSpeakerInvitations;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkById;
 using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
+using ConferenceExample.Talk.Application.InviteCoSpeaker;
 using ConferenceExample.Talk.Application.MarkTalksSeen;
 using ConferenceExample.Talk.Application.RemoveCoSpeaker;
 using ConferenceExample.Talk.Application.SubmitTalkToConference;
@@ -19,7 +22,10 @@ public class TalkService(
     ICreateTalkCommandHandler createTalkCommandHandler,
     IEditTalkCommandHandler editTalkCommandHandler,
     IDeleteTalkCommandHandler deleteTalkCommandHandler,
-    IAddCoSpeakerCommandHandler addCoSpeakerCommandHandler,
+    IInviteCoSpeakerCommandHandler inviteCoSpeakerCommandHandler,
+    IAcceptCoSpeakerInvitationCommandHandler acceptCoSpeakerInvitationCommandHandler,
+    IDeclineCoSpeakerInvitationCommandHandler declineCoSpeakerInvitationCommandHandler,
+    IGetCoSpeakerInvitationsQueryHandler getCoSpeakerInvitationsQueryHandler,
     IRemoveCoSpeakerCommandHandler removeCoSpeakerCommandHandler,
     ISubmitTalkToConferenceCommandHandler submitTalkToConferenceCommandHandler,
     IWithdrawTalkSubmissionCommandHandler withdrawTalkSubmissionCommandHandler,
@@ -35,7 +41,10 @@ public class TalkService(
         var command = new CreateTalkCommand(
             createTalkDto.Title,
             createTalkDto.Abstract,
-            createTalkDto.Tags
+            createTalkDto.Tags,
+            createTalkDto.Language,
+            createTalkDto.Level,
+            createTalkDto.OrganizerNotes
         );
 
         return await createTalkCommandHandler.Handle(command);
@@ -62,7 +71,10 @@ public class TalkService(
             talkId,
             editTalkDto.Title,
             editTalkDto.Abstract,
-            editTalkDto.Tags
+            editTalkDto.Tags,
+            editTalkDto.Language,
+            editTalkDto.Level,
+            editTalkDto.OrganizerNotes
         );
 
         return await editTalkCommandHandler.Handle(command);
@@ -73,10 +85,29 @@ public class TalkService(
         return await deleteTalkCommandHandler.Handle(new DeleteTalkCommand(talkId));
     }
 
-    public async Task<Result> AddCoSpeaker(Guid talkId, AddCoSpeakerDto addCoSpeakerDto)
+    public async Task<Result> InviteCoSpeaker(Guid talkId, InviteCoSpeakerDto inviteCoSpeakerDto)
     {
-        return await addCoSpeakerCommandHandler.Handle(
-            new AddCoSpeakerCommand(talkId, addCoSpeakerDto.SpeakerId)
+        return await inviteCoSpeakerCommandHandler.Handle(
+            new InviteCoSpeakerCommand(talkId, inviteCoSpeakerDto.SpeakerId)
+        );
+    }
+
+    public async Task<Result<IReadOnlyList<GetCoSpeakerInvitationsDto>>> GetCoSpeakerInvitations()
+    {
+        return await getCoSpeakerInvitationsQueryHandler.Handle(new GetCoSpeakerInvitationsQuery());
+    }
+
+    public async Task<Result> AcceptCoSpeakerInvitation(Guid talkId)
+    {
+        return await acceptCoSpeakerInvitationCommandHandler.Handle(
+            new AcceptCoSpeakerInvitationCommand(talkId)
+        );
+    }
+
+    public async Task<Result> DeclineCoSpeakerInvitation(Guid talkId)
+    {
+        return await declineCoSpeakerInvitationCommandHandler.Handle(
+            new DeclineCoSpeakerInvitationCommand(talkId)
         );
     }
 

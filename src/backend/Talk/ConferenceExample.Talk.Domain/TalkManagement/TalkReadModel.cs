@@ -7,5 +7,9 @@ public record TalkReadModel(
     Guid SpeakerId,
     IReadOnlyList<Guid> CoSpeakerIds,
     IReadOnlyList<string> Tags,
-    int SubmissionCount
+    int SubmissionCount,
+    IReadOnlyList<Guid>? InvitedSpeakerIds = null,
+    string? Language = null,
+    string? Level = null,
+    string? OrganizerNotes = null
 );
