@@ -41,10 +41,7 @@ Two kinds of backend tests, nothing in between:
   side effect hidden inside a step bound to unrelated Gherkin text (e.g. registering a user
   inside a `Given a conference exists` or `Then ... cannot view ...` step). A reader of the
   `.feature` file must be able to see every precondition without opening the step
-  definitions. The test API host configures an organizer invitation code
-  (`AcceptanceTestWebApplicationFactory.TestOrganizerInvitationCode`); steps that register an
-  organizer send it, and a scenario can switch organizer registration off with
-  `Given no invitation code is configured for organizers` (reset before every scenario).
+  definitions.
 
 Do not add new `*.Application.UnitTests` / `*.Persistence.UnitTests` projects, and don't add
 scenarios to an acceptance suite that bypass HTTP — write an HTTP-driven Gherkin scenario
@@ -150,7 +147,7 @@ reference nothing of Serilog (enforced by the dependency rules in `ConferenceExa
   something the proxy cannot know.
 - **Request log:** one line per HTTP request (`UseSerilogRequestLogging`) with method, path, status
   and duration, and the `TraceId`. The `TraceId` is on every line written during a request.
-- **Never log** passwords, tokens, JWT secrets, connection strings or invitation codes. Personal data
+- **Never log** passwords, tokens, JWT secrets or connection strings. Personal data
   only if needed: log an id (`UserId`), not a name or an e-mail address. Do not log whole commands,
   DTOs or events as objects.
 - **Configuration, not code:** level, overrides and sinks live in the `Serilog` section of

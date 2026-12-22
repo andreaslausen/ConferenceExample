@@ -26,10 +26,6 @@ const ERROR_CODE_TEXTS: Record<string, string> = {
   "submission-not-confirmed":
     "Die Konferenz hat den Eingang der Einreichung noch nicht bestätigt. Versuche es gleich noch einmal.",
   "co-speaker-profile-not-found": "Zu diesem Speaker gibt es kein Speaker-Profil.",
-  "organizer-registration-disabled":
-    "Die Registrierung als Organizer ist auf diesem Server nicht freigeschaltet.",
-  "invitation-code-required": "Bitte gib den Einladungscode ein.",
-  "invitation-code-invalid": "Der Einladungscode ist nicht gültig.",
   "email-required": "Bitte gib eine E-Mail-Adresse ein.",
   "email-invalid": "Bitte gib eine gültige E-Mail-Adresse ein.",
   "password-too-weak":
