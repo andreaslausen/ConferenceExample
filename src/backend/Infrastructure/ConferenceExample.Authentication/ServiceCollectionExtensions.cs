@@ -20,9 +20,6 @@ public static class ServiceCollectionExtensions
             ?? throw new InvalidOperationException("JWT settings not found in configuration");
 
         services.AddSingleton(jwtSettings);
-        services.Configure<RegistrationSettings>(
-            configuration.GetSection(RegistrationSettings.SectionName)
-        );
         services.AddScoped<IUserRepository, MongoDbUserRepository>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddHttpContextAccessor();

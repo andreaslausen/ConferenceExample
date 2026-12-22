@@ -11,28 +11,11 @@ namespace ConferenceExample.AcceptanceTests.Infrastructure;
 public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
     : WebApplicationFactory<Program>
 {
-    public const string OrganizerInvitationCodeKey = "Registration:OrganizerInvitationCode";
-
-    /// <summary>The invitation code the API of the acceptance tests accepts for organizers.</summary>
-    public const string TestOrganizerInvitationCode = "test-organizer-code";
-
     /// <summary>The API's clock; scenarios move it with <see cref="AdjustableTimeProvider.Shift"/>.</summary>
     public AdjustableTimeProvider Clock { get; } = new();
 
     /// <summary>What the API logged, for scenarios that assert on the log.</summary>
     public CapturedLogEvents Logs { get; } = new();
-
-    /// <summary>
-    /// Changes the invitation code the running API expects for organizers (the setting is read
-    /// on every registration); <c>null</c> configures none, which disables organizer registration.
-    /// </summary>
-    public void ConfigureOrganizerInvitationCode(string? code)
-    {
-        var configuration = (IConfigurationRoot)Services.GetRequiredService<IConfiguration>();
-        configuration[OrganizerInvitationCodeKey] = code;
-        // Setting a value does not tell the options monitor; reloading does.
-        configuration.Reload();
-    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -46,7 +29,6 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
                         ["Jwt:Issuer"] = "ConferenceExample.Tests",
                         ["Jwt:Audience"] = "ConferenceExample.AcceptanceTests",
                         ["Jwt:ExpirationHours"] = "24",
-                        [OrganizerInvitationCodeKey] = TestOrganizerInvitationCode,
                         // Logging stays configuration: the development override to Debug is
                         // dropped (so is its noise), and the log file goes to the temp directory
                         // instead of the API project's logs folder.
