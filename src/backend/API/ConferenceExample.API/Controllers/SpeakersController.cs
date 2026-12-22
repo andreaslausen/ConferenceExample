@@ -6,6 +6,7 @@ using ConferenceExample.Speaker.Application.GetMyProfile;
 using ConferenceExample.Speaker.Application.GetSpeakerById;
 using ConferenceExample.Speaker.Application.SearchSpeakers;
 using ConferenceExample.Speaker.Application.UpdateSpeakerProfile;
+using ConferenceExample.Speaker.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -67,12 +68,21 @@ public class SpeakersController(ISpeakerService speakerService) : ControllerBase
     [HttpGet("profile", Name = "GetMyProfile")]
     [Authorize(Roles = nameof(UserRole.Speaker))]
     [ProducesResponseType<GetMyProfileDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GetMyProfileDto>> GetMyProfile()
     {
-        return (await speakerService.GetMyProfile()).Match(profile => Ok(profile));
+        var result = await speakerService.GetMyProfile();
+
+        // The caller's own profile is a resource every speaker starts without: "no profile yet" is
+        // a regular state, not a missing resource. 204 keeps the browser console free of errors.
+        if (result.IsFailure && result.Error.Type == ErrorType.NotFound)
+        {
+            return NoContent();
+        }
+
+        return result.Match(profile => Ok(profile));
     }
 
     [HttpGet("{id:guid}", Name = "GetSpeakerById")]

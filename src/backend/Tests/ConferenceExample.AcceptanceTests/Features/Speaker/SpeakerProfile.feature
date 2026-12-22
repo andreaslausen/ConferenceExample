@@ -6,6 +6,11 @@ Feature: Speaker Profile
     Then the profile is stored for "Jane" "Doe"
     And the speaker profile id differs from the account id
 
+  Scenario: A speaker without a profile asks for their own profile
+    Given a speaker is registered
+    When the speaker asks for their own profile
+    Then the answer is empty with status 204
+
   Scenario: A speaker updates their profile
     Given a speaker is registered
     And the speaker has a profile

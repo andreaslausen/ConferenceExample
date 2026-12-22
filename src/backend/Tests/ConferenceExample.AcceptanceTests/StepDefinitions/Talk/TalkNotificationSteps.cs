@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ConferenceExample.AcceptanceTests.Infrastructure;
 using ConferenceExample.API.Controllers;
+using ConferenceExample.Talk.Application.GetCoSpeakerInvitations;
 using ConferenceExample.Talk.Application.GetMyTalks;
 using ConferenceExample.Talk.Application.GetTalkNotifications;
 using ConferenceExample.Talk.Application.GetTalkSubmissions;
@@ -34,6 +35,31 @@ public class TalkNotificationSteps(HttpClient httpClient, ScenarioState state)
 
     private List<GetMyTalksDto> _openedList = [];
     private List<GetTalkSubmissionsDto> _openedSubmissions = [];
+
+    [Then("the speaker without a profile has no news, no talks and no invitations")]
+    public async Task ThenTheSpeakerWithoutAProfileHasNothing()
+    {
+        state.SignInAsSpeaker();
+
+        var notifications = await GetNewCount();
+        Assert.Equal(0, notifications?.NewCount);
+        Assert.Equal(0, notifications?.InvitationCount);
+
+        var talksResponse = await httpClient.GetAsync("/api/talks/my-talks?page=1&pageSize=10");
+        Assert.Equal(HttpStatusCode.OK, talksResponse.StatusCode);
+        var talks = await talksResponse.Content.ReadFromJsonAsync<PagedResult<GetMyTalksDto>>(
+            ResponseJsonOptions
+        );
+        Assert.Empty(talks!.Items);
+        Assert.Equal(0, talks.TotalCount);
+
+        var invitationsResponse = await httpClient.GetAsync("/api/talks/invitations");
+        Assert.Equal(HttpStatusCode.OK, invitationsResponse.StatusCode);
+        var invitations = await invitationsResponse.Content.ReadFromJsonAsync<
+            List<GetCoSpeakerInvitationsDto>
+        >(ResponseJsonOptions);
+        Assert.Empty(invitations!);
+    }
 
     [When("the speaker opens the list of their talks")]
     public async Task WhenTheSpeakerOpensTheListOfTheirTalks()

@@ -6,7 +6,8 @@ namespace ConferenceExample.Talk.Application.GetTalkNotifications;
 /// <summary>
 /// Answers "is there news for me?" for the badge in the navigation: how many submissions of the
 /// speaker's talks (as owner or co-speaker) were decided or rescheduled since the speaker last
-/// looked at the talk, and how many invitations to co-speak a talk wait for an answer.
+/// looked at the talk, and how many invitations to co-speak a talk wait for an answer. A speaker
+/// without a profile has no talks and no invitations: nothing is new to them.
 /// </summary>
 public class GetTalkNotificationsQueryHandler(
     ITalkReadModelRepository talkReadModelRepository,
@@ -20,7 +21,9 @@ public class GetTalkNotificationsQueryHandler(
         var speakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
         if (speakerIdResult.IsFailure)
         {
-            return speakerIdResult.Error;
+            return speakerIdResult.Error.Code == ErrorCodes.SpeakerProfileRequired
+                ? new GetTalkNotificationsDto(0, 0)
+                : speakerIdResult.Error;
         }
 
         var speakerId = speakerIdResult.Value;

@@ -114,7 +114,7 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
 
         var response = await httpClient.GetAsync("/api/speakers/profile");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Then("the delivery of the event is retried")]

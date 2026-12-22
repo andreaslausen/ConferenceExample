@@ -307,6 +307,11 @@ Expected failures are values, not exceptions (see ADR-6 in
   stream) stay exceptions too.
 - Read-model query handlers follow the same rule: "no such row" (or "not yours" where we
   deliberately hide existence) is `Error.NotFound`, not `null`.
+- The browser logs every `4xx` as a console error, so a read that every client makes in normal
+  operation must not answer `4xx`. The caller's own profile (`GET /api/speakers/profile`) answers
+  `204` while there is none (the controller maps the handler's `NotFound`); the speaker's own lists
+  and counters (`my-talks`, `invitations`, `notifications`) answer empty for a speaker without a
+  profile.
 - Remaining exceptions on purpose: the Conference aggregate throws `NotPartOfConferenceException`
   for a room, talk or talk type that isn't part of it (mapped to 404 by
   `NotPartOfConferenceExceptionHandler`),

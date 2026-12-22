@@ -6,6 +6,10 @@ using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 
 namespace ConferenceExample.Talk.Application.GetMyTalks;
 
+/// <summary>
+/// The signed-in speaker's talks. A speaker without a profile has no talks yet and
+/// gets an empty page.
+/// </summary>
 public class GetMyTalksQueryHandler(
     ITalkReadModelRepository talkReadModelRepository,
     ITalkSubmissionReadModelRepository submissionReadModelRepository,
@@ -21,7 +25,9 @@ public class GetMyTalksQueryHandler(
         var speakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
         if (speakerIdResult.IsFailure)
         {
-            return speakerIdResult.Error;
+            return speakerIdResult.Error.Code == ErrorCodes.SpeakerProfileRequired
+                ? (Array.Empty<GetMyTalksDto>(), 0)
+                : speakerIdResult.Error;
         }
 
         var speakerId = speakerIdResult.Value;

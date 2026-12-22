@@ -5,7 +5,7 @@ namespace ConferenceExample.Talk.Application.GetCoSpeakerInvitations;
 
 /// <summary>
 /// The invitations of the signed-in speaker. A speaker without a profile cannot have been invited
-/// and gets the error of <see cref="ICurrentSpeakerProvider"/>.
+/// and gets an empty list.
 /// </summary>
 public class GetCoSpeakerInvitationsQueryHandler(
     ITalkReadModelRepository talkReadModelRepository,
@@ -19,7 +19,9 @@ public class GetCoSpeakerInvitationsQueryHandler(
         var speakerIdResult = await currentSpeakerProvider.GetCurrentSpeakerId();
         if (speakerIdResult.IsFailure)
         {
-            return speakerIdResult.Error;
+            return speakerIdResult.Error.Code == ErrorCodes.SpeakerProfileRequired
+                ? Array.Empty<GetCoSpeakerInvitationsDto>()
+                : speakerIdResult.Error;
         }
 
         var talks = await talkReadModelRepository.GetInvitedTo(speakerIdResult.Value);
