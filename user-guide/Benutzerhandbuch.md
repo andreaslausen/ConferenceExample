@@ -61,7 +61,7 @@ Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **
 
 Die Kopfleiste zeigt dir nach der Anmeldung die passenden Bereiche: Organizer sehen **Verwaltung**, Speaker sehen **Profil** und **Meine Talks**. Steht neben **Meine Talks** eine Zahl, gibt es Neuigkeiten zu deinen Talks (Abschnitt 4.5) oder offene Einladungen als Co-Speaker (Abschnitt 4.4). Mit **Abmelden** beendest du die Sitzung.
 
-Wer nicht angemeldet ist und eine geschützte Seite aufruft, wird zur Anmeldung geleitet. Ein Speaker, der eine Organizer-Seite aufruft, sieht die Seite „Kein Zugriff“.
+Wer nicht angemeldet ist und eine geschützte Seite aufruft, wird zur Anmeldung geleitet und nach der Anmeldung (oder der Registrierung) zu dieser Seite zurückgeführt. Ein Speaker, der eine Organizer-Seite aufruft, sieht die Seite „Kein Zugriff“ mit einem Link zu seiner eigenen Startseite; mit **Mit anderem Konto anmelden** wechselst du das Konto und gelangst danach zur gewünschten Seite.
 
 ![Seite „Kein Zugriff“](screenshots/39-kein-zugriff.png)
 

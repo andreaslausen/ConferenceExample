@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import type { paths } from "./openapi.d";
+import { returnPathOf, withReturnPath } from "../lib/returnPath";
 
 const TOKEN_KEY = "auth_token";
 
@@ -29,7 +30,8 @@ const errorMiddleware: Middleware = {
   async onResponse({ response }) {
     if (response.status === 401) {
       clearToken();
-      window.location.href = "/login";
+      const { pathname, search, hash } = window.location;
+      window.location.href = withReturnPath("/login", returnPathOf({ pathname, search, hash }));
     }
     return response;
   },
