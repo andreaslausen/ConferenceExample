@@ -12,7 +12,7 @@ Schritt-für-Schritt-Anleitung für die Planung einer Konferenz: von der Anlage 
 - **Speaker** pflegt ein Profil, legt Talks an und reicht sie bei Konferenzen ein.
 - **Besucher** (ohne Anmeldung) sehen die Konferenzen und das Programm.
 
-Die Rolle wird bei der Registrierung gewählt (Organizer nur mit Einladungscode, siehe Abschnitt 2). In der Oberfläche gibt es keine Möglichkeit, sie danach zu ändern. Wer beide Rollen braucht, registriert sich mit zwei verschiedenen E-Mail-Adressen.
+Die Rolle wird bei der Registrierung gewählt. In der Oberfläche gibt es keine Möglichkeit, sie danach zu ändern. Wer beide Rollen braucht, registriert sich mit zwei verschiedenen E-Mail-Adressen.
 
 ### Ablauf in einem Blick
 
@@ -42,7 +42,7 @@ Der Status wird auf der Übersichtsseite der Konferenz mit den Schaltflächen **
 
 1. Öffne die Startseite und klicke oben rechts auf **Registrieren**.
 2. Gib E-Mail-Adresse und Passwort ein. Die E-Mail-Adresse muss die Form `name@beispiel.de` haben, das Passwort mindestens 8 Zeichen, darunter einen Buchstaben und eine Ziffer. Was nicht passt, steht in roter Schrift unter dem Feld.
-3. Wähle die Rolle **Speaker** oder **Organizer**. Als Organizer registrierst du dich nur mit einem **Einladungscode**, den du vom Betreiber der Anwendung erhältst: Das Feld erscheint, sobald du **Organizer** wählst. Ein fehlender oder falscher Code wird am Feld gemeldet; ist die Registrierung als Organizer auf dem Server nicht freigeschaltet, steht das über der Schaltfläche. Als Speaker brauchst du keinen Code. Ist die E-Mail-Adresse schon registriert, steht das über der Schaltfläche.
+3. Wähle die Rolle **Speaker** oder **Organizer**. Ist die E-Mail-Adresse schon registriert, steht das über der Schaltfläche.
 4. Klicke auf **Konto erstellen**. Du bist danach direkt angemeldet.
 
 ![Registrierung als Organizer](screenshots/02-registrierung-organizer.png)

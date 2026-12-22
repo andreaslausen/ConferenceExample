@@ -7,9 +7,6 @@ namespace ConferenceExample.Authentication;
 /// </summary>
 public static class AuthenticationErrorCodes
 {
-    public const string OrganizerRegistrationDisabled = "organizer-registration-disabled";
-    public const string InvitationCodeRequired = "invitation-code-required";
-    public const string InvitationCodeInvalid = "invitation-code-invalid";
     public const string EmailRequired = "email-required";
     public const string EmailInvalid = "email-invalid";
     public const string PasswordTooWeak = "password-too-weak";
