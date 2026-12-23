@@ -60,6 +60,8 @@ public static class ServiceCollectionExtensions
 
                 // Disable default claim mapping to preserve JWT standard claim names
                 options.MapInboundClaims = false;
+
+                options.Events = JwtBearerLogging.Events();
             });
 
         services.AddAuthorization();

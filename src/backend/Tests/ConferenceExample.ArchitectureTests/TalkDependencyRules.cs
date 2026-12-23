@@ -22,6 +22,7 @@ public class TalkDependencyRules : ArchitectureTest
             [TalkDomain, EventStore],
             "System",
             "Microsoft.Extensions.DependencyInjection",
+            "Microsoft.Extensions.Logging", // the event store logs through the ILogger abstraction
             "MongoDB"
         );
     }

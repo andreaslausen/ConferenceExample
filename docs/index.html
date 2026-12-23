@@ -516,6 +516,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </ul>
 </li>
 <li><a href="#concept-error-handling">8.2. Error Handling</a></li>
+<li><a href="#concept-logging">8.3. Logging</a></li>
 </ul>
 </li>
 <li><a href="#_architecture_decisions">9. Architecture Decisions</a>
@@ -1946,6 +1947,31 @@ talk.ClearUncommittedEvents();</code></pre>
 <p>Expected failures (an aggregate does not exist, the caller is not allowed to touch it) are returned as a <code>Result</code> / <code>Result&lt;T&gt;</code> from repositories, handlers and application services, and translated into HTTP responses in the controllers (404 <code>NotFound</code>, 403 <code>Forbidden</code>, both as <code>ProblemDetails</code>). A caller without access to a resource gets 404, as if it did not exist (non-disclosure, <a href="#adr-7">ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a>); 403 is left for a wrong role and for co-speakers. Violated business invariants raise a <code>DomainException</code> (409); input that makes no sense (an empty title, a talk type of 0 minutes, a conference starting in the past) raises an <code>ArgumentException</code> from a value object or from the aggregate method that takes it (400), and a name an organizer already uses is a <code>Result</code> with <code>Error.Conflict</code> (409), found through an <code>IConferenceNameLookup</code>; the Conference aggregate raises a <code>NotPartOfConferenceException</code> (404) when a room, talk or talk type does not belong to it. Unexpected technical failures, such as an optimistic concurrency conflict or a malformed token claim, are exceptions that global handlers map to a response. See <a href="#adr-6">ADR-6: Result Pattern for Expected Failures</a>.</p>
 </div>
 </div>
+<div class="sect2">
+<h3 id="concept-logging">8.3. Logging</h3>
+<div class="paragraph">
+<p>All code logs through the standard <code>ILogger&lt;T&gt;</code> with message templates (<code>"Talk {TalkId} submitted"</code>, never string interpolation; hot paths use the source-generated <code>[LoggerMessage]</code>). Serilog is only the provider and sink and is referenced by the API alone, which plugs it in as composition root: the Domain does not log, Application, Persistence and Infrastructure depend on the logging abstractions only (enforced by the dependency rules of the architecture tests). Level, overrides and sinks come from the <code>Serilog</code> section of <code>appsettings*.json</code> and the environment, not from code.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Sinks:</strong> console and a daily rolling file (<code>logs/conference-&lt;date&gt;.log</code>, 50 MB per file, 14 files kept). A bootstrap logger covers the start-up, so a failure while building the host is logged and the logs are flushed on exit.</p>
+</li>
+<li>
+<p><strong>Request log:</strong> one line per HTTP request with method, path, status and duration. A <code>TraceId</code> is on every line that belongs to a request.</p>
+</li>
+<li>
+<p><strong>Handlers:</strong> a proxy (<code>HandlerLoggingProxy</code>, registered with <code>AddHandlerLogging()</code>) sits in front of every command, query and event handler and writes one line per call: command and event on <code>Information</code>, query on <code>Debug</code>. It logs the name of the command or event and the outcome of a <code>Result</code> (error type and code), never the content, so a new handler is logged without anyone having to remember it.</p>
+</li>
+<li>
+<p><strong>Levels:</strong> <code>Information</code> for relevant events (command handled, events stored, user registered or logged in), <code>Warning</code> for expected problems (concurrency conflict, refused login or registration, a business rule or validation that refused a request), <code>Error</code> for unexpected failures, always with the exception. An exception is logged once, where it is handled: by the exception handlers of the API for the expected ones, by the event bus (one line per failing handler) and the outbox dispatcher for events that cannot be delivered.</p>
+</li>
+<li>
+<p><strong>Never logged:</strong> passwords, tokens, secrets, connection strings; personal data only as an id, not as a name or e-mail address.</p>
+</li>
+</ul>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -2786,7 +2812,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-21 12:19:45 UTC
+Last updated 2026-12-22 09:35:16 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

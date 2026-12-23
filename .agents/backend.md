@@ -117,6 +117,46 @@ Runs automatically on staged `.cs` files via the pre-commit hook — don't skip 
   and not signalled with `null` — see "Error handling: Result pattern" in
   `.agents/architecture.md`.
 
+## Logging
+
+Logging goes through the standard `ILogger<T>`; Serilog is only the provider and sink that the API
+(composition root) plugs in. Domain, Application, Persistence, EventStore and Authentication
+reference nothing of Serilog (enforced by the dependency rules in `ConferenceExample.ArchitectureTests`).
+
+- **Domain stays free of logging.** Application, Persistence and Infrastructure may depend on
+  `Microsoft.Extensions.Logging.Abstractions` only.
+- **Message templates, never string interpolation:** `logger.LogInformation("Talk {TalkId} submitted", talkId)`.
+  Use `[LoggerMessage]` (source-generated, class `partial`) instead of the `Log…` extension methods,
+  as the event store, event bus and outbox dispatcher do.
+- **Do not name a template parameter `EventId`** (`{EventId}`, `Guid eventId`): it collides with the
+  logging framework's own `EventId` and renders as `{"Id":…,"Name":…}`. Use e.g. `{StoredEventId}`.
+- **Levels:**
+  - `Information`: relevant functional or technical events (command handled, event stored,
+    handler processed an event, user registered or logged in).
+  - `Warning`: expected problems (concurrency conflict, refused login, refused registration,
+    a business rule or validation that refused a request).
+  - `Error`: unexpected failures, always with the exception (`LogError(ex, …)`), so the stack
+    trace is logged. An exception is logged **once**, where it is handled; do not log and rethrow.
+  - `Debug`: details (an outbox entry delivered, a query handled).
+- **Handlers are not logged by hand.** `AddHandlerLogging()` (API, `Logging/`) puts a proxy in
+  front of every command, query and event handler that writes the one line per call: a command and
+  an event handler on `Information`, a query on `Debug` (the request log already has one line per
+  request). It logs the name of the command or event type, the outcome of a `Result` (error type and
+  `Code`) and the duration — not the content of the command. Handlers must be registered as
+  `AddScoped<IFooHandler, FooHandler>()` for this. Add your own log line in a handler only for
+  something the proxy cannot know.
+- **Request log:** one line per HTTP request (`UseSerilogRequestLogging`) with method, path, status
+  and duration, and the `TraceId`. The `TraceId` is on every line written during a request.
+- **Never log** passwords, tokens, JWT secrets or connection strings. Personal data
+  only if needed: log an id (`UserId`), not a name or an e-mail address. Do not log whole commands,
+  DTOs or events as objects.
+- **Configuration, not code:** level, overrides and sinks live in the `Serilog` section of
+  `appsettings*.json` and can be changed per environment variable (`Serilog__MinimumLevel__Default=Debug`,
+  `Serilog__MinimumLevel__Override__ConferenceExample.Talk=Warning`). See `.agents/infrastructure.md`.
+- **Tests:** the acceptance suite lowers nothing by code but configuration (see
+  `AcceptanceTestWebApplicationFactory`: file in the temp directory) and adds a `CapturedLogEvents`
+  sink, so a scenario can assert on what was logged (`Features/Logging`).
+
 ## OpenAPI
 
 `dotnet build` regenerates `openapi.json` in the repo root automatically (via

@@ -54,6 +54,10 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   context has confirmed or refused it with an event of its own. A `*Replica` may refuse early
   but never decides. Read projections are not affected. See "Ask and wait for the answer" in
   `.agents/architecture.md`.
+- Logging uses `ILogger<T>` with message templates (no string interpolation) and never logs secrets,
+  tokens, e-mail addresses or whole commands; command, query and event handlers are logged by the
+  `HandlerLoggingProxy`, not by hand. Serilog is referenced by the API only. See "Logging" in
+  `.agents/backend.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
   see "UI texts" in `.agents/frontend.md`.
 
@@ -76,7 +80,7 @@ endpoints and the database changes. `./scripts/pr-facts.sh [base]` collects thes
 | Working on...                                         | Read                          |
 |--------------------------------------------------------|--------------------------------|
 | Backend architecture, bounded contexts, layers, DDD, handlers | `.agents/architecture.md`      |
-| Backend build/test/mutation-testing details, code style | `.agents/backend.md`           |
+| Backend build/test/mutation-testing details, code style, logging | `.agents/backend.md`           |
 | Frontend build/lint/dev, API type generation            | `.agents/frontend.md`          |
 | Event store, MongoDB, local dev infrastructure          | `.agents/infrastructure.md`    |
 | Architecture documentation (arc42) / diagrams           | `.agents/documentation.md`     |

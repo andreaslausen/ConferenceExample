@@ -16,6 +16,7 @@ public class AcceptanceTestsDependencyRules : ArchitectureTest
             "Reqnroll",
             "Microsoft",
             "MongoDB",
+            "Serilog",
             "Testcontainers",
             "Docker"
         );

@@ -7,7 +7,8 @@ namespace ConferenceExample.API.Extensions;
 /// Maps <see cref="ArgumentException"/> thrown by value object constructors on invalid input to
 /// a 400 Bad Request response.
 /// </summary>
-public class ValidationExceptionHandler : IExceptionHandler
+public partial class ValidationExceptionHandler(ILogger<ValidationExceptionHandler> logger)
+    : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -20,6 +21,7 @@ public class ValidationExceptionHandler : IExceptionHandler
             return false;
         }
 
+        Log(logger, httpContext.Request.Method, httpContext.Request.Path, exception.Message);
         httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
         await httpContext.Response.WriteAsJsonAsync(
             new ProblemDetails
@@ -33,4 +35,11 @@ public class ValidationExceptionHandler : IExceptionHandler
 
         return true;
     }
+
+    // An expected refusal, so no stack trace: the type and the message say what happened.
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Invalid input on {Method} {Path}: {Reason}"
+    )]
+    private static partial void Log(ILogger logger, string method, PathString path, string reason);
 }
