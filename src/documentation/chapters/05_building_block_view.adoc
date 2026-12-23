@@ -240,7 +240,7 @@ es --> bus : publish
 bus --> eh : subscribed events
 spk ..> bus : profile events
 conf ..> bus : conference and\nsubmission-outcome events
-bus ..> conf : talk submitted
+bus ..> conf : talk submitted,\nwithdrawal requested
 @enduml
 ....
 
@@ -333,7 +333,7 @@ rmrepo --> rm : read
 eh --> rm : update
 es --> bus : publish
 bus --> eh : subscribed events
-talk ..> bus : talk submitted
+talk ..> bus : talk submitted,\nwithdrawal requested
 spk ..> bus : profile events
 bus ..> talk : conference and\nsubmission-outcome events
 @enduml
