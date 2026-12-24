@@ -51,6 +51,20 @@ public class TalkSubmissionSteps(HttpClient httpClient, ScenarioState state)
         await Submit(state.ConferenceId, state.TalkTypeId);
     }
 
+    [When("the speaker submits the talk before the Conference context knows every speaker")]
+    public async Task WhenTheSpeakerSubmitsTheTalkBeforeTheConferenceKnowsEverySpeaker()
+    {
+        await PostSubmission(state.ConferenceId, state.TalkTypeId);
+    }
+
+    [Then("the conference does not have the talk yet")]
+    public async Task ThenTheConferenceDoesNotHaveTheTalkYet()
+    {
+        using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<ConferenceTalkRepository>();
+        Assert.Null(await repository.Get(state.ConferenceId, state.TalkId));
+    }
+
     [When("the speaker submits the talk to a nonexistent conference")]
     public async Task WhenTheSpeakerSubmitsTheTalkToANonexistentConference()
     {
@@ -196,6 +210,11 @@ public class TalkSubmissionSteps(HttpClient httpClient, ScenarioState state)
     {
         await SpeakerReplication.WaitUntilConferenceContextKnows(state.SpeakerId);
 
+        await PostSubmission(conferenceId, talkTypeId);
+    }
+
+    private async Task PostSubmission(Guid conferenceId, Guid talkTypeId)
+    {
         state.SignInAsSpeaker();
 
         state.LastResponse = await httpClient.PostAsJsonAsync(

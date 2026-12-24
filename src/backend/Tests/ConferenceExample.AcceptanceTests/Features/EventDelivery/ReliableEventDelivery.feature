@@ -109,3 +109,34 @@ Feature: Reliable event delivery
     And the failed submission eventually has the reason code ConferenceNotFound
     And the outbox holds 2 "TalkSubmissionRejectedEvent" events
 
+  Scenario: A submission is not shown to the organizer before the speaker is known
+    Given an organizer is registered
+    And a conference exists
+    And the Conference context cannot store speaker profiles
+    And a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk before the Conference context knows every speaker
+    Then the submission eventually has status Submitted
+    And the conference does not have the talk yet
+    When the Conference context can store speaker profiles again
+    Then the conference has the talk with the speaker name "Jane Doe"
+
+  Scenario: A submission is not shown to the organizer before the co-speaker is known
+    Given an organizer is registered
+    And a conference exists
+    And a speaker is registered
+    And the speaker has a profile
+    And the Conference context knows the speaker
+    And the Conference context cannot store speaker profiles
+    And another speaker is registered
+    And the other speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    And the speaker has invited the other speaker as co-speaker
+    And the other speaker has accepted the invitation
+    When the speaker submits the talk before the Conference context knows every speaker
+    Then the submission eventually has status Submitted
+    And the conference does not have the talk yet
+    When the Conference context can store speaker profiles again
+    Then the conference has the talk with the co-speaker "John Smith" and biography "Another speaker biography."
+

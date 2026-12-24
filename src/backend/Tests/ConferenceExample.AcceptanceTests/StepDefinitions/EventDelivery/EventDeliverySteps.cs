@@ -1,5 +1,6 @@
 using System.Net;
 using ConferenceExample.AcceptanceTests.Infrastructure;
+using ConferenceExample.AcceptanceTests.StepDefinitions.Talk;
 using ConferenceExample.EventStore;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
@@ -64,6 +65,18 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     [Given("the next projection of a new submission fails")]
     public void GivenTheNextProjectionOfANewSubmissionFails() =>
         AcceptanceTestEnvironment.Factory.SubmissionProjectionFault.ArmForNextSubmission();
+
+    [Given("the Conference context cannot store speaker profiles")]
+    public void GivenTheConferenceContextCannotStoreSpeakerProfiles() =>
+        AcceptanceTestEnvironment.Factory.SpeakerReplicationFault.Start();
+
+    [Given("the Conference context knows the speaker")]
+    public Task GivenTheConferenceContextKnowsTheSpeaker() =>
+        SpeakerReplication.WaitUntilConferenceContextKnows(state.SpeakerId);
+
+    [When("the Conference context can store speaker profiles again")]
+    public void WhenTheConferenceContextCanStoreSpeakerProfilesAgain() =>
+        AcceptanceTestEnvironment.Factory.SpeakerReplicationFault.Stop();
 
     [When("event delivery is restarted")]
     public async Task WhenEventDeliveryIsRestarted()

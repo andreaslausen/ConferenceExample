@@ -1,3 +1,4 @@
+using ConferenceExample.Conference.Persistence.Projections;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,6 +21,9 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
 
     /// <summary>Lets a scenario break the projection of its next submission.</summary>
     public SubmissionProjectionFault SubmissionProjectionFault { get; } = new();
+
+    /// <summary>Lets a scenario hold back the Conference context's copy of the speakers.</summary>
+    public SpeakerReplicationFault SpeakerReplicationFault { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -69,6 +73,17 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
                 provider => new FaultInjectingTalkSubmissionDocumentRepository(
                     provider.GetRequiredService<MongoDbTalkSubmissionReadModelRepository>(),
                     SubmissionProjectionFault
+                )
+            );
+
+            // The Conference context's copy of the speakers, breakable by a scenario.
+            services.RemoveAll<ISpeakerDocumentRepository>();
+            services.AddScoped<ISpeakerDocumentRepository>(
+                provider => new FaultInjectingSpeakerDocumentRepository(
+                    ActivatorUtilities.CreateInstance<ConferenceExample.Conference.Persistence.Projections.MongoDbSpeakerReplica>(
+                        provider
+                    ),
+                    SpeakerReplicationFault
                 )
             );
 

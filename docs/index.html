@@ -1297,7 +1297,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Outcome as an event</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Acceptance and refusal are both recorded as facts on the conference&#8217;s stream. On registration the Conference context also writes its own read model, freezing the talk&#8217;s snapshot together with the speaker&#8217;s name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so the <code>TalkSubmissionRejectedEvent</code> is queued in the outbox directly, without being appended to an event stream; its id is derived from conference, talk and submission, so handling the same submission twice queues it once, while a later submission is answered anew.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Acceptance and refusal are both recorded as facts on the conference&#8217;s stream. On registration the Conference context also writes its own read model, freezing the talk&#8217;s snapshot together with the speaker&#8217;s name and biography taken from its local speaker replica. The snapshot is taken only once, so as long as the replica does not know the speaker or a co-speaker, the delivery fails and is retried: the organizer sees the talk once it can be shown with its speakers. If the conference does not exist at all, no aggregate can raise an event, so the <code>TalkSubmissionRejectedEvent</code> is queued in the outbox directly, without being appended to an event stream; its id is derived from conference, talk and submission, so handling the same submission twice queues it once, while a later submission is answered anew.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Outcome back to the speaker</p></td>
@@ -2924,7 +2924,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-24 06:25:08 UTC
+Last updated 2026-12-24 07:31:57 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

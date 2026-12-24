@@ -22,6 +22,7 @@ public class DatabaseCleanupHooks
         AcceptanceTestEnvironment.Factory.Clock.Reset();
         AcceptanceTestEnvironment.Factory.Logs.Clear();
         AcceptanceTestEnvironment.Factory.SubmissionProjectionFault.Reset();
+        AcceptanceTestEnvironment.Factory.SpeakerReplicationFault.Stop();
 
         using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<IMongoDatabase>();

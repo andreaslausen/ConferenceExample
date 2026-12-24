@@ -18,7 +18,8 @@ namespace ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedTo
 ///
 /// What a talk says is snapshotted once, when the submission is registered — including who was
 /// involved: the owner and the co-speakers named in the submission event, each with the name and
-/// biography from this context's own speaker projection. The Talk BC's later edit events (and its
+/// biography from this context's own speaker projection. While that projection does not know one of
+/// them yet, the delivery fails and is retried. The Talk BC's later edit events (and its
 /// co-speaker changes) are deliberately not subscribed to: a conference reviews and schedules what
 /// was submitted, not whatever the talk has since become.
 /// </summary>
@@ -75,22 +76,22 @@ public class TalkSubmittedToConferenceEventHandler(
         if (!conference.HoldsSubmission(talk, submission))
             return;
 
-        var speaker = await speakerReplica.GetById(payload.SpeakerId);
+        var speaker = await GetSpeaker(payload.SpeakerId);
 
         // Submissions stored before co-speakers existed carry no list at all.
         var coSpeakers = new List<ConferenceTalkCoSpeakerDocument>();
         foreach (var coSpeakerId in (payload.CoSpeakerIds ?? []).Distinct())
         {
-            var coSpeaker = await speakerReplica.GetById(coSpeakerId);
+            var coSpeaker = await GetSpeaker(coSpeakerId);
             coSpeakers.Add(
                 new ConferenceTalkCoSpeakerDocument
                 {
                     SpeakerId = coSpeakerId.ToString(),
-                    FirstName = coSpeaker?.FirstName ?? string.Empty,
-                    LastName = coSpeaker?.LastName ?? string.Empty,
-                    Biography = coSpeaker?.Biography ?? string.Empty,
-                    Company = coSpeaker?.Company,
-                    Links = coSpeaker?.Links ?? [],
+                    FirstName = coSpeaker.FirstName,
+                    LastName = coSpeaker.LastName,
+                    Biography = coSpeaker.Biography,
+                    Company = coSpeaker.Company,
+                    Links = coSpeaker.Links,
                 }
             );
         }
@@ -103,11 +104,11 @@ public class TalkSubmittedToConferenceEventHandler(
             Title = payload.Title,
             Abstract = payload.Abstract,
             SpeakerId = payload.SpeakerId.ToString(),
-            SpeakerFirstName = speaker?.FirstName ?? string.Empty,
-            SpeakerLastName = speaker?.LastName ?? string.Empty,
-            SpeakerBiography = speaker?.Biography ?? string.Empty,
-            SpeakerCompany = speaker?.Company,
-            SpeakerLinks = speaker?.Links ?? [],
+            SpeakerFirstName = speaker.FirstName,
+            SpeakerLastName = speaker.LastName,
+            SpeakerBiography = speaker.Biography,
+            SpeakerCompany = speaker.Company,
+            SpeakerLinks = speaker.Links,
             CoSpeakers = coSpeakers,
             TalkTypeId = payload.TalkTypeId.ToString(),
             Tags = payload.Tags,
@@ -122,6 +123,13 @@ public class TalkSubmittedToConferenceEventHandler(
 
         await readModelRepository.Save(newReadModel);
     }
+
+    // The copy is filled from the speaker's own events, so it can lag behind the submission. The
+    // snapshot is taken only once: better to fail and try again than to keep a speaker without a
+    // name. It will arrive, as only speakers with a profile can submit or be co-speakers.
+    private async Task<SpeakerDocument> GetSpeaker(Guid speakerId) =>
+        await speakerReplica.GetById(speakerId)
+        ?? throw new InvalidOperationException($"Speaker {speakerId} has not been projected yet.");
 
     // Constructs a TalkSubmissionRejectedEvent and queues it in the outbox, bypassing the event
     // store entirely — there is no Conference aggregate instance to raise it from, so nothing is
