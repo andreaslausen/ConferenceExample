@@ -37,10 +37,11 @@ public partial class OutboxDispatcher(
         {
             try
             {
-                var delivered = await DispatchPending(stoppingToken);
-                if (delivered > 0)
+                var attempted = await DispatchPending(stoppingToken);
+                if (attempted > 0)
                 {
-                    // There may be more waiting, and the handlers may even have queued more.
+                    // There may be more waiting, the handlers may even have queued more, and after
+                    // a failure the next batch leaves that aggregate out and reaches further.
                     continue;
                 }
 
@@ -61,7 +62,7 @@ public partial class OutboxDispatcher(
 
     private async Task<int> DispatchPending(CancellationToken cancellationToken)
     {
-        var pending = await outbox.GetPending(BatchSize, cancellationToken);
+        var pending = await outbox.GetDue(BatchSize, cancellationToken);
         if (pending.Count == 0)
         {
             return 0;
@@ -75,19 +76,12 @@ public partial class OutboxDispatcher(
                 group => new Queue<long>(group.Select(e => e.Version).Order())
             );
         var blocked = new HashSet<Guid>();
-        var delivered = 0;
+        var attempted = 0;
 
         foreach (var entry in pending)
         {
             if (blocked.Contains(entry.AggregateId))
             {
-                continue;
-            }
-
-            if (entry.NextAttemptAt > DateTimeOffset.UtcNow)
-            {
-                // Waiting for its retry: whatever follows for this aggregate waits too.
-                blocked.Add(entry.AggregateId);
                 continue;
             }
 
@@ -98,6 +92,7 @@ public partial class OutboxDispatcher(
                 continue;
             }
 
+            attempted++;
             try
             {
                 await eventBus.Dispatch(entry.ToStoredEvent(), cancellationToken);
@@ -119,10 +114,9 @@ public partial class OutboxDispatcher(
                 entry.Attempts + 1
             );
             versionsToGo[entry.AggregateId].Dequeue();
-            delivered++;
         }
 
-        return delivered;
+        return attempted;
     }
 
     private async Task RecordFailure(

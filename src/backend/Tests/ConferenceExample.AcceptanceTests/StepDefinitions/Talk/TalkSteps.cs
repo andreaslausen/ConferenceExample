@@ -64,6 +64,15 @@ public class TalkSteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(HttpStatusCode.NoContent, state.LastResponse.StatusCode);
     }
 
+    [When("the speaker renames the talk {int} times one after another")]
+    public async Task WhenTheSpeakerRenamesTheTalkRepeatedly(int count)
+    {
+        foreach (var i in Enumerable.Range(1, count))
+        {
+            await WhenTheSpeakerRenamesTheTalk($"Title {i}");
+        }
+    }
+
     [When("the speaker tries to rename the talk to {string}")]
     public async Task WhenTheSpeakerTriesToRenameTheTalk(string title)
     {

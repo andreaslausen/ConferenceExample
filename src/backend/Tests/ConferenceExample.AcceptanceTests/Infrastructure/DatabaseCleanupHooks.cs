@@ -21,6 +21,8 @@ public class DatabaseCleanupHooks
         // A scenario that moved the API's clock must not leave it moved for the next one.
         AcceptanceTestEnvironment.Factory.Clock.Reset();
         AcceptanceTestEnvironment.Factory.Logs.Clear();
+        AcceptanceTestEnvironment.Factory.SubmissionProjectionFault.Reset();
+        AcceptanceTestEnvironment.Factory.SpeakerReplicationFault.Stop();
 
         using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<IMongoDatabase>();

@@ -18,13 +18,17 @@ public class Talk
     public TalkId Id { get; }
     public TalkTypeId TalkTypeId { get; }
     public TalkStatus Status { get; private set; }
+
+    /// <summary>The submission the talk is in review for. Unknown for older submissions.</summary>
+    public SubmissionVersion? Submission { get; }
     public Time? Slot { get; private set; }
     public Room? Room { get; private set; }
 
-    internal Talk(TalkId id, TalkTypeId talkTypeId)
+    internal Talk(TalkId id, TalkTypeId talkTypeId, SubmissionVersion? submission)
     {
         Id = id;
         TalkTypeId = talkTypeId;
+        Submission = submission;
         Status = TalkStatus.Submitted;
     }
 

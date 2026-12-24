@@ -207,7 +207,7 @@ public class ConferenceWaitlistTests
     private static TalkId SubmitAnotherTalk(ConferenceAggregate conference)
     {
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, conference.TalkTypes[0].Id, Today);
+        conference.SubmitTalk(talkId, conference.TalkTypes[0].Id, Today, new SubmissionVersion(1));
         return talkId;
     }
 
@@ -236,7 +236,7 @@ public class ConferenceWaitlistTests
         conference.DefineTalkType(new TalkTypeId(GuidV7.NewGuid()), new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, conference.TalkTypes[0].Id, Today);
+        conference.SubmitTalk(talkId, conference.TalkTypes[0].Id, Today, new SubmissionVersion(1));
         conference.ClearUncommittedEvents();
         return (conference, talkId, roomId);
     }

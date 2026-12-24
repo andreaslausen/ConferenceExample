@@ -18,7 +18,8 @@ namespace ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedTo
 ///
 /// What a talk says is snapshotted once, when the submission is registered — including who was
 /// involved: the owner and the co-speakers named in the submission event, each with the name and
-/// biography from this context's own speaker projection. The Talk BC's later edit events (and its
+/// biography from this context's own speaker projection. While that projection does not know one of
+/// them yet, the delivery fails and is retried. The Talk BC's later edit events (and its
 /// co-speaker changes) are deliberately not subscribed to: a conference reviews and schedules what
 /// was submitted, not whatever the talk has since become.
 /// </summary>
@@ -48,6 +49,7 @@ public class TalkSubmittedToConferenceEventHandler(
             await EnqueueSubmissionRejected(
                 payload.ConferenceId,
                 talkId,
+                storedEvent.Version,
                 $"Conference {payload.ConferenceId} does not exist.",
                 nameof(SubmissionRejectionReason.ConferenceNotFound)
             );
@@ -56,51 +58,40 @@ public class TalkSubmittedToConferenceEventHandler(
 
         var conference = conferenceResult.Value;
         var talk = new TalkId(new GuidV7(talkId));
+        var submission = new SubmissionVersion(storedEvent.Version);
 
-        // Events are delivered at least once, so this may be a redelivery of a submission that is
-        // already registered. Registering it again would only make the conference reject it as a
-        // duplicate and tell the speaker their (successful) submission failed.
-        var registered = conference.Talks.Any(t => t.Id == talk);
-        if (!registered)
-        {
-            // The deadline is judged by when the speaker submitted, not by when this handler gets
-            // to it: a redelivery or a backlog must not turn a timely submission into a late one.
-            conference.SubmitTalk(
-                talk,
-                new TalkTypeId(new GuidV7(payload.TalkTypeId)),
-                storedEvent.OccurredAt
-            );
+        // The deadline is judged by when the speaker submitted, not by when this handler gets to
+        // it: a redelivery or a backlog must not turn a timely submission into a late one. Events
+        // are delivered at least once, and the conference answers each submission only once.
+        conference.SubmitTalk(
+            talk,
+            new TalkTypeId(new GuidV7(payload.TalkTypeId)),
+            storedEvent.OccurredAt,
+            submission
+        );
+        await conferenceRepository.Save(conference);
 
-            // Read before saving: Save clears the uncommitted events.
-            registered = conference
-                .GetUncommittedEvents()
-                .OfType<TalkSubmissionRegisteredEvent>()
-                .Any();
-
-            await conferenceRepository.Save(conference);
-        }
-
-        // Conference turns a submission away with a TalkSubmissionRejectedEvent instead — the talk
-        // never entered review, so it gets no read model here either.
-        if (!registered)
+        // A submission that was turned away never entered review, and one that was withdrawn since
+        // has left it: neither gets a read model.
+        if (!conference.HoldsSubmission(talk, submission))
             return;
 
-        var speaker = await speakerReplica.GetById(payload.SpeakerId);
+        var speaker = await GetSpeaker(payload.SpeakerId);
 
         // Submissions stored before co-speakers existed carry no list at all.
         var coSpeakers = new List<ConferenceTalkCoSpeakerDocument>();
         foreach (var coSpeakerId in (payload.CoSpeakerIds ?? []).Distinct())
         {
-            var coSpeaker = await speakerReplica.GetById(coSpeakerId);
+            var coSpeaker = await GetSpeaker(coSpeakerId);
             coSpeakers.Add(
                 new ConferenceTalkCoSpeakerDocument
                 {
                     SpeakerId = coSpeakerId.ToString(),
-                    FirstName = coSpeaker?.FirstName ?? string.Empty,
-                    LastName = coSpeaker?.LastName ?? string.Empty,
-                    Biography = coSpeaker?.Biography ?? string.Empty,
-                    Company = coSpeaker?.Company,
-                    Links = coSpeaker?.Links ?? [],
+                    FirstName = coSpeaker.FirstName,
+                    LastName = coSpeaker.LastName,
+                    Biography = coSpeaker.Biography,
+                    Company = coSpeaker.Company,
+                    Links = coSpeaker.Links,
                 }
             );
         }
@@ -113,11 +104,11 @@ public class TalkSubmittedToConferenceEventHandler(
             Title = payload.Title,
             Abstract = payload.Abstract,
             SpeakerId = payload.SpeakerId.ToString(),
-            SpeakerFirstName = speaker?.FirstName ?? string.Empty,
-            SpeakerLastName = speaker?.LastName ?? string.Empty,
-            SpeakerBiography = speaker?.Biography ?? string.Empty,
-            SpeakerCompany = speaker?.Company,
-            SpeakerLinks = speaker?.Links ?? [],
+            SpeakerFirstName = speaker.FirstName,
+            SpeakerLastName = speaker.LastName,
+            SpeakerBiography = speaker.Biography,
+            SpeakerCompany = speaker.Company,
+            SpeakerLinks = speaker.Links,
             CoSpeakers = coSpeakers,
             TalkTypeId = payload.TalkTypeId.ToString(),
             Tags = payload.Tags,
@@ -133,21 +124,29 @@ public class TalkSubmittedToConferenceEventHandler(
         await readModelRepository.Save(newReadModel);
     }
 
+    // The copy is filled from the speaker's own events, so it can lag behind the submission. The
+    // snapshot is taken only once: better to fail and try again than to keep a speaker without a
+    // name. It will arrive, as only speakers with a profile can submit or be co-speakers.
+    private async Task<SpeakerDocument> GetSpeaker(Guid speakerId) =>
+        await speakerReplica.GetById(speakerId)
+        ?? throw new InvalidOperationException($"Speaker {speakerId} has not been projected yet.");
+
     // Constructs a TalkSubmissionRejectedEvent and queues it in the outbox, bypassing the event
     // store entirely — there is no Conference aggregate instance to raise it from, so nothing is
     // (or should be) appended to a stream. Talk's TalkSubmissionRejectedEventHandler reads only
-    // payload.TalkId, payload.Reason and payload.ReasonCode plus the aggregate id, so the version
-    // here is never observed downstream. The id is derived from conference and talk: if this handler runs again
-    // for the same submission, the notification is queued only once.
+    // the payload plus the aggregate id, so the version here is never observed downstream. The id is
+    // derived from conference, talk and submission: if this handler runs again for the same
+    // submission, the notification is queued only once, and a later submission gets its own.
     private Task EnqueueSubmissionRejected(
         Guid conferenceId,
         Guid talkId,
+        long submissionVersion,
         string reason,
         string reasonCode
     ) =>
         outbox.Enqueue(
             new StoredEvent(
-                DeterministicId(conferenceId, talkId),
+                DeterministicId(conferenceId, talkId, submissionVersion),
                 conferenceId,
                 nameof(TalkSubmissionRejectedEvent),
                 JsonSerializer.Serialize(
@@ -156,6 +155,7 @@ public class TalkSubmittedToConferenceEventHandler(
                         TalkId = talkId,
                         Reason = reason,
                         ReasonCode = reasonCode,
+                        SubmissionVersion = submissionVersion,
                     }
                 ),
                 DateTimeOffset.UtcNow,
@@ -163,10 +163,12 @@ public class TalkSubmittedToConferenceEventHandler(
             )
         );
 
-    private static Guid DeterministicId(Guid conferenceId, Guid talkId)
+    private static Guid DeterministicId(Guid conferenceId, Guid talkId, long submissionVersion)
     {
         var hash = SHA256.HashData(
-            Encoding.UTF8.GetBytes($"{nameof(TalkSubmissionRejectedEvent)}:{conferenceId}:{talkId}")
+            Encoding.UTF8.GetBytes(
+                $"{nameof(TalkSubmissionRejectedEvent)}:{conferenceId}:{talkId}:{submissionVersion}"
+            )
         );
         return Convert.ToHexString(hash.AsSpan(0, 16)).ToGuid();
     }
