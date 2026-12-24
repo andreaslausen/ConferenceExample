@@ -19,7 +19,8 @@ public class TalkSubmissionKeptEventHandler(TalkWithdrawalRequestUpdater updater
             storedEvent.AggregateId,
             payload.ConferenceId,
             storedEvent.Version,
-            requested: false
+            requested: false,
+            refusedAt: storedEvent.OccurredAt
         );
     }
 

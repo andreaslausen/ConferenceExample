@@ -17,5 +17,6 @@ public record TalkSubmissionReadModel(
     string? DecisionReason = null,
     DateTimeOffset? DecisionChangedAt = null,
     DateTimeOffset? ScheduleChangedAt = null,
-    bool WithdrawalRequested = false
+    bool WithdrawalRequested = false,
+    DateTimeOffset? WithdrawalRefusedAt = null
 );

@@ -968,6 +968,8 @@ export interface components {
             hasNewSchedule: boolean;
             /** @default false */
             withdrawalRequested: boolean;
+            /** Format: date-time */
+            withdrawalRefusedAt?: null | string;
         };
         InviteCoSpeakerDto: {
             /** Format: uuid */

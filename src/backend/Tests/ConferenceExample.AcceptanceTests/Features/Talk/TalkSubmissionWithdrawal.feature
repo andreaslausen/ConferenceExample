@@ -107,6 +107,7 @@ Feature: Withdrawing a talk submission
     And the conference still has the talk
     And the submission eventually has status Accepted
     And the submission is not awaiting withdrawal
+    And the submission says that the withdrawal was refused
 
   Scenario: A withdrawal does not take out a talk that is in the published program meanwhile
     When the speaker submits the talk to the conference
@@ -134,6 +135,7 @@ Feature: Withdrawing a talk submission
     And the submission eventually has status Accepted
     When the organizer rejects the talk
     Then the submission eventually has status Rejected
+    And the submission says that the withdrawal was refused
     When the speaker withdraws the submission
     Then the withdrawal is accepted with status 202
     And the submission is eventually withdrawn
@@ -145,6 +147,7 @@ Feature: Withdrawing a talk submission
     Given the conference's answers to withdrawals are held back
     When the speaker withdraws the submission
     Then the submission is eventually awaiting withdrawal
+    And the submission does not say that a withdrawal was refused
     When the speaker withdraws the submission
     Then the withdrawal is accepted with status 202
     When the speaker submits the talk to the conference again

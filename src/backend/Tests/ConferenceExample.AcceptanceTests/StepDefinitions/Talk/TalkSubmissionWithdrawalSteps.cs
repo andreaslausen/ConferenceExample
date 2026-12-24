@@ -148,6 +148,25 @@ public class TalkSubmissionWithdrawalSteps(HttpClient httpClient, ScenarioState 
         Assert.False(Assert.Single(await GetSubmissions()).WithdrawalRequested);
     }
 
+    [Then("the submission says that the withdrawal was refused")]
+    public async Task ThenTheSubmissionSaysThatTheWithdrawalWasRefused()
+    {
+        var document = await FindSubmissionDocument();
+        Assert.NotNull(document!.WithdrawalRefusedAt);
+        Assert.Equal(
+            document.WithdrawalRefusedAt,
+            Assert.Single(await GetSubmissions()).WithdrawalRefusedAt
+        );
+    }
+
+    [Then("the submission does not say that a withdrawal was refused")]
+    public async Task ThenTheSubmissionDoesNotSayThatAWithdrawalWasRefused()
+    {
+        var document = await FindSubmissionDocument();
+        Assert.Null(document!.WithdrawalRefusedAt);
+        Assert.Null(Assert.Single(await GetSubmissions()).WithdrawalRefusedAt);
+    }
+
     private async Task<TalkSubmissionDocument?> FindSubmissionDocument()
     {
         using var scope = AcceptanceTestEnvironment.Factory.Services.CreateScope();

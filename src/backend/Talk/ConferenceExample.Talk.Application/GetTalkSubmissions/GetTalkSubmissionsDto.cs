@@ -17,5 +17,6 @@ public record GetTalkSubmissionsDto(
     string? DecisionReason = null,
     bool HasNewDecision = false,
     bool HasNewSchedule = false,
-    bool WithdrawalRequested = false
+    bool WithdrawalRequested = false,
+    DateTimeOffset? WithdrawalRefusedAt = null
 );

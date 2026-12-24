@@ -79,7 +79,8 @@ public class GetTalkSubmissionsQueryHandler(
                 submission.DecisionReason,
                 TalkNotifications.IsNew(submission.DecisionChangedAt, seenAt),
                 TalkNotifications.IsNew(submission.ScheduleChangedAt, seenAt),
-                submission.WithdrawalRequested
+                submission.WithdrawalRequested,
+                submission.WithdrawalRefusedAt
             ))
             .ToList();
     }

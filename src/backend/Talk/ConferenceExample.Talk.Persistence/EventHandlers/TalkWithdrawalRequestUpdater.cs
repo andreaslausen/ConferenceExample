@@ -9,7 +9,13 @@ namespace ConferenceExample.Talk.Persistence.EventHandlers;
 /// </summary>
 public class TalkWithdrawalRequestUpdater(ITalkSubmissionDocumentRepository submissionRepository)
 {
-    public async Task Apply(Guid talkId, Guid conferenceId, long version, bool requested)
+    public async Task Apply(
+        Guid talkId,
+        Guid conferenceId,
+        long version,
+        bool requested,
+        DateTimeOffset? refusedAt = null
+    )
     {
         var document = await submissionRepository.Get(talkId, conferenceId);
         if (document is null || document.Withdrawn || document.WithdrawalVersion >= version)
@@ -20,6 +26,7 @@ public class TalkWithdrawalRequestUpdater(ITalkSubmissionDocumentRepository subm
 
         document.WithdrawalRequested = requested;
         document.WithdrawalVersion = version;
+        document.WithdrawalRefusedAt = refusedAt ?? document.WithdrawalRefusedAt;
 
         await submissionRepository.Update(document);
     }

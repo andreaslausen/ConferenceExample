@@ -22,6 +22,25 @@ const POLL_INTERVAL_MS = 3000;
 // an accepted talk, and a submission the conference has not confirmed yet.
 const WITHDRAWABLE_STATUSES = ["Submitted", "Rejected", "Waitlisted", "Failed"];
 
+// Withdrawals waiting for the conference's answer, by conference id. The value is the submission's
+// last refusal from before the request: a different one is the answer to this request.
+type PendingWithdrawals = Record<string, string | null>;
+
+function openWithdrawals(submissions: Submission[]): PendingWithdrawals {
+  return Object.fromEntries(
+    submissions
+      .filter((submission) => submission.withdrawalRequested)
+      .map((submission) => [submission.conferenceId, submission.withdrawalRefusedAt ?? null]),
+  );
+}
+
+function isRefused(submission: Submission, pending: PendingWithdrawals) {
+  return (
+    submission.conferenceId in pending &&
+    (submission.withdrawalRefusedAt ?? null) !== pending[submission.conferenceId]
+  );
+}
+
 // Mirrors Talk.MaxCoSpeakers in the backend domain; pending invitations count towards it.
 const MAX_CO_SPEAKERS = 3;
 
@@ -346,8 +365,7 @@ export default function TalkDetailPage() {
   const [talk, setTalk] = useState<Talk | null>(null);
   const [mySpeakerId, setMySpeakerId] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  // Withdrawals asked for on this page that the submission list does not reflect yet.
-  const [requestedConferenceIds, setRequestedConferenceIds] = useState<string[]>([]);
+  const [pendingWithdrawals, setPendingWithdrawals] = useState<PendingWithdrawals>({});
   const [withdrawing, setWithdrawing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -359,7 +377,7 @@ export default function TalkDetailPage() {
     setLoadedId(id);
     setLoading(true);
     setError(null);
-    setRequestedConferenceIds([]);
+    setPendingWithdrawals({});
   }
 
   useEffect(() => {
@@ -389,6 +407,8 @@ export default function TalkDetailPage() {
       if (showSkeleton) setTalk(talkResult.data);
       const items = submissionsResult.data ?? [];
       setSubmissions(items);
+      // Only adds: the answers are taken off by the poll that follows them.
+      setPendingWithdrawals((current) => ({ ...openWithdrawals(items), ...current }));
       setLoading(false);
 
       // What is new is shown as of this response; from now on it is no longer news. A decision
@@ -412,12 +432,14 @@ export default function TalkDetailPage() {
     };
   }, [id]);
 
-  // The conference answers a withdrawal asynchronously: until the submission says it is waiting,
-  // the request made on this page stands in for that. A refusal means the talk has been accepted.
+  // The conference answers a withdrawal asynchronously: the submission is gone once it is
+  // confirmed, and names a new refusal once it is refused. Until one of the two has arrived, the
+  // page keeps asking.
   const isBeingWithdrawn = (submission: Submission) =>
     submission.status !== "Accepted" &&
-    (submission.withdrawalRequested || requestedConferenceIds.includes(submission.conferenceId));
-  const awaitingWithdrawal = submissions.some(isBeingWithdrawn);
+    submission.conferenceId in pendingWithdrawals &&
+    !isRefused(submission, pendingWithdrawals);
+  const awaitingWithdrawal = Object.keys(pendingWithdrawals).length > 0;
 
   useEffect(() => {
     if (!awaitingWithdrawal) return;
@@ -428,14 +450,25 @@ export default function TalkDetailPage() {
       });
       if (cancelled || !data) return;
 
+      const refused = data.filter((submission) => isRefused(submission, pendingWithdrawals));
+      for (const submission of refused) {
+        const name = submission.conferenceName || submission.conferenceId;
+        toast({
+          title: "Rücknahme abgelehnt.",
+          description: `Der Talk war bei „${name}“ bereits angenommen.`,
+          variant: "destructive",
+        });
+      }
+
       setSubmissions(data);
-      // Once the list itself says so (or the answer is already there), it is in charge.
-      setRequestedConferenceIds((current) =>
-        current.filter((conferenceId) => {
-          const item = data.find((candidate) => candidate.conferenceId === conferenceId);
-          return item && !item.withdrawalRequested && item.status !== "Accepted";
-        }),
-      );
+      setPendingWithdrawals((current) => {
+        const listed = { ...openWithdrawals(data), ...current };
+        return Object.fromEntries(
+          data
+            .filter((item) => item.conferenceId in listed && !refused.includes(item))
+            .map((item) => [item.conferenceId, listed[item.conferenceId]]),
+        );
+      });
       if (data.some((item) => item.hasNewDecision || item.hasNewSchedule)) {
         void markTalksSeen([id!]);
       }
@@ -445,7 +478,7 @@ export default function TalkDetailPage() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [id, awaitingWithdrawal]);
+  }, [id, awaitingWithdrawal, pendingWithdrawals, toast]);
 
   if (loading) {
     return (
@@ -490,7 +523,10 @@ export default function TalkDetailPage() {
       return;
     }
 
-    setRequestedConferenceIds((current) => [...current, submission.conferenceId]);
+    setPendingWithdrawals((current) => ({
+      ...current,
+      [submission.conferenceId]: submission.withdrawalRefusedAt ?? null,
+    }));
     toast({ title: "Rücknahme angefragt." });
   }
 

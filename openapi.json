@@ -7199,6 +7199,13 @@
           "withdrawalRequested": {
             "type": "boolean",
             "default": false
+          },
+          "withdrawalRefusedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

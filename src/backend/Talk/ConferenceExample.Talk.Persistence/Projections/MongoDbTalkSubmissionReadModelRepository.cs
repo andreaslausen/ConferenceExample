@@ -93,7 +93,8 @@ public class MongoDbTalkSubmissionReadModelRepository
                 d.DecisionReason,
                 d.DecisionChangedAt,
                 d.ScheduleChangedAt,
-                d.WithdrawalRequested
+                d.WithdrawalRequested,
+                d.WithdrawalRefusedAt
             ))
             .ToList();
     }

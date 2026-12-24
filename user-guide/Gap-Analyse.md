@@ -351,7 +351,7 @@ Einreichungen mehr annehmen. Eine Einreichung lässt sich nicht zurückziehen (n
   Talk `TalkWithdrawnFromConferenceEvent` aus und vergisst die Einreichung (er lässt sich dort erneut einreichen), bei einer Ablehnung `TalkSubmissionKeptEvent`. Im Talk-BC
   bleibt das Dokument der Einreichung als Markierung `withdrawn` stehen (wird nicht mehr gelistet, `submissionCount` sinkt), damit Events der Konferenz, die noch unterwegs
   sind, verworfen statt endlos wiederholt werden; ein erneutes Einreichen bei derselben Konferenz ersetzt die Markierung. Im UI steht in der Talk-Detailseite bei
-  Einreichungen mit den zurückziehbaren Status **Zurückziehen** (nur für den Owner, mit Rückfrage), bis zur Antwort **Wird zurückgezogen …**.
+  Einreichungen mit den zurückziehbaren Status **Zurückziehen** (nur für den Owner, mit Rückfrage), bis zur Antwort **Wird zurückgezogen …**; lehnt die Konferenz ab, erscheint die Meldung **Rücknahme abgelehnt.** (Feld `withdrawalRefusedAt`).
 - **Tests:** Domain-Unit-Tests (Mutation-Score 100 %), neu `TalkSubmissionWithdrawal.feature` (8 Szenarien: zurückziehen, erneut einreichen, fehlgeschlagene Einreichung zurückziehen und später
   erneut einreichen, abgelehnte zurückziehen, angenommene `409`, fremder Speaker `404`, Co-Speaker `403`, unbekannte Einreichung `404`), in `TalkSubmission.feature` die
   sofortige Ablehnung nach Ende des Call und die Reason-Codes der asynchronen Ablehnungen, in `ConferenceQueries.feature` der Statusfilter der Konferenzliste. Es gibt keine Frontend-Tests im Projekt.
