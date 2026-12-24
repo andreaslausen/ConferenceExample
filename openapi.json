@@ -5710,8 +5710,8 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
+          "202": {
+            "description": "Accepted"
           },
           "401": {
             "description": "Unauthorized",
@@ -7195,6 +7195,17 @@
           "hasNewSchedule": {
             "type": "boolean",
             "default": false
+          },
+          "withdrawalRequested": {
+            "type": "boolean",
+            "default": false
+          },
+          "withdrawalRefusedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

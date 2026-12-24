@@ -77,7 +77,40 @@ tapi --> Speaker : Pending -> Submitted / Failed
 
 Later, the conference's own decision (`TalkAcceptedEvent`, `TalkRejectedEvent` or `TalkWaitlistedEvent` for the waiting list) follows the same route back to the speaker's submission list.
 
-A speaker can take a submission back until the conference has accepted the talk: `TalkWithdrawnFromConferenceEvent` travels the opposite way. The Talk context hides the submission, the Conference context lets the aggregate drop the talk (`TalkSubmissionWithdrawnEvent`) and deletes its read model entry, so the organizer's list and the program lose it.
+[[runtime-withdraw-submission]]
+== Withdrawing a Submission
+
+A speaker can take a submission back until the conference has accepted the talk. Whether it has is the Conference aggregate's knowledge; the Talk context only has a replica that lags behind. So the speaker does not withdraw, they _ask_ to (see <<adr-8>>).
+
+[plantuml, runtime-withdraw-submission, png]
+....
+@startuml
+actor Speaker
+participant "TalksController" as tapi
+participant "Talk aggregate" as talk
+participant "Conference\naggregate" as conf
+
+Speaker -> tapi : DELETE /api/talks/{id}/submissions/{conferenceId}
+note over tapi : 409 if the replica already says\nAccepted or Pending
+tapi -> talk : RequestWithdrawal
+talk -> talk : TalkWithdrawalRequestedEvent\n(submission is kept)
+tapi --> Speaker : 202 Accepted
+talk ->> conf : TalkWithdrawalRequestedEvent (via outbox)
+alt talk is not accepted
+  conf -> conf : TalkSubmissionWithdrawnEvent
+  conf ->> talk : TalkSubmissionWithdrawnEvent
+  talk -> talk : ConfirmWithdrawal:\nTalkWithdrawnFromConferenceEvent
+else talk has been accepted meanwhile
+  conf -> conf : TalkWithdrawalRefusedEvent
+  conf ->> talk : TalkWithdrawalRefusedEvent
+  talk -> talk : KeepSubmission:\nTalkSubmissionKeptEvent
+end
+@enduml
+....
+
+While the request is unanswered, the speaker's submission list shows the submission with `withdrawalRequested` and the status the conference last reported, and the UI polls until it is gone or `withdrawalRefusedAt` changes. A refusal sets that field; the UI then tells the speaker, even if the organizer has changed the decision again in the meantime. Because the talk still holds the submission, it cannot be submitted to that conference again in the meantime.
+
+Once the conference gives the submission back, it deletes its read model entry, so the organizer's list and the program lose the talk, and the Talk context hides the submission. Each request carries an id and is answered once, so events delivered again do not take back a later submission.
 
 [[runtime-edit-talk]]
 == Editing a Talk

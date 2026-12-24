@@ -78,7 +78,9 @@ public class GetTalkSubmissionsQueryHandler(
                 submission.RoomName,
                 submission.DecisionReason,
                 TalkNotifications.IsNew(submission.DecisionChangedAt, seenAt),
-                TalkNotifications.IsNew(submission.ScheduleChangedAt, seenAt)
+                TalkNotifications.IsNew(submission.ScheduleChangedAt, seenAt),
+                submission.WithdrawalRequested,
+                submission.WithdrawalRefusedAt
             ))
             .ToList();
     }

@@ -491,7 +491,8 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#_runtime_view">6. Runtime View</a>
 <ul class="sectlevel2">
 <li><a href="#runtime-submit-talk">6.1. Submitting a Talk to a Conference</a></li>
-<li><a href="#runtime-edit-talk">6.2. Editing a Talk</a></li>
+<li><a href="#runtime-withdraw-submission">6.2. Withdrawing a Submission</a></li>
+<li><a href="#runtime-edit-talk">6.3. Editing a Talk</a></li>
 </ul>
 </li>
 <li><a href="#_deployment_view">7. Deployment View</a>
@@ -530,6 +531,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#adr-5">9.1.5. ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a></li>
 <li><a href="#adr-6">9.1.6. ADR-6: Result Pattern for Expected Failures</a></li>
 <li><a href="#adr-7">9.1.7. ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a></li>
+<li><a href="#adr-8">9.1.8. ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a></li>
 </ul>
 </li>
 <li><a href="#_open_decisions">9.2. Open Decisions</a>
@@ -1051,7 +1053,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <p><strong>ID references</strong> — contexts reference entities from other contexts by ID only (e.g. <code>TalkId</code>, <code>AttendeeId</code>). No shared domain models.</p>
 </li>
 <li>
-<p><strong>Domain events</strong> — contexts publish what happened and let others react. Talk publishes <code>TalkSubmittedToConferenceEvent</code> (and <code>TalkWithdrawnFromConferenceEvent</code> when the speaker takes the submission back); Conference answers with <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>, and later with <code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code> or <code>TalkWaitlistedEvent</code>. Notification subscribes to program changes from Conference.</p>
+<p><strong>Domain events</strong> — contexts publish what happened and let others react. Talk publishes <code>TalkSubmittedToConferenceEvent</code> (and <code>TalkWithdrawalRequestedEvent</code> when the speaker asks for the submission back); Conference answers with <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code> (respectively <code>TalkSubmissionWithdrawnEvent</code> or <code>TalkWithdrawalRefusedEvent</code>), and later with <code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code> or <code>TalkWaitlistedEvent</code>. Notification subscribes to program changes from Conference.</p>
 </li>
 <li>
 <p><strong>Snapshots over synchronization</strong> — a submission carries the talk&#8217;s content and the ids of its owner and co-speakers, and the receiving conference stamps it with those speakers' details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile, or changing its co-speakers, affects future submissions only, so a conference always reviews and publishes what was actually submitted.</p>
@@ -1153,7 +1155,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalksController</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">REST entry point: create, read, edit and delete a talk, submit it to a conference (<code>202 Accepted</code>, <code>409</code> for a conference that is past its call for speakers), withdraw a submission and list its submissions. All endpoints require the <code>Speaker</code> role.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">REST entry point: create, read, edit and delete a talk, submit it to a conference (<code>202 Accepted</code>, <code>409</code> for a conference that is past its call for speakers), ask for a submission back (<code>202 Accepted</code>) and list its submissions. All endpoints require the <code>Speaker</code> role.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>CurrentSpeakerProvider</code></p></td>
@@ -1161,23 +1163,27 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Command and query handlers</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">One per use case. <code>SubmitTalkToConference</code> loads the <code>Talk</code>, refuses a conference that is known to be past its call for speakers, lets the aggregate raise <code>TalkSubmittedToConferenceEvent</code> and returns without waiting for the conference. <code>WithdrawTalkSubmission</code> takes a submission back (not once the conference has accepted the talk) and raises <code>TalkWithdrawnFromConferenceEvent</code>. <code>GetTalkSubmissions</code> reads the submission read model and <code>IConferenceReplica</code> so the list shows conference names, not ids.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One per use case. <code>SubmitTalkToConference</code> loads the <code>Talk</code>, refuses a conference that is known to be past its call for speakers, lets the aggregate raise <code>TalkSubmittedToConferenceEvent</code> and returns without waiting for the conference. <code>WithdrawTalkSubmission</code> asks for a submission back (refused right away if the conference is known to have accepted the talk) and raises <code>TalkWithdrawalRequestedEvent</code>. <code>GetTalkSubmissions</code> reads the submission read model and <code>IConferenceReplica</code> so the list shows conference names, not ids.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Talk</code> aggregate</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Title, abstract, tags and soft-delete flag, plus the list of <code>TalkSubmission</code> records it has made. Each submission freezes title, abstract and tags at that moment. A submission&#8217;s outcome is the conference&#8217;s decision and is <strong>not</strong> part of the aggregate.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Title, abstract, tags and soft-delete flag, plus the list of <code>TalkSubmission</code> records it has made. Each submission freezes title, abstract and tags at that moment. A submission&#8217;s outcome is the conference&#8217;s decision and is <strong>not</strong> part of the aggregate. A submission the speaker asked back stays until the conference has confirmed it.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>ISpeakerReplica</code>, <code>IConferenceReplica</code>, <code>ISubmissionWindowReplica</code>, <code>ISubmissionOutcomeReplica</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Minimal copies of other contexts' data: an identity index (<code>UserId</code> → <code>SpeakerId</code>), conference names for display, whether a conference is known to be past its call for speakers or its submission deadline (which refuses a submission right away) and what became of a submission (which decides whether it can be withdrawn). Fed by events, never by a call across the boundary.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Minimal copies of other contexts' data: an identity index (<code>UserId</code> → <code>SpeakerId</code>), conference names for display, whether a conference is known to be past its call for speakers or its submission deadline (which refuses a submission right away) and what became of a submission (which refuses an obviously impossible withdrawal right away; the Conference aggregate decides). Fed by events, never by a call across the boundary.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Talk event handlers (<code>TalkCreatedEventHandler</code>, <code>TalkTitleEditedEventHandler</code>, &#8230;&#8203;)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">One handler per event of the context&#8217;s own stream; they project into <code>talk_readmodels</code>. <code>TalkSubmittedToConferenceEventHandler</code> additionally creates the submission as <code>Pending</code> in <code>talk_submission_readmodels</code>, and <code>TalkWithdrawnFromConferenceEventHandler</code> marks it as withdrawn.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One handler per event of the context&#8217;s own stream; they project into <code>talk_readmodels</code>. <code>TalkSubmittedToConferenceEventHandler</code> additionally creates the submission as <code>Pending</code> in <code>talk_submission_readmodels</code>, <code>TalkWithdrawalRequestedEventHandler</code> and <code>TalkSubmissionKeptEventHandler</code> say on it whether a withdrawal is outstanding, and <code>TalkWithdrawnFromConferenceEventHandler</code> marks it as withdrawn.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Submission outcome handlers (<code>TalkSubmissionRegisteredEventHandler</code>, <code>TalkSubmissionRejectedEventHandler</code>, <code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>, <code>TalkWaitlistedEventHandler</code>)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">One handler per answer of the Conference; each turns it into the submission status <code>Submitted</code>, <code>Failed</code>, <code>Accepted</code>, <code>Rejected</code> or <code>Waitlisted</code> through the shared <code>TalkSubmissionStatusUpdater</code>, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkSubmissionWithdrawnEventHandler</code>, <code>TalkWithdrawalRefusedEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Take the conference&#8217;s answer to a withdrawal request to the <code>Talk</code> aggregate (write side), which confirms the withdrawal or keeps the submission.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SpeakerProfileCreatedEventHandler</code>, <code>ConferenceCreatedEventHandler</code>, <code>ConferenceRenamedEventHandler</code>, <code>ConferenceDetailsUpdatedEventHandler</code>, <code>ConferenceStatusChangedEventHandler</code></p></td>
@@ -1186,7 +1192,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tbody>
 </table>
 <div class="paragraph">
-<p><strong>Interfaces to other contexts:</strong> Talk publishes <code>TalkSubmittedToConferenceEvent</code>, carrying the snapshot, and <code>TalkWithdrawnFromConferenceEvent</code> when a speaker takes a submission back. It consumes <code>SpeakerProfileCreatedEvent</code> (Speaker) and the Conference&#8217;s conference and submission events. It references the other contexts' types by ID only — the event class names are mirrored as string constants because <code>TalkDependencyRules</code> forbids referencing the other domains.</p>
+<p><strong>Interfaces to other contexts:</strong> Talk publishes <code>TalkSubmittedToConferenceEvent</code>, carrying the snapshot, and <code>TalkWithdrawalRequestedEvent</code> when a speaker asks for a submission back. It consumes <code>SpeakerProfileCreatedEvent</code> (Speaker) and the Conference&#8217;s conference and submission events. It references the other contexts' types by ID only — the event class names are mirrored as string constants because <code>TalkDependencyRules</code> forbids referencing the other domains.</p>
 </div>
 </div>
 <div class="sect3">
@@ -1228,6 +1234,10 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <td class="tableblock halign-left valign-top"><p class="tableblock">The entry point for submissions. It loads the <code>Conference</code> and calls <code>SubmitTalk</code>; the aggregate raises <code>TalkSubmissionRegisteredEvent</code> or <code>TalkSubmissionRejectedEvent</code>. On registration it writes the snapshot, combined with the speaker details from the local replica, to <code>conference_talk_readmodels</code>. If the conference does not exist, it publishes a transient rejection that is not persisted.</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkWithdrawalRequestedEventHandler</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Has the <code>Conference</code> answer a speaker&#8217;s request for a submission: an accepted talk stays, anything else is given back and removed from <code>conference_talk_readmodels</code>.</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkAcceptedEventHandler</code>, <code>TalkRejectedEventHandler</code>, <code>TalkWaitlistedEventHandler</code>, <code>TalkReviewedEventHandler</code>, <code>TalkScheduledEventHandler</code>, <code>TalkAssignedToRoomEventHandler</code>, <code>TalkUnscheduledEventHandler</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Keep the talk&#8217;s document in <code>conference_talk_readmodels</code> in step with the conference&#8217;s own decisions and the organizer&#8217;s internal review (rating and comment, which only the organizer&#8217;s list reads), through the shared <code>ConferenceTalkDocumentUpdater</code>.</p></td>
 </tr>
@@ -1242,7 +1252,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tbody>
 </table>
 <div class="paragraph">
-<p><strong>Interfaces to other contexts:</strong> Conference consumes <code>TalkSubmittedToConferenceEvent</code> (Talk) and the two profile events (Speaker). It deliberately does <strong>not</strong> subscribe to Talk&#8217;s edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (<code>TalkSubmissionRegisteredEvent</code>, <code>TalkSubmissionRejectedEvent</code>, <code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code>, <code>TalkWaitlistedEvent</code>), which Talk projects back to the speaker.</p>
+<p><strong>Interfaces to other contexts:</strong> Conference consumes <code>TalkSubmittedToConferenceEvent</code> and <code>TalkWithdrawalRequestedEvent</code> (Talk) and the two profile events (Speaker). It deliberately does <strong>not</strong> subscribe to Talk&#8217;s edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (<code>TalkSubmissionRegisteredEvent</code>, <code>TalkSubmissionRejectedEvent</code>, <code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code>, <code>TalkWaitlistedEvent</code>), which Talk projects back to the speaker, and the answers to withdrawal requests (<code>TalkSubmissionWithdrawnEvent</code>, <code>TalkWithdrawalRefusedEvent</code>).</p>
 </div>
 </div>
 </div>
@@ -1302,12 +1312,26 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="paragraph">
 <p>Later, the conference&#8217;s own decision (<code>TalkAcceptedEvent</code>, <code>TalkRejectedEvent</code> or <code>TalkWaitlistedEvent</code> for the waiting list) follows the same route back to the speaker&#8217;s submission list.</p>
 </div>
+</div>
+<div class="sect2">
+<h3 id="runtime-withdraw-submission">6.2. Withdrawing a Submission</h3>
 <div class="paragraph">
-<p>A speaker can take a submission back until the conference has accepted the talk: <code>TalkWithdrawnFromConferenceEvent</code> travels the opposite way. The Talk context hides the submission, the Conference context lets the aggregate drop the talk (<code>TalkSubmissionWithdrawnEvent</code>) and deletes its read model entry, so the organizer&#8217;s list and the program lose it.</p>
+<p>A speaker can take a submission back until the conference has accepted the talk. Whether it has is the Conference aggregate&#8217;s knowledge; the Talk context only has a replica that lags behind. So the speaker does not withdraw, they <em>ask</em> to (see <a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a>).</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="images/runtime-withdraw-submission.png" alt="runtime withdraw submission" width="1095" height="708">
+</div>
+</div>
+<div class="paragraph">
+<p>While the request is unanswered, the speaker&#8217;s submission list shows the submission with <code>withdrawalRequested</code> and the status the conference last reported, and the UI polls until it is gone or <code>withdrawalRefusedAt</code> changes. A refusal sets that field; the UI then tells the speaker, even if the organizer has changed the decision again in the meantime. Because the talk still holds the submission, it cannot be submitted to that conference again in the meantime.</p>
+</div>
+<div class="paragraph">
+<p>Once the conference gives the submission back, it deletes its read model entry, so the organizer&#8217;s list and the program lose the talk, and the Talk context hides the submission. Each request carries an id and is answered once, so events delivered again do not take back a later submission.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="runtime-edit-talk">6.2. Editing a Talk</h3>
+<h3 id="runtime-edit-talk">6.3. Editing a Talk</h3>
 <div class="paragraph">
 <p>A plain single-context command, showing how the write side and the read side are connected. The sequence is shown in <a href="#concept-cqrs">CQRS</a>: the handler loads the <code>Talk</code> from its events, the aggregate raises <code>TalkTitleEditedEvent</code> and the other change events, the repository appends them under optimistic concurrency, and the response <code>204 No Content</code> is returned. Afterwards the bus delivers each event to the projection, which updates <code>talk_readmodels</code>. A concurrent edit of the same talk that was loaded at the same version fails with <code>409 Conflict</code>; a rule violation, such as editing a deleted talk, also yields <code>409 Conflict</code>.</p>
 </div>
@@ -1460,6 +1484,14 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkSubmittedToConferenceEvent</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">The speaker submitted the talk to a conference. Carries a <strong>snapshot</strong> of title, abstract, tags, language, level, notes for the organizer and the co-speakers who had agreed (see <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkWithdrawalRequestedEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The speaker asked a conference for a submission back (see <a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TalkWithdrawnFromConferenceEvent</code>, <code>TalkSubmissionKeptEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The conference gave the submission back and the talk forgot it, or the conference refused and the talk keeps it.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1863,7 +1895,10 @@ talk.ClearUncommittedEvents();</code></pre>
 <p><strong>Local projections instead of queries.</strong> Where a context needs a little of another&#8217;s data — which speaker profile belongs to an account, the name of a conference — it keeps a minimal replica fed by that context&#8217;s events (<code>ISpeakerReplica</code>, <code>IConferenceReplica</code>).</p>
 </li>
 <li>
-<p><strong>One transient event.</strong> If a submission targets a conference that does not exist, there is no Conference aggregate that could raise a fact. The Conference context then publishes a <code>TalkSubmissionRejectedEvent</code> directly on the bus, <strong>without</strong> persisting it. This is the only event that does not originate from an event store.</p>
+<p><strong>Requests and answers.</strong> Where a context cannot decide alone, it records a request and the deciding context answers with an event: a submission, and the withdrawal of one (see <a href="#runtime-withdraw-submission">Withdrawing a Submission</a>).</p>
+</li>
+<li>
+<p><strong>Transient events.</strong> If a submission, or a withdrawal request, targets a conference that does not exist, there is no Conference aggregate that could raise a fact. The Conference context then queues the answer (<code>TalkSubmissionRejectedEvent</code> or <code>TalkSubmissionWithdrawnEvent</code>) in the outbox, <strong>without</strong> persisting it to a stream. These are the only events that do not originate from an event store.</p>
 </li>
 </ul>
 </div>
@@ -2527,6 +2562,79 @@ talk.ClearUncommittedEvents();</code></pre>
 </tbody>
 </table>
 </div>
+<div class="sect3">
+<h4 id="adr-8">9.1.8. ADR-8: Withdrawing a Submission Is a Request the Conference Answers</h4>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Attribute</th>
+<th class="tableblock halign-left valign-top">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Status</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Accepted</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Context</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A speaker may take a submission back until the conference has accepted the talk. The acceptance is a fact of the Conference context; the Talk context learns of it through an event and therefore later. When the Talk context decided on its own, based on that replica, a withdrawal right after an acceptance went through and removed an accepted, possibly scheduled or published, talk from the conference.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Decision</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>The Conference aggregate is the authority. The Talk aggregate records <code>TalkWithdrawalRequestedEvent</code> and keeps the submission; the conference answers with <code>TalkSubmissionWithdrawnEvent</code> or <code>TalkWithdrawalRefusedEvent</code>; only then does the talk record <code>TalkWithdrawnFromConferenceEvent</code> or <code>TalkSubmissionKeptEvent</code>. The replica stays as a hint that refuses the obvious cases right away with <code>409</code>.</p>
+</div>
+<div class="paragraph">
+<p>Considered and rejected:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Forget at once and compensate on refusal</strong> — keeps the synchronous-looking <code>204</code>, but the speaker sees a success that is taken back later, and a resubmission in between would cross the refusal.</p>
+</li>
+<li>
+<p><strong>Decide in the Conference context within the request</strong> — no race and an immediate answer, but the conference does not know who owns a talk, nor the submissions it has not registered.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rationale</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
+<ul>
+<li>
+<p><strong>Decide where the state is</strong> — the same rule as for submitting: the aggregate that owns the fact protects its invariant under optimistic concurrency, and accepting and withdrawing are serialised on the conference&#8217;s stream.</p>
+</li>
+<li>
+<p><strong>No success that is not one</strong> — the request only promises to ask.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consequences</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
+<ul>
+<li>
+<p><strong>Positive:</strong> An accepted talk can no longer be withdrawn, however far the replica lags behind.</p>
+</li>
+<li>
+<p><strong>Negative / trade-offs:</strong> The endpoint answers <code>202 Accepted</code> and the client has to wait for the outcome. More events and handlers, and the Talk context now has event handlers that act on its write side.</p>
+</li>
+<li>
+<p><strong>Compatibility:</strong> Stored <code>TalkWithdrawnFromConferenceEvent</code> and <code>TalkSubmissionWithdrawnEvent</code> without a request id still load; an undelivered old withdrawal is treated as the request.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_open_decisions">9.2. Open Decisions</h3>
@@ -2812,7 +2920,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-22 09:35:16 UTC
+Last updated 2026-12-24 05:53:59 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

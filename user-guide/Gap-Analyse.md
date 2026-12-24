@@ -341,24 +341,25 @@ Einreichungen mehr annehmen. Eine Einreichung lässt sich nicht zurückziehen (n
 - **Kein falsches „eingereicht“:** Nach dem Absenden wartet die Seite bis zu fünf Sekunden auf die Antwort der Konferenz (Abfrage der Einreichungsliste alle 0,5 s).
   Lehnt die Konferenz ab, erscheint eine rote Meldung mit der Begründung; „Talk eingereicht“ erscheint nur bei angenommener Einreichung, und bleibt die Antwort
   aus, steht dort „Die Konferenz hat die Einreichung noch nicht bestätigt.“ Die `409`-Antwort des Servers wird als deutsche Meldung gezeigt.
-- **Zurückziehen:** `DELETE /api/Talks/{id}/submissions/{conferenceId}` (`WithdrawTalkSubmissionCommandHandler`, nur der Owner; Co-Speaker `403`, fremde Speaker `404`).
-  `Talk.WithdrawFromConference` löst `TalkWithdrawnFromConferenceEvent` aus und vergisst die Einreichung (der Talk lässt sich dort erneut einreichen). Zurückziehbar sind
-  `Submitted`, `Rejected` und `Failed`; verweigert (`409`) wird `Accepted` (auch vor der Veröffentlichung des Programms)
-  und `Pending` (die Konferenz hat den Eingang noch nicht bestätigt; ein Zurückziehen könnte sich mit ihrer Antwort überkreuzen). Das Conference-BC erfährt es
-  über das Event: `TalkWithdrawnFromConferenceEventHandler` ruft `Conference.WithdrawTalk` (neues Event `TalkSubmissionWithdrawnEvent`; für einen Talk, den die Konferenz nie
-  registriert hat, ein No-op; ein angenommener Talk im veröffentlichten Programm bleibt, falls die Veröffentlichung dem Zurückziehen zuvorkam) und löscht im selben Schritt den
-  `ConferenceTalkDocument`, sodass der Talk aus der Einreichungsliste des Organizers und aus dem Programm verschwindet und ein sofortiges erneutes Einreichen nach dem Aufräumen
-  registriert wird. Im Talk-BC bleibt das Dokument der Einreichung als Markierung `withdrawn` stehen (wird nicht mehr gelistet, `submissionCount` sinkt), damit Events der Konferenz, die noch
-  unterwegs sind, verworfen statt endlos wiederholt werden; ein erneutes Einreichen bei derselben Konferenz ersetzt die Markierung. Im UI steht in der Talk-Detailseite bei
-  Einreichungen mit diesen Status **Zurückziehen** (nur für den Owner, mit Rückfrage).
+- **Zurückziehen** (seit dem 21.12.2026 eine Anfrage, die die Konferenz beantwortet, ADR-8): `DELETE /api/Talks/{id}/submissions/{conferenceId}`
+  (`WithdrawTalkSubmissionCommandHandler`, nur der Owner; Co-Speaker `403`, fremde Speaker `404`) antwortet `202`. `Talk.RequestWithdrawal` löst `TalkWithdrawalRequestedEvent`
+  aus; die Einreichung bleibt, bis die Antwort da ist (`withdrawalRequested`). Zurückziehbar sind `Submitted`, `Rejected`, `Waitlisted` und `Failed`; sofort verweigert (`409`)
+  wird, was das Talk-BC bereits als `Accepted` oder `Pending` kennt (`Pending`: die Konferenz hat den Eingang noch nicht bestätigt). Das Talk-BC kann der Konferenz aber
+  hinterherhinken, deshalb entscheidet das Conference-Aggregat (`TalkWithdrawalRequestedEventHandler` ruft `Conference.WithdrawTalk`): Ein angenommener Talk bleibt, ob das
+  Programm veröffentlicht ist oder nicht (`TalkWithdrawalRefusedEvent`). Sonst gibt die Konferenz die Einreichung frei (`TalkSubmissionWithdrawnEvent`, auch für einen nie
+  registrierten Talk) und löscht den `ConferenceTalkDocument`, sodass der Talk aus der Einreichungsliste des Organizers und aus dem Programm verschwindet. Erst dann löst der
+  Talk `TalkWithdrawnFromConferenceEvent` aus und vergisst die Einreichung (er lässt sich dort erneut einreichen), bei einer Ablehnung `TalkSubmissionKeptEvent`. Im Talk-BC
+  bleibt das Dokument der Einreichung als Markierung `withdrawn` stehen (wird nicht mehr gelistet, `submissionCount` sinkt), damit Events der Konferenz, die noch unterwegs
+  sind, verworfen statt endlos wiederholt werden; ein erneutes Einreichen bei derselben Konferenz ersetzt die Markierung. Im UI steht in der Talk-Detailseite bei
+  Einreichungen mit den zurückziehbaren Status **Zurückziehen** (nur für den Owner, mit Rückfrage), bis zur Antwort **Wird zurückgezogen …**; lehnt die Konferenz ab, erscheint die Meldung **Rücknahme abgelehnt.** (Feld `withdrawalRefusedAt`).
 - **Tests:** Domain-Unit-Tests (Mutation-Score 100 %), neu `TalkSubmissionWithdrawal.feature` (8 Szenarien: zurückziehen, erneut einreichen, fehlgeschlagene Einreichung zurückziehen und später
   erneut einreichen, abgelehnte zurückziehen, angenommene `409`, fremder Speaker `404`, Co-Speaker `403`, unbekannte Einreichung `404`), in `TalkSubmission.feature` die
   sofortige Ablehnung nach Ende des Call und die Reason-Codes der asynchronen Ablehnungen, in `ConferenceQueries.feature` der Statusfilter der Konferenzliste. Es gibt keine Frontend-Tests im Projekt.
+  Mit der Umstellung auf Anfrage und Antwort kamen Szenarien dazu, unter anderem für eine Annahme oder Veröffentlichung, die der Rücknahme zuvorkommt, und für erneut zugestellte Events.
 
 **Bewusst nicht Teil von G-11:** Eine Einreichungsfrist mit Datum (seit G-12 umgesetzt). Das erneute Einreichen unmittelbar nach dem Wiedereröffnen des Call: Das Talk-BC erfährt den neuen Status
 asynchron, in dieser kurzen Zeit wird noch abgelehnt. Das Zurückziehen einer angenommenen Einreichung (auch vor der Veröffentlichung; das bräuchte eine Absprache mit dem Organizer) und einer
-Einreichung mit dem Status „Wird geprüft“ (erst nach der Bestätigung durch die Konferenz). Ein Zurückziehen, das sich genau mit der Entscheidung des Organizers überkreuzt: Hat die Konferenz den
-Talk in diesem Augenblick angenommen, nimmt sie ihn auf den Rückzug hin trotzdem heraus, solange das Programm nicht veröffentlicht ist. Eine Benachrichtigung des Organizers über den Rückzug (Benachrichtigungen
+Einreichung mit dem Status „Wird geprüft“ (erst nach der Bestätigung durch die Konferenz). Eine Benachrichtigung des Organizers über den Rückzug (Benachrichtigungen
 gibt es allgemein nicht, siehe G-03) und die englischen Fehlertexte der API (bleiben englisch, das UI zeigt sie seit G-18 auf Deutsch); die Texte im UI zu dieser Einreichung sind deutsch. Der Screenshot `32-einreichen-nach-cfs-ende.png` zeigt das alte Verhalten
 und wird im Handbuch nicht mehr verwendet.
 

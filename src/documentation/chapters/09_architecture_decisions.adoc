@@ -248,6 +248,40 @@ a|
 * *Negative / trade-offs:* A legitimate client gets a less specific error ("not found" instead of "not yours"); the message text of the problem details no longer explains the cause. For published conferences, which are visible to everyone anyway, the 404 on organizer-only endpoints is stricter than strictly necessary; it was chosen to keep a single rule that does not depend on the conference status.
 |===
 
+[[adr-8]]
+=== ADR-8: Withdrawing a Submission Is a Request the Conference Answers
+
+[cols="1,3",options="header"]
+|===
+| Attribute | Value
+
+| Status
+| Accepted
+
+| Context
+| A speaker may take a submission back until the conference has accepted the talk. The acceptance is a fact of the Conference context; the Talk context learns of it through an event and therefore later. When the Talk context decided on its own, based on that replica, a withdrawal right after an acceptance went through and removed an accepted, possibly scheduled or published, talk from the conference.
+
+| Decision
+a|
+The Conference aggregate is the authority. The Talk aggregate records `TalkWithdrawalRequestedEvent` and keeps the submission; the conference answers with `TalkSubmissionWithdrawnEvent` or `TalkWithdrawalRefusedEvent`; only then does the talk record `TalkWithdrawnFromConferenceEvent` or `TalkSubmissionKeptEvent`. The replica stays as a hint that refuses the obvious cases right away with `409`.
+
+Considered and rejected:
+
+* *Forget at once and compensate on refusal* — keeps the synchronous-looking `204`, but the speaker sees a success that is taken back later, and a resubmission in between would cross the refusal.
+* *Decide in the Conference context within the request* — no race and an immediate answer, but the conference does not know who owns a talk, nor the submissions it has not registered.
+
+| Rationale
+a|
+* *Decide where the state is* — the same rule as for submitting: the aggregate that owns the fact protects its invariant under optimistic concurrency, and accepting and withdrawing are serialised on the conference's stream.
+* *No success that is not one* — the request only promises to ask.
+
+| Consequences
+a|
+* *Positive:* An accepted talk can no longer be withdrawn, however far the replica lags behind.
+* *Negative / trade-offs:* The endpoint answers `202 Accepted` and the client has to wait for the outcome. More events and handlers, and the Talk context now has event handlers that act on its write side.
+* *Compatibility:* Stored `TalkWithdrawnFromConferenceEvent` and `TalkSubmissionWithdrawnEvent` without a request id still load; an undelivered old withdrawal is treated as the request.
+|===
+
 == Open Decisions
 
 === OD-3: Event Store Persistence Technology

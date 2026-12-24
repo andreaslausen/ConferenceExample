@@ -202,7 +202,7 @@ Feature: Talk Waitlist
     When the organizer puts the talk on the waiting list
     Then the submission eventually has status Waitlisted
     When the speaker withdraws the submission
-    Then the withdrawal succeeds with status 204
+    Then the withdrawal is accepted with status 202
     And the submission is eventually withdrawn
     And the conference eventually no longer has the talk
 

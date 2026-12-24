@@ -1,5 +1,6 @@
 namespace ConferenceExample.Conference.Domain.UnitTests;
 
+using System.Text.Json;
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ConferenceManagement.Events;
@@ -2461,9 +2462,10 @@ public class ConferenceTests
         // Arrange
         var (conference, talkIds, _) = CreateConferenceWithTalks(2, accept: false);
         conference.ClearUncommittedEvents();
+        var requestId = new WithdrawalRequestId(GuidV7.NewGuid());
 
         // Act
-        conference.WithdrawTalk(talkIds[0]);
+        conference.WithdrawTalk(talkIds[0], requestId);
 
         // Assert
         Assert.Equal(talkIds[1], Assert.Single(conference.Talks).Id);
@@ -2472,6 +2474,7 @@ public class ConferenceTests
         );
         Assert.Equal(conference.Id.Value.Value, withdrawn.AggregateId);
         Assert.Equal(talkIds[0].Value.Value, withdrawn.TalkId);
+        Assert.Equal(requestId.Value.Value, withdrawn.RequestId);
     }
 
     [Fact]
@@ -2482,68 +2485,60 @@ public class ConferenceTests
         conference.RejectTalk(talkIds[0]);
 
         // Act
-        conference.WithdrawTalk(talkIds[0]);
+        conference.WithdrawTalk(talkIds[0], new WithdrawalRequestId(GuidV7.NewGuid()));
 
         // Assert
         Assert.Empty(conference.Talks);
     }
 
     [Fact]
-    public void WithdrawTalk_AScheduledTalk_FreesItsRoomAndSlot()
+    public void WithdrawTalk_ARejectedScheduledTalk_FreesItsRoom()
     {
-        // Arrange
-        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(2);
+        // Arrange - a talk keeps its room when it is rejected after it was scheduled
+        var (conference, talkIds, roomIds) = CreateConferenceWithTalks(1);
         conference.ScheduleTalk(talkIds[0], NineToTen(), roomIds[0]);
+        conference.RejectTalk(talkIds[0]);
 
         // Act
-        conference.WithdrawTalk(talkIds[0]);
+        conference.WithdrawTalk(talkIds[0], new WithdrawalRequestId(GuidV7.NewGuid()));
 
         // Assert
-        conference.ScheduleTalk(talkIds[1], NineToTen(), roomIds[0]);
-        Assert.Equal(roomIds[0], Assert.Single(conference.Talks).Room!.Id);
-        conference.RemoveRoom(roomIds[1]);
+        conference.RemoveRoom(roomIds[0]);
+        Assert.Empty(conference.Talks);
     }
 
     [Fact]
-    public void WithdrawTalk_ATalkThatIsNotRegistered_RaisesNothing()
+    public void WithdrawTalk_AnAcceptedTalk_KeepsItAndRaisesTalkWithdrawalRefusedEvent()
     {
-        // Arrange - a submission the conference turned away never became a talk of the conference
-        var (conference, _, _) = CreateConferenceWithTalks(1, accept: false);
+        // Arrange - accepted, the program not yet published
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
         conference.ClearUncommittedEvents();
+        var requestId = new WithdrawalRequestId(GuidV7.NewGuid());
 
         // Act
-        conference.WithdrawTalk(new TalkId(GuidV7.NewGuid()));
+        conference.WithdrawTalk(talkIds[0], requestId);
 
         // Assert
-        Assert.Single(conference.Talks);
-        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Equal(TalkStatus.Accepted, Assert.Single(conference.Talks).Status);
+        var refused = Assert.IsType<TalkWithdrawalRefusedEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal(conference.Id.Value.Value, refused.AggregateId);
+        Assert.Equal(talkIds[0].Value.Value, refused.TalkId);
+        Assert.Equal(requestId.Value.Value, refused.RequestId);
     }
 
     [Fact]
-    public void WithdrawTalk_TwiceForTheSameTalk_RaisesTheEventOnlyOnce()
-    {
-        // Arrange
-        var (conference, talkIds, _) = CreateConferenceWithTalks(1, accept: false);
-        conference.ClearUncommittedEvents();
-
-        // Act
-        conference.WithdrawTalk(talkIds[0]);
-        conference.WithdrawTalk(talkIds[0]);
-
-        // Assert
-        Assert.Single(conference.GetUncommittedEvents());
-    }
-
-    [Fact]
-    public void WithdrawTalk_ATalkInThePublishedProgram_ThrowsDomainException()
+    public void WithdrawTalk_ATalkInThePublishedProgram_IsRefused()
     {
         // Arrange
         var (conference, talkIds) = CreateConferenceWithPublishedProgram();
 
-        // Act & Assert
-        var exception = Assert.Throws<DomainException>(() => conference.WithdrawTalk(talkIds[0]));
-        Assert.Contains("program has been published", exception.Message);
-        Assert.Empty(conference.GetUncommittedEvents());
+        // Act
+        conference.WithdrawTalk(talkIds[0], new WithdrawalRequestId(GuidV7.NewGuid()));
+
+        // Assert
+        Assert.IsType<TalkWithdrawalRefusedEvent>(Assert.Single(conference.GetUncommittedEvents()));
         Assert.Equal(3, conference.Talks.Count);
     }
 
@@ -2554,7 +2549,7 @@ public class ConferenceTests
         var (conference, talkIds) = CreateConferenceWithPublishedProgram();
 
         // Act
-        conference.WithdrawTalk(talkIds[2]);
+        conference.WithdrawTalk(talkIds[2], new WithdrawalRequestId(GuidV7.NewGuid()));
 
         // Assert
         Assert.Equal(2, conference.Talks.Count);
@@ -2564,15 +2559,98 @@ public class ConferenceTests
     }
 
     [Fact]
-    public void WithdrawTalk_ATalkAcceptedBeforeThePublication_RemovesIt()
+    public void WithdrawTalk_ATalkThatIsNotRegistered_StillAnswers()
+    {
+        // Arrange - a submission the conference turned away never became a talk of the conference
+        var (conference, _, _) = CreateConferenceWithTalks(1, accept: false);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.WithdrawTalk(
+            new TalkId(GuidV7.NewGuid()),
+            new WithdrawalRequestId(GuidV7.NewGuid())
+        );
+
+        // Assert
+        Assert.Single(conference.Talks);
+        Assert.IsType<TalkSubmissionWithdrawnEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+    }
+
+    [Fact]
+    public void WithdrawTalk_TheSameRequestTwice_IsAnsweredOnce()
+    {
+        // Arrange
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1, accept: false);
+        var talkTypeId = conference.TalkTypes[0].Id;
+        var requestId = new WithdrawalRequestId(GuidV7.NewGuid());
+        conference.WithdrawTalk(talkIds[0], requestId);
+        conference.SubmitTalk(talkIds[0], talkTypeId, Now);
+        conference.ClearUncommittedEvents();
+
+        // Act - the old request is delivered again after the talk was submitted once more
+        conference.WithdrawTalk(talkIds[0], requestId);
+
+        // Assert
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Single(conference.Talks);
+    }
+
+    [Fact]
+    public void WithdrawTalk_ARefusedRequestDeliveredAgain_StaysRefused()
+    {
+        // Arrange - refused while accepted, the organizer changed their mind afterwards
+        var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+        var requestId = new WithdrawalRequestId(GuidV7.NewGuid());
+        conference.WithdrawTalk(talkIds[0], requestId);
+        conference.RejectTalk(talkIds[0]);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.WithdrawTalk(talkIds[0], requestId);
+
+        // Assert
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Single(conference.Talks);
+    }
+
+    [Fact]
+    public void WithdrawTalk_ANewRequestAfterARefusal_IsDecidedAgain()
     {
         // Arrange
         var (conference, talkIds, _) = CreateConferenceWithTalks(1);
+        conference.WithdrawTalk(talkIds[0], new WithdrawalRequestId(GuidV7.NewGuid()));
+        conference.RejectTalk(talkIds[0]);
 
         // Act
-        conference.WithdrawTalk(talkIds[0]);
+        conference.WithdrawTalk(talkIds[0], new WithdrawalRequestId(GuidV7.NewGuid()));
 
         // Assert
+        Assert.Empty(conference.Talks);
+    }
+
+    [Fact]
+    public void LoadFromHistory_WithdrawalStoredWithoutRequestId_RemovesTheTalk()
+    {
+        // Arrange - as stored before withdrawals were requested
+        var (source, talkIds, _) = CreateConferenceWithTalks(1, accept: false);
+        var stored = JsonSerializer.Deserialize<TalkSubmissionWithdrawnEvent>(
+            $$"""
+            {"AggregateId":"{{source.Id.Value.Value}}","OccurredAt":"2026-05-01T00:00:00+00:00","TalkId":"{{talkIds[
+                0
+            ].Value.Value}}"}
+            """
+        )!;
+
+        // Act
+        var conference = ConferenceAggregate.LoadFromHistory([
+            .. source.GetUncommittedEvents(),
+            stored,
+        ]);
+
+        // Assert
+        Assert.Null(stored.RequestId);
         Assert.Empty(conference.Talks);
     }
 
@@ -2582,7 +2660,7 @@ public class ConferenceTests
         // Arrange
         var (conference, talkIds, _) = CreateConferenceWithTalks(1, accept: false);
         var talkTypeId = conference.TalkTypes[0].Id;
-        conference.WithdrawTalk(talkIds[0]);
+        conference.WithdrawTalk(talkIds[0], new WithdrawalRequestId(GuidV7.NewGuid()));
         conference.ClearUncommittedEvents();
 
         // Act

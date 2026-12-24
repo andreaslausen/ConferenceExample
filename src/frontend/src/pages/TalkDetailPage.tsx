@@ -18,9 +18,28 @@ type SpeakerHit = components["schemas"]["SearchSpeakersDto"];
 
 const POLL_INTERVAL_MS = 3000;
 
-// What the conference has decided on a submission the speaker can still take back: everything but
+// What the conference has decided on a submission the speaker can still ask back: everything but
 // an accepted talk, and a submission the conference has not confirmed yet.
 const WITHDRAWABLE_STATUSES = ["Submitted", "Rejected", "Waitlisted", "Failed"];
+
+// Withdrawals waiting for the conference's answer, by conference id. The value is the submission's
+// last refusal from before the request: a different one is the answer to this request.
+type PendingWithdrawals = Record<string, string | null>;
+
+function openWithdrawals(submissions: Submission[]): PendingWithdrawals {
+  return Object.fromEntries(
+    submissions
+      .filter((submission) => submission.withdrawalRequested)
+      .map((submission) => [submission.conferenceId, submission.withdrawalRefusedAt ?? null]),
+  );
+}
+
+function isRefused(submission: Submission, pending: PendingWithdrawals) {
+  return (
+    submission.conferenceId in pending &&
+    (submission.withdrawalRefusedAt ?? null) !== pending[submission.conferenceId]
+  );
+}
 
 // Mirrors Talk.MaxCoSpeakers in the backend domain; pending invitations count towards it.
 const MAX_CO_SPEAKERS = 3;
@@ -346,7 +365,7 @@ export default function TalkDetailPage() {
   const [talk, setTalk] = useState<Talk | null>(null);
   const [mySpeakerId, setMySpeakerId] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [withdrawnConferenceIds, setWithdrawnConferenceIds] = useState<string[]>([]);
+  const [pendingWithdrawals, setPendingWithdrawals] = useState<PendingWithdrawals>({});
   const [withdrawing, setWithdrawing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -358,6 +377,7 @@ export default function TalkDetailPage() {
     setLoadedId(id);
     setLoading(true);
     setError(null);
+    setPendingWithdrawals({});
   }
 
   useEffect(() => {
@@ -387,6 +407,8 @@ export default function TalkDetailPage() {
       if (showSkeleton) setTalk(talkResult.data);
       const items = submissionsResult.data ?? [];
       setSubmissions(items);
+      // Only adds: the answers are taken off by the poll that follows them.
+      setPendingWithdrawals((current) => ({ ...openWithdrawals(items), ...current }));
       setLoading(false);
 
       // What is new is shown as of this response; from now on it is no longer news. A decision
@@ -409,6 +431,54 @@ export default function TalkDetailPage() {
       if (pollTimeout) clearTimeout(pollTimeout);
     };
   }, [id]);
+
+  // The conference answers a withdrawal asynchronously: the submission is gone once it is
+  // confirmed, and names a new refusal once it is refused. Until one of the two has arrived, the
+  // page keeps asking.
+  const isBeingWithdrawn = (submission: Submission) =>
+    submission.status !== "Accepted" &&
+    submission.conferenceId in pendingWithdrawals &&
+    !isRefused(submission, pendingWithdrawals);
+  const awaitingWithdrawal = Object.keys(pendingWithdrawals).length > 0;
+
+  useEffect(() => {
+    if (!awaitingWithdrawal) return;
+    let cancelled = false;
+    const interval = setInterval(async () => {
+      const { data } = await apiClient.GET("/api/Talks/{id}/submissions", {
+        params: { path: { id: id! } },
+      });
+      if (cancelled || !data) return;
+
+      const refused = data.filter((submission) => isRefused(submission, pendingWithdrawals));
+      for (const submission of refused) {
+        const name = submission.conferenceName || submission.conferenceId;
+        toast({
+          title: "Rücknahme abgelehnt.",
+          description: `Der Talk war bei „${name}“ bereits angenommen.`,
+          variant: "destructive",
+        });
+      }
+
+      setSubmissions(data);
+      setPendingWithdrawals((current) => {
+        const listed = { ...openWithdrawals(data), ...current };
+        return Object.fromEntries(
+          data
+            .filter((item) => item.conferenceId in listed && !refused.includes(item))
+            .map((item) => [item.conferenceId, listed[item.conferenceId]]),
+        );
+      });
+      if (data.some((item) => item.hasNewDecision || item.hasNewSchedule)) {
+        void markTalksSeen([id!]);
+      }
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [id, awaitingWithdrawal, pendingWithdrawals, toast]);
 
   if (loading) {
     return (
@@ -433,12 +503,6 @@ export default function TalkDetailPage() {
   }
 
   const isOwner = mySpeakerId === talk.speakerId;
-  // The list is read from an eventually consistent read model, so a withdrawn submission can still
-  // be in a response that was already on its way.
-  const visibleSubmissions = submissions.filter(
-    (submission) => !withdrawnConferenceIds.includes(submission.conferenceId),
-  );
-
   async function handleWithdraw(submission: Submission) {
     const name = submission.conferenceName || submission.conferenceId;
     if (!window.confirm(`Einreichung bei „${name}“ zurückziehen?`)) return;
@@ -459,8 +523,11 @@ export default function TalkDetailPage() {
       return;
     }
 
-    setWithdrawnConferenceIds((current) => [...current, submission.conferenceId]);
-    toast({ title: "Einreichung zurückgezogen." });
+    setPendingWithdrawals((current) => ({
+      ...current,
+      [submission.conferenceId]: submission.withdrawalRefusedAt ?? null,
+    }));
+    toast({ title: "Rücknahme angefragt." });
   }
 
   return (
@@ -540,13 +607,13 @@ export default function TalkDetailPage() {
 
       <h2 className="mb-3 text-lg font-semibold">Einreichungen</h2>
 
-      {visibleSubmissions.length === 0 ? (
+      {submissions.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           Dieser Talk ist noch nirgends eingereicht.
         </p>
       ) : (
         <div className="space-y-2">
-          {visibleSubmissions.map((submission) => (
+          {submissions.map((submission) => (
             <div
               key={submission.conferenceId}
               className="border-border rounded-lg border p-4"
@@ -566,16 +633,21 @@ export default function TalkDetailPage() {
                     hasNewDecision={submission.hasNewDecision}
                     hasNewSchedule={submission.hasNewSchedule}
                   />
-                  {isOwner && WITHDRAWABLE_STATUSES.includes(submission.status) && (
-                    <button
-                      type="button"
-                      onClick={() => handleWithdraw(submission)}
-                      disabled={withdrawing}
-                      aria-label={`Einreichung bei ${submission.conferenceName || submission.conferenceId} zurückziehen`}
-                      className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs disabled:pointer-events-none disabled:opacity-50"
-                    >
-                      Zurückziehen
-                    </button>
+                  {isBeingWithdrawn(submission) ? (
+                    <span className="text-muted-foreground text-xs">Wird zurückgezogen …</span>
+                  ) : (
+                    isOwner &&
+                    WITHDRAWABLE_STATUSES.includes(submission.status) && (
+                      <button
+                        type="button"
+                        onClick={() => handleWithdraw(submission)}
+                        disabled={withdrawing}
+                        aria-label={`Einreichung bei ${submission.conferenceName || submission.conferenceId} zurückziehen`}
+                        className="border-input hover:bg-accent inline-flex h-8 items-center rounded-md border px-2.5 text-xs disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        Zurückziehen
+                      </button>
+                    )
                   )}
                 </div>
               </div>

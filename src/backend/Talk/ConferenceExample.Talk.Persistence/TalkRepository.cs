@@ -24,6 +24,8 @@ public class TalkRepository(ITalkEventStore eventStore) : ITalkRepository
         [nameof(CoSpeakerRemovedEvent)] = typeof(CoSpeakerRemovedEvent),
         [nameof(TalkDeletedEvent)] = typeof(TalkDeletedEvent),
         [nameof(TalkSubmittedToConferenceEvent)] = typeof(TalkSubmittedToConferenceEvent),
+        [nameof(TalkWithdrawalRequestedEvent)] = typeof(TalkWithdrawalRequestedEvent),
+        [nameof(TalkSubmissionKeptEvent)] = typeof(TalkSubmissionKeptEvent),
         [nameof(TalkWithdrawnFromConferenceEvent)] = typeof(TalkWithdrawnFromConferenceEvent),
         [nameof(TalkSeenBySpeakerEvent)] = typeof(TalkSeenBySpeakerEvent),
     };

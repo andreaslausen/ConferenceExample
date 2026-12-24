@@ -6,9 +6,12 @@ using ConferenceExample.Talk.Domain.ValueObjects.Ids;
 namespace ConferenceExample.Talk.Application.WithdrawTalkSubmission;
 
 /// <summary>
-/// Takes one submission of a talk back from a conference; the talk itself stays. The speaker may do
+/// Asks a conference for one submission of a talk back; the talk itself stays. The speaker may do
 /// this as long as the conference has not accepted the talk, because from then on it is part of
 /// the conference's plan — and, once the program is published, part of what was announced.
+///
+/// Only the conference can tell for sure, so this records a request which the conference answers
+/// later. The replica is a hint that refuses the obvious cases right away.
 /// </summary>
 public class WithdrawTalkSubmissionCommandHandler(
     ITalkRepository talkRepository,
@@ -45,7 +48,8 @@ public class WithdrawTalkSubmissionCommandHandler(
         var conferenceId = new ConferenceId(new GuidV7(command.ConferenceId));
 
         // What became of the submission is the conference's answer, which the Talk BC only knows
-        // through its replica of it.
+        // through its replica of it. The replica may lag, so it never has the last word: the
+        // Conference aggregate refuses the request if the talk has been accepted in the meantime.
         var status = await submissionOutcome.GetStatus(talk.Id, conferenceId);
         if (status is null)
         {
@@ -72,7 +76,7 @@ public class WithdrawTalkSubmissionCommandHandler(
             );
         }
 
-        talk.WithdrawFromConference(conferenceId);
+        talk.RequestWithdrawal(conferenceId);
 
         await talkRepository.Save(talk);
 

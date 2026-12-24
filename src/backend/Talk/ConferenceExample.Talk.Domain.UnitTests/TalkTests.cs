@@ -301,8 +301,8 @@ public class TalkTests
             { "RemoveCoSpeaker", talk => talk.RemoveCoSpeaker(new SpeakerId(GuidV7.NewGuid())) },
             { "MarkSeen", talk => talk.MarkSeen(talk.SpeakerId, DateTimeOffset.UtcNow) },
             {
-                "WithdrawFromConference",
-                talk => talk.WithdrawFromConference(new ConferenceId(GuidV7.NewGuid()))
+                "RequestWithdrawal",
+                talk => talk.RequestWithdrawal(new ConferenceId(GuidV7.NewGuid()))
             },
             {
                 "SubmitToConference",
@@ -342,78 +342,6 @@ public class TalkTests
         Assert.Equal("Test Abstract", submitted.Abstract);
         Assert.Equal(new List<string> { "Tag1", "Tag2" }, submitted.Tags);
         Assert.Empty(submitted.CoSpeakerIds);
-    }
-
-    [Fact]
-    public void WithdrawFromConference_RemovesTheSubmissionAndRaisesEvent()
-    {
-        // Arrange
-        var talk = CreateTalk();
-        var conferenceId = new ConferenceId(GuidV7.NewGuid());
-        var otherConferenceId = new ConferenceId(GuidV7.NewGuid());
-        talk.SubmitToConference(conferenceId, new TalkTypeId(GuidV7.NewGuid()));
-        talk.SubmitToConference(otherConferenceId, new TalkTypeId(GuidV7.NewGuid()));
-        talk.ClearUncommittedEvents();
-
-        // Act
-        talk.WithdrawFromConference(conferenceId);
-
-        // Assert
-        Assert.Equal(otherConferenceId, Assert.Single(talk.Submissions).ConferenceId);
-        var withdrawn = Assert.IsType<TalkWithdrawnFromConferenceEvent>(
-            Assert.Single(talk.GetUncommittedEvents())
-        );
-        Assert.Equal(talk.Id.Value.Value, withdrawn.AggregateId);
-        Assert.Equal(conferenceId.Value.Value, withdrawn.ConferenceId);
-    }
-
-    [Fact]
-    public void WithdrawFromConference_ThenSubmitAgain_Succeeds()
-    {
-        // Arrange
-        var talk = CreateTalk();
-        var conferenceId = new ConferenceId(GuidV7.NewGuid());
-        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
-        talk.SubmitToConference(conferenceId, talkTypeId);
-        talk.WithdrawFromConference(conferenceId);
-
-        // Act
-        talk.SubmitToConference(conferenceId, talkTypeId);
-
-        // Assert
-        Assert.Equal(conferenceId, Assert.Single(talk.Submissions).ConferenceId);
-    }
-
-    [Fact]
-    public void WithdrawFromConference_WithoutSubmission_ThrowsDomainException()
-    {
-        // Arrange
-        var talk = CreateTalk();
-        talk.SubmitToConference(
-            new ConferenceId(GuidV7.NewGuid()),
-            new TalkTypeId(GuidV7.NewGuid())
-        );
-        talk.ClearUncommittedEvents();
-
-        // Act & Assert
-        var exception = Assert.Throws<DomainException>(() =>
-            talk.WithdrawFromConference(new ConferenceId(GuidV7.NewGuid()))
-        );
-        Assert.Contains("has not been submitted", exception.Message);
-        Assert.Empty(talk.GetUncommittedEvents());
-    }
-
-    [Fact]
-    public void WithdrawFromConference_Twice_ThrowsDomainException()
-    {
-        // Arrange
-        var talk = CreateTalk();
-        var conferenceId = new ConferenceId(GuidV7.NewGuid());
-        talk.SubmitToConference(conferenceId, new TalkTypeId(GuidV7.NewGuid()));
-        talk.WithdrawFromConference(conferenceId);
-
-        // Act & Assert
-        Assert.Throws<DomainException>(() => talk.WithdrawFromConference(conferenceId));
     }
 
     [Fact]

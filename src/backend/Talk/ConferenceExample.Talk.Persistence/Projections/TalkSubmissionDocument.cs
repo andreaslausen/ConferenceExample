@@ -74,6 +74,29 @@ public class TalkSubmissionDocument
     [BsonElement("withdrawn")]
     public bool Withdrawn { get; set; }
 
+    /// <summary>
+    /// The speaker asked for the submission back and the conference has not answered yet. The
+    /// status stays whatever the conference last said.
+    /// </summary>
+    [BsonElement("withdrawalRequested")]
+    public bool WithdrawalRequested { get; set; }
+
+    /// <summary>
+    /// When the conference last refused to give the submission back. A later request does not clear
+    /// it, so a change of this value tells the speaker's side that a request has been refused, even
+    /// if the status has moved on since.
+    /// </summary>
+    [BsonElement("withdrawalRefusedAt")]
+    [BsonRepresentation(BsonType.String)]
+    public DateTimeOffset? WithdrawalRefusedAt { get; set; }
+
+    /// <summary>
+    /// Version of the talk stream event that last submitted, requested or kept the submission, so a
+    /// repeated or late withdrawal event does not undo a newer one.
+    /// </summary>
+    [BsonElement("withdrawalVersion")]
+    public long WithdrawalVersion { get; set; } = -1;
+
     [BsonElement("submittedAt")]
     public DateTimeOffset SubmittedAt { get; set; }
 

@@ -24,9 +24,14 @@ public class TalkWithdrawnFromConferenceEventHandler(
             storedEvent.AggregateId,
             payload.ConferenceId
         );
-        if (submission is null || submission.Withdrawn)
+        if (
+            submission is null
+            || submission.Withdrawn
+            || submission.WithdrawalVersion >= storedEvent.Version
+        )
         {
-            // Not there (the talk was never projected) or already handled: this is a repeat.
+            // Not there (the talk was never projected), already handled, or submitted again since:
+            // this is a repeat.
             return;
         }
 

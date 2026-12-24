@@ -111,7 +111,8 @@ Feature: Talk Details
     When the speaker submits the talk to the conference
     Then the submission eventually has status Submitted
     When the speaker withdraws the submission
-    And the speaker changes the details of the talk to the language "German", the level "Beginner" and the notes "Changed my mind."
+    Then the submission is eventually withdrawn
+    When the speaker changes the details of the talk to the language "German", the level "Beginner" and the notes "Changed my mind."
     And the speaker submits the talk to the conference
     Then the submission eventually has status Submitted
     And the organizer sees the talk "Introduction to DDD" with the language "German", the level "Beginner" and the notes "Changed my mind."

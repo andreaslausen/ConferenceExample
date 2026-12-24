@@ -12,6 +12,7 @@ namespace ConferenceExample.Conference.Domain.ConferenceManagement;
 public class Conference : AggregateRoot
 {
     private readonly List<Talk> _talks = [];
+    private readonly HashSet<WithdrawalRequestId> _answeredWithdrawalRequests = [];
     private readonly List<TalkType> _talkTypes = [];
     private readonly List<Room> _rooms = [];
     private readonly List<TimeSlot> _timeSlots = [];
@@ -406,27 +407,40 @@ public class Conference : AggregateRoot
     }
 
     /// <summary>
-    /// Takes a submission out of the conference because the speaker withdrew it. A talk the conference
-    /// never registered (it turned it away, or it was withdrawn before) is nothing to take out, so
-    /// that is not an error. A talk in the published program stays: the program is what visitors
-    /// were shown.
+    /// Answers a speaker's request for a submission back. An accepted talk stays, because it is part
+    /// of the conference's plan (and, once published, of the program). Everything else is taken out,
+    /// also a talk the conference never registered: it turned it away, so there is nothing to keep.
+    /// Each request is answered once; a repeat changes nothing, even if the decision on the talk has
+    /// changed since.
     /// </summary>
-    public void WithdrawTalk(TalkId talkId)
+    public void WithdrawTalk(TalkId talkId, WithdrawalRequestId requestId)
     {
-        var talk = _talks.FirstOrDefault(t => t.Id == talkId);
-        if (talk is null)
+        if (_answeredWithdrawalRequests.Contains(requestId))
         {
             return;
         }
 
-        if (Status == ConferenceStatus.ProgramPublished && talk.Status == TalkStatus.Accepted)
+        if (_talks.Any(t => t.Id == talkId && t.Status == TalkStatus.Accepted))
         {
-            throw new DomainException(
-                "The program has been published and can no longer be changed. A talk in the program cannot be withdrawn."
+            RaiseEvent(
+                new TalkWithdrawalRefusedEvent(
+                    Id.Value,
+                    DateTimeOffset.UtcNow,
+                    talkId.Value,
+                    requestId.Value
+                )
             );
+            return;
         }
 
-        RaiseEvent(new TalkSubmissionWithdrawnEvent(Id.Value, DateTimeOffset.UtcNow, talkId.Value));
+        RaiseEvent(
+            new TalkSubmissionWithdrawnEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                talkId.Value,
+                requestId.Value
+            )
+        );
     }
 
     public void AcceptTalk(TalkId talkId)
@@ -972,6 +986,13 @@ public class Conference : AggregateRoot
                 break;
             case TalkSubmissionWithdrawnEvent e:
                 _talks.RemoveAll(t => t.Id.Value == (GuidV7)e.TalkId);
+                if (e.RequestId is { } answered)
+                {
+                    _answeredWithdrawalRequests.Add(new WithdrawalRequestId(new GuidV7(answered)));
+                }
+                break;
+            case TalkWithdrawalRefusedEvent e:
+                _answeredWithdrawalRequests.Add(new WithdrawalRequestId(new GuidV7(e.RequestId)));
                 break;
             case TalkAcceptedEvent e:
                 FindTalk(e.TalkId).Accept();
