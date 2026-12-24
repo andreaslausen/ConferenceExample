@@ -410,7 +410,12 @@ public class ConferenceCorrectionTests
         var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
-        conference.SubmitTalk(new TalkId(GuidV7.NewGuid()), talkTypeId, Today);
+        conference.SubmitTalk(
+            new TalkId(GuidV7.NewGuid()),
+            talkTypeId,
+            Today,
+            new SubmissionVersion(1)
+        );
         conference.ClearUncommittedEvents();
         var newDays = new Time(May18.AddDays(10), May19.AddDays(10));
 
@@ -512,7 +517,7 @@ public class ConferenceCorrectionTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Today);
+        conference.SubmitTalk(talkId, talkTypeId, Today, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, new Time(May18.AddHours(9), May18.AddHours(10)));
         conference.ClearUncommittedEvents();

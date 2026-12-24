@@ -140,16 +140,31 @@ public class MongoDbOutbox : IEventOutbox
         }
     }
 
-    /// <summary>The oldest undelivered entries, in the order they were written.</summary>
-    internal async Task<IReadOnlyList<OutboxEntry>> GetPending(
+    /// <summary>
+    /// The oldest undelivered entries that are due, in the order they were written. An aggregate
+    /// with an entry that still waits for its retry is left out as a whole: its later entries must
+    /// not overtake that one, and they must not fill up the batch and hide what other aggregates
+    /// have to deliver.
+    /// </summary>
+    internal async Task<IReadOnlyList<OutboxEntry>> GetDue(
         int limit,
         CancellationToken cancellationToken
     )
     {
         await EnsureReady(cancellationToken);
 
+        var pending = Builders<OutboxEntry>.Filter.Eq(e => e.DispatchedAt, null);
+        var waiting = await (
+            await _collection.DistinctAsync(
+                e => e.AggregateId,
+                pending
+                    & Builders<OutboxEntry>.Filter.Gt(e => e.NextAttemptAt, DateTimeOffset.UtcNow),
+                cancellationToken: cancellationToken
+            )
+        ).ToListAsync(cancellationToken);
+
         return await _collection
-            .Find(Builders<OutboxEntry>.Filter.Eq(e => e.DispatchedAt, null))
+            .Find(pending & Builders<OutboxEntry>.Filter.Nin(e => e.AggregateId, waiting))
             .SortBy(e => e.CreatedAt)
             .ThenBy(e => e.Version)
             .Limit(limit)

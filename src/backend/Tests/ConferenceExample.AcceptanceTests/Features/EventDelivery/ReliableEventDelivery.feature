@@ -57,3 +57,55 @@ Feature: Reliable event delivery
     Then no events are waiting for delivery in the outbox
     And the outbox holds 1 "TalkSubmissionRejectedEvent" event
     And the submission eventually has status Failed
+
+  Scenario: An event that keeps failing does not hold up the events of other aggregates
+    Given a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    And every delivery of a talk title change fails
+    When the speaker renames the talk 101 times one after another
+    And the speaker creates a talk titled "Event Sourcing" with abstract "Storing what happened"
+    Then the talk is stored titled "Event Sourcing" with abstract "Storing what happened"
+
+  Scenario: The conference's answer waits for the projection of a talk that is submitted again
+    Given an organizer is registered
+    And a conference exists
+    And a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the speaker withdraws the submission
+    Then the submission is eventually withdrawn
+    Given the next projection of a new submission fails
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    And the talk has 1 submission
+
+  Scenario: A refused submission stays refused when it is delivered again after the call has opened
+    Given an organizer is registered
+    And a conference exists that is not yet accepting submissions
+    And a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Failed
+    When the organizer opens the call for speakers
+    And every event is delivered again
+    Then no events are waiting for delivery in the outbox
+    And the outbox holds 0 "TalkSubmissionRegisteredEvent" events
+    And the submission eventually has status Failed
+
+  Scenario: A second submission to a conference that does not exist is refused as well
+    Given a speaker is registered
+    And the speaker has a profile
+    And the speaker has a talk titled "Introduction to DDD"
+    When the speaker submits the talk to a nonexistent conference
+    Then the submission eventually has status Failed
+    When the speaker withdraws the submission
+    Then the submission is eventually withdrawn
+    When the speaker submits the talk to the same nonexistent conference again
+    Then the submission is accepted with status 202
+    And the failed submission eventually has the reason code ConferenceNotFound
+    And the outbox holds 2 "TalkSubmissionRejectedEvent" events
+

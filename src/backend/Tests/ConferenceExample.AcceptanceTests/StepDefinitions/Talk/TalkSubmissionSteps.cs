@@ -58,6 +58,12 @@ public class TalkSubmissionSteps(HttpClient httpClient, ScenarioState state)
         await Submit(state.ConferenceId, Guid.CreateVersion7());
     }
 
+    [When("the speaker submits the talk to the same nonexistent conference again")]
+    public async Task WhenTheSpeakerSubmitsTheTalkToTheSameNonexistentConferenceAgain()
+    {
+        await Submit(state.ConferenceId, Guid.CreateVersion7());
+    }
+
     [When("the speaker submits the talk with a talk type the conference does not offer")]
     public async Task WhenTheSpeakerSubmitsTheTalkWithAnUnknownTalkType()
     {

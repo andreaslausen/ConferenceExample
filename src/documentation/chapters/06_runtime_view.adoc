@@ -66,10 +66,13 @@ tapi --> Speaker : Pending -> Submitted / Failed
 | The same event reaches the Conference context. Its handler loads the `Conference` aggregate from `conference_events` and lets it decide. All rules (is it accepting submissions, does it offer this talk type, was the talk submitted before) live in the aggregate.
 
 | Outcome as an event
-| Acceptance and refusal are both recorded as facts on the conference's stream. On registration the Conference context also writes its own read model, freezing the talk's snapshot together with the speaker's name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so the `TalkSubmissionRejectedEvent` is queued in the outbox directly, without being appended to an event stream; its id is derived from conference and talk, so handling the same submission twice queues it once.
+| Acceptance and refusal are both recorded as facts on the conference's stream. On registration the Conference context also writes its own read model, freezing the talk's snapshot together with the speaker's name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so the `TalkSubmissionRejectedEvent` is queued in the outbox directly, without being appended to an event stream; its id is derived from conference, talk and submission, so handling the same submission twice queues it once, while a later submission is answered anew.
 
 | Outcome back to the speaker
 | The Talk context's projection turns the outcome into the submission's status (`Submitted` or `Failed` with the reason). The dispatcher delivers events in the order they were written and this one is written while the first is being handled, so the `Pending` document is normally in place before the outcome is applied. If creating it has to be retried, the outcome handler fails too and is retried until the document exists, instead of dropping the outcome.
+
+| Which submission is answered
+| A talk can be submitted to the same conference again after it was withdrawn. The version of the talk stream event tells the submissions apart. The conference names it in `TalkSubmissionRegisteredEvent` and `TalkSubmissionRejectedEvent` and answers each submission once: if the event is delivered again, nothing changes, even if the conference would by now decide differently. The projection applies an answer to the submission it names; if that one is not projected yet (the document still shows the withdrawn predecessor), the delivery is retried.
 
 | Query side
 | The UI polls the submissions endpoint, whose query handler reads only the `talk_submission_readmodels` projection, until the status is no longer `Pending`.

@@ -48,6 +48,7 @@ public class TalkSubmittedToConferenceEventHandler(
             await EnqueueSubmissionRejected(
                 payload.ConferenceId,
                 talkId,
+                storedEvent.Version,
                 $"Conference {payload.ConferenceId} does not exist.",
                 nameof(SubmissionRejectionReason.ConferenceNotFound)
             );
@@ -56,33 +57,22 @@ public class TalkSubmittedToConferenceEventHandler(
 
         var conference = conferenceResult.Value;
         var talk = new TalkId(new GuidV7(talkId));
+        var submission = new SubmissionVersion(storedEvent.Version);
 
-        // Events are delivered at least once, so this may be a redelivery of a submission that is
-        // already registered. Registering it again would only make the conference reject it as a
-        // duplicate and tell the speaker their (successful) submission failed.
-        var registered = conference.Talks.Any(t => t.Id == talk);
-        if (!registered)
-        {
-            // The deadline is judged by when the speaker submitted, not by when this handler gets
-            // to it: a redelivery or a backlog must not turn a timely submission into a late one.
-            conference.SubmitTalk(
-                talk,
-                new TalkTypeId(new GuidV7(payload.TalkTypeId)),
-                storedEvent.OccurredAt
-            );
+        // The deadline is judged by when the speaker submitted, not by when this handler gets to
+        // it: a redelivery or a backlog must not turn a timely submission into a late one. Events
+        // are delivered at least once, and the conference answers each submission only once.
+        conference.SubmitTalk(
+            talk,
+            new TalkTypeId(new GuidV7(payload.TalkTypeId)),
+            storedEvent.OccurredAt,
+            submission
+        );
+        await conferenceRepository.Save(conference);
 
-            // Read before saving: Save clears the uncommitted events.
-            registered = conference
-                .GetUncommittedEvents()
-                .OfType<TalkSubmissionRegisteredEvent>()
-                .Any();
-
-            await conferenceRepository.Save(conference);
-        }
-
-        // Conference turns a submission away with a TalkSubmissionRejectedEvent instead — the talk
-        // never entered review, so it gets no read model here either.
-        if (!registered)
+        // A submission that was turned away never entered review, and one that was withdrawn since
+        // has left it: neither gets a read model.
+        if (!conference.HoldsSubmission(talk, submission))
             return;
 
         var speaker = await speakerReplica.GetById(payload.SpeakerId);
@@ -136,18 +126,19 @@ public class TalkSubmittedToConferenceEventHandler(
     // Constructs a TalkSubmissionRejectedEvent and queues it in the outbox, bypassing the event
     // store entirely — there is no Conference aggregate instance to raise it from, so nothing is
     // (or should be) appended to a stream. Talk's TalkSubmissionRejectedEventHandler reads only
-    // payload.TalkId, payload.Reason and payload.ReasonCode plus the aggregate id, so the version
-    // here is never observed downstream. The id is derived from conference and talk: if this handler runs again
-    // for the same submission, the notification is queued only once.
+    // the payload plus the aggregate id, so the version here is never observed downstream. The id is
+    // derived from conference, talk and submission: if this handler runs again for the same
+    // submission, the notification is queued only once, and a later submission gets its own.
     private Task EnqueueSubmissionRejected(
         Guid conferenceId,
         Guid talkId,
+        long submissionVersion,
         string reason,
         string reasonCode
     ) =>
         outbox.Enqueue(
             new StoredEvent(
-                DeterministicId(conferenceId, talkId),
+                DeterministicId(conferenceId, talkId, submissionVersion),
                 conferenceId,
                 nameof(TalkSubmissionRejectedEvent),
                 JsonSerializer.Serialize(
@@ -156,6 +147,7 @@ public class TalkSubmittedToConferenceEventHandler(
                         TalkId = talkId,
                         Reason = reason,
                         ReasonCode = reasonCode,
+                        SubmissionVersion = submissionVersion,
                     }
                 ),
                 DateTimeOffset.UtcNow,
@@ -163,10 +155,12 @@ public class TalkSubmittedToConferenceEventHandler(
             )
         );
 
-    private static Guid DeterministicId(Guid conferenceId, Guid talkId)
+    private static Guid DeterministicId(Guid conferenceId, Guid talkId, long submissionVersion)
     {
         var hash = SHA256.HashData(
-            Encoding.UTF8.GetBytes($"{nameof(TalkSubmissionRejectedEvent)}:{conferenceId}:{talkId}")
+            Encoding.UTF8.GetBytes(
+                $"{nameof(TalkSubmissionRejectedEvent)}:{conferenceId}:{talkId}:{submissionVersion}"
+            )
         );
         return Convert.ToHexString(hash.AsSpan(0, 16)).ToGuid();
     }

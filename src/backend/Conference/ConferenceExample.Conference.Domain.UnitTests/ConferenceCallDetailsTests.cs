@@ -210,7 +210,12 @@ public class ConferenceCallDetailsTests
         var talkId = new TalkId(GuidV7.NewGuid());
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId, Deadline.AddMinutes(-1));
+        conference.SubmitTalk(
+            talkId,
+            talkTypeId,
+            Deadline.AddMinutes(-1),
+            new SubmissionVersion(1)
+        );
 
         // Assert
         Assert.IsType<TalkSubmissionRegisteredEvent>(
@@ -226,7 +231,12 @@ public class ConferenceCallDetailsTests
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(new TalkId(GuidV7.NewGuid()), talkTypeId, Deadline);
+        conference.SubmitTalk(
+            new TalkId(GuidV7.NewGuid()),
+            talkTypeId,
+            Deadline,
+            new SubmissionVersion(1)
+        );
 
         // Assert
         Assert.IsType<TalkSubmissionRegisteredEvent>(
@@ -243,7 +253,7 @@ public class ConferenceCallDetailsTests
         var talkId = new TalkId(GuidV7.NewGuid());
 
         // Act - the call for speakers is still open: only the organizer closes it.
-        conference.SubmitTalk(talkId, talkTypeId, Deadline.AddTicks(1));
+        conference.SubmitTalk(talkId, talkTypeId, Deadline.AddTicks(1), new SubmissionVersion(1));
 
         // Assert
         var rejected = Assert.IsType<TalkSubmissionRejectedEvent>(
@@ -266,7 +276,12 @@ public class ConferenceCallDetailsTests
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(new TalkId(GuidV7.NewGuid()), talkTypeId, DateTimeOffset.MaxValue);
+        conference.SubmitTalk(
+            new TalkId(GuidV7.NewGuid()),
+            talkTypeId,
+            DateTimeOffset.MaxValue,
+            new SubmissionVersion(1)
+        );
 
         // Assert
         Assert.IsType<TalkSubmissionRegisteredEvent>(
@@ -283,7 +298,12 @@ public class ConferenceCallDetailsTests
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(new TalkId(GuidV7.NewGuid()), talkTypeId, Deadline.AddDays(1));
+        conference.SubmitTalk(
+            new TalkId(GuidV7.NewGuid()),
+            talkTypeId,
+            Deadline.AddDays(1),
+            new SubmissionVersion(1)
+        );
 
         // Assert
         var rejected = Assert.IsType<TalkSubmissionRejectedEvent>(
@@ -306,7 +326,8 @@ public class ConferenceCallDetailsTests
         conference.SubmitTalk(
             new TalkId(GuidV7.NewGuid()),
             new TalkTypeId(GuidV7.NewGuid()),
-            Deadline.AddDays(1)
+            Deadline.AddDays(1),
+            new SubmissionVersion(1)
         );
 
         // Assert

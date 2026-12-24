@@ -35,6 +35,14 @@ public class TalkSubmissionDocument
     [BsonRepresentation(BsonType.String)]
     public string SpeakerId { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Which submission of the talk this is: the version of the talk stream event that submitted
+    /// it. The conference names it in its answer, so that an answer is applied to the submission it
+    /// is about. Empty for submissions from before it was recorded.
+    /// </summary>
+    [BsonElement("submissionVersion")]
+    public long? SubmissionVersion { get; set; }
+
     [BsonElement("status")]
     public string Status { get; set; } = string.Empty;
 

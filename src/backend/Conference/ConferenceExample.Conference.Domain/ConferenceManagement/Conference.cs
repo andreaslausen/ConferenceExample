@@ -13,6 +13,7 @@ public class Conference : AggregateRoot
 {
     private readonly List<Talk> _talks = [];
     private readonly HashSet<WithdrawalRequestId> _answeredWithdrawalRequests = [];
+    private readonly HashSet<(TalkId, SubmissionVersion)> _answeredSubmissions = [];
     private readonly List<TalkType> _talkTypes = [];
     private readonly List<Room> _rooms = [];
     private readonly List<TimeSlot> _timeSlots = [];
@@ -335,63 +336,67 @@ public class Conference : AggregateRoot
     /// Takes a talk into review, or turns the submission away with a reason. Both outcomes are
     /// recorded: a speaker who submitted a talk is always told what became of it. A submission
     /// that arrives after the submission deadline is turned away, also while the call for speakers
-    /// is still open; the call itself is only closed by the organizer.
+    /// is still open; the call itself is only closed by the organizer. Each submission is answered
+    /// once: hearing of it again changes nothing, even if the answer would be another one by now.
     /// </summary>
     /// <param name="submittedAt">When the speaker submitted the talk, as the deadline is judged by that moment and not by the moment the conference gets round to processing it.</param>
-    public void SubmitTalk(TalkId talkId, TalkTypeId talkTypeId, DateTimeOffset submittedAt)
+    public void SubmitTalk(
+        TalkId talkId,
+        TalkTypeId talkTypeId,
+        DateTimeOffset submittedAt,
+        SubmissionVersion submission
+    )
     {
+        // A talk whose submission is unknown was registered before submissions were told apart, so
+        // this can only be that submission again.
+        if (
+            _answeredSubmissions.Contains((talkId, submission))
+            || _talks.Any(t => t.Id == talkId && t.Submission is null)
+        )
+        {
+            return;
+        }
+
         if (!IsAcceptingTalkSubmissions())
         {
-            RaiseEvent(
-                new TalkSubmissionRejectedEvent(
-                    Id.Value,
-                    DateTimeOffset.UtcNow,
-                    talkId.Value,
-                    $"Conference is not accepting talk submissions. Current status: {Status}.",
-                    nameof(SubmissionRejectionReason.NotAcceptingSubmissions)
-                )
+            RejectSubmission(
+                talkId,
+                submission,
+                $"Conference is not accepting talk submissions. Current status: {Status}.",
+                SubmissionRejectionReason.NotAcceptingSubmissions
             );
             return;
         }
 
         if (SubmissionDeadline is { } deadline && submittedAt > deadline)
         {
-            RaiseEvent(
-                new TalkSubmissionRejectedEvent(
-                    Id.Value,
-                    DateTimeOffset.UtcNow,
-                    talkId.Value,
-                    $"The deadline for talk submissions ended at {deadline:O}.",
-                    nameof(SubmissionRejectionReason.SubmissionDeadlinePassed)
-                )
+            RejectSubmission(
+                talkId,
+                submission,
+                $"The deadline for talk submissions ended at {deadline:O}.",
+                SubmissionRejectionReason.SubmissionDeadlinePassed
             );
             return;
         }
 
         if (!_talkTypes.Any(tt => tt.Id == talkTypeId))
         {
-            RaiseEvent(
-                new TalkSubmissionRejectedEvent(
-                    Id.Value,
-                    DateTimeOffset.UtcNow,
-                    talkId.Value,
-                    $"Talk type '{talkTypeId.Value}' is not offered by this conference.",
-                    nameof(SubmissionRejectionReason.TalkTypeNotOffered)
-                )
+            RejectSubmission(
+                talkId,
+                submission,
+                $"Talk type '{talkTypeId.Value}' is not offered by this conference.",
+                SubmissionRejectionReason.TalkTypeNotOffered
             );
             return;
         }
 
         if (_talks.Any(t => t.Id == talkId))
         {
-            RaiseEvent(
-                new TalkSubmissionRejectedEvent(
-                    Id.Value,
-                    DateTimeOffset.UtcNow,
-                    talkId.Value,
-                    "This talk has already been submitted to this conference.",
-                    nameof(SubmissionRejectionReason.AlreadySubmitted)
-                )
+            RejectSubmission(
+                talkId,
+                submission,
+                "This talk has already been submitted to this conference.",
+                SubmissionRejectionReason.AlreadySubmitted
             );
             return;
         }
@@ -401,9 +406,44 @@ public class Conference : AggregateRoot
                 Id.Value,
                 DateTimeOffset.UtcNow,
                 talkId.Value,
-                talkTypeId.Value
+                talkTypeId.Value,
+                submission.Value
             )
         );
+    }
+
+    /// <summary>
+    /// Whether the talk is in review because of this submission: not if the conference turned it
+    /// away or has given the talk back since.
+    /// </summary>
+    public bool HoldsSubmission(TalkId talkId, SubmissionVersion submission) =>
+        _talks.Any(t => t.Id == talkId && (t.Submission is null || t.Submission == submission));
+
+    private void RejectSubmission(
+        TalkId talkId,
+        SubmissionVersion submission,
+        string explanation,
+        SubmissionRejectionReason reason
+    ) =>
+        RaiseEvent(
+            new TalkSubmissionRejectedEvent(
+                Id.Value,
+                DateTimeOffset.UtcNow,
+                talkId.Value,
+                explanation,
+                reason.ToString(),
+                submission.Value
+            )
+        );
+
+    private void MarkAnswered(Guid talkId, long? submissionVersion)
+    {
+        if (submissionVersion is { } version)
+        {
+            _answeredSubmissions.Add(
+                (new TalkId(new GuidV7(talkId)), new SubmissionVersion(version))
+            );
+        }
     }
 
     /// <summary>
@@ -980,9 +1020,16 @@ public class Conference : AggregateRoot
                 _talks.Add(
                     new Talk(
                         new TalkId(new GuidV7(e.TalkId)),
-                        new TalkTypeId(new GuidV7(e.TalkTypeId))
+                        new TalkTypeId(new GuidV7(e.TalkTypeId)),
+                        e.SubmissionVersion is { } registered
+                            ? new SubmissionVersion(registered)
+                            : null
                     )
                 );
+                MarkAnswered(e.TalkId, e.SubmissionVersion);
+                break;
+            case TalkSubmissionRejectedEvent e:
+                MarkAnswered(e.TalkId, e.SubmissionVersion);
                 break;
             case TalkSubmissionWithdrawnEvent e:
                 _talks.RemoveAll(t => t.Id.Value == (GuidV7)e.TalkId);

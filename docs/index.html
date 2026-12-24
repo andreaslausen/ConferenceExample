@@ -1297,11 +1297,15 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Outcome as an event</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Acceptance and refusal are both recorded as facts on the conference&#8217;s stream. On registration the Conference context also writes its own read model, freezing the talk&#8217;s snapshot together with the speaker&#8217;s name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so the <code>TalkSubmissionRejectedEvent</code> is queued in the outbox directly, without being appended to an event stream; its id is derived from conference and talk, so handling the same submission twice queues it once.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Acceptance and refusal are both recorded as facts on the conference&#8217;s stream. On registration the Conference context also writes its own read model, freezing the talk&#8217;s snapshot together with the speaker&#8217;s name and biography taken from its local speaker replica. If the conference does not exist at all, no aggregate can raise an event, so the <code>TalkSubmissionRejectedEvent</code> is queued in the outbox directly, without being appended to an event stream; its id is derived from conference, talk and submission, so handling the same submission twice queues it once, while a later submission is answered anew.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Outcome back to the speaker</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">The Talk context&#8217;s projection turns the outcome into the submission&#8217;s status (<code>Submitted</code> or <code>Failed</code> with the reason). The dispatcher delivers events in the order they were written and this one is written while the first is being handled, so the <code>Pending</code> document is normally in place before the outcome is applied. If creating it has to be retried, the outcome handler fails too and is retried until the document exists, instead of dropping the outcome.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Which submission is answered</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A talk can be submitted to the same conference again after it was withdrawn. The version of the talk stream event tells the submissions apart. The conference names it in <code>TalkSubmissionRegisteredEvent</code> and <code>TalkSubmissionRejectedEvent</code> and answers each submission once: if the event is delivered again, nothing changes, even if the conference would by now decide differently. The projection applies an answer to the submission it names; if that one is not projected yet (the document still shows the withdrawn predecessor), the delivery is retried.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Query side</p></td>
@@ -1692,7 +1696,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <p><strong>At least once.</strong> An entry is marked as delivered only after <strong>all</strong> subscribers handled it. If one fails, the delivery is retried as a whole with exponential backoff (0.5 s up to 30 s) and every failure is logged and recorded on the entry (<code>Attempts</code>, <code>LastError</code>). Handlers therefore can see an event more than once and are written to be idempotent (see <a href="#concept-limitations">Consequences and Known Limitations</a>).</p>
 </li>
 <li>
-<p><strong>In order.</strong> Entries are delivered in the order they were written — across bounded contexts as well — and the entries of one aggregate strictly by version. A failing entry holds back the later entries of its own aggregate only.</p>
+<p><strong>In order.</strong> Entries are delivered in the order they were written — across bounded contexts as well — and the entries of one aggregate strictly by version. A failing entry holds back the later entries of its own aggregate only: while it waits for its retry, the dispatcher leaves that aggregate out of the batch it reads, so the waiting entries cannot push everything written after them out of reach.</p>
 </li>
 <li>
 <p><strong>Single process, single dispatcher.</strong> <code>InMemoryEventBus</code> is just the registry of subscribers: subscribers register for an <strong>event type name</strong> (a string) in their bounded context&#8217;s <code>*EventSubscriptions</code> class, which the API calls once at startup. Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.</p>
@@ -2920,7 +2924,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-24 05:53:59 UTC
+Last updated 2026-12-24 06:25:08 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

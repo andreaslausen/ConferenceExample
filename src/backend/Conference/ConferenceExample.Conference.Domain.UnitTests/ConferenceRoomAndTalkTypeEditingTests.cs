@@ -637,7 +637,7 @@ public class ConferenceRoomAndTalkTypeEditingTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Today);
+        conference.SubmitTalk(talkId, talkTypeId, Today, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, new Time(NineOClock, NineOClock.AddHours(1)), roomIds[0]);
         return (conference, roomIds, [talkId]);

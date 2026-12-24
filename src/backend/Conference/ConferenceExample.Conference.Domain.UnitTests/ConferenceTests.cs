@@ -290,7 +290,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         var roomId = new RoomId(GuidV7.NewGuid());
         conference.AddRoom(roomId, new Text("Main Hall"));
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
@@ -347,7 +347,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
 
         // Act & Assert - Talk accepted but not scheduled
@@ -370,7 +370,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
 
@@ -396,7 +396,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         var roomId = new RoomId(GuidV7.NewGuid());
         conference.AddRoom(roomId, new Text("Main Hall"));
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
@@ -419,7 +419,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Act & Assert - Cannot rollback to Draft when talks submitted
         var exception = Assert.Throws<DomainException>(() =>
@@ -473,7 +473,12 @@ public class ConferenceTests
         var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
-        conference.SubmitTalk(new TalkId(GuidV7.NewGuid()), talkTypeId, Now);
+        conference.SubmitTalk(
+            new TalkId(GuidV7.NewGuid()),
+            talkTypeId,
+            Now,
+            new SubmissionVersion(1)
+        );
         conference.ChangeStatus(ConferenceStatus.CallForSpeakersClosed);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
 
@@ -551,7 +556,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Assert
         var talk = Assert.Single(conference.Talks);
@@ -571,7 +576,7 @@ public class ConferenceTests
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Assert
         var events = conference.GetUncommittedEvents();
@@ -587,7 +592,7 @@ public class ConferenceTests
         var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Assert
         Assert.Empty(conference.Talks);
@@ -603,7 +608,7 @@ public class ConferenceTests
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Assert
         var events = conference.GetUncommittedEvents();
@@ -641,7 +646,7 @@ public class ConferenceTests
 
         // Act - talk types belong to the conference, so it is the conference that rejects one
         // it does not offer.
-        conference.SubmitTalk(talkId, unknownTalkTypeId, Now);
+        conference.SubmitTalk(talkId, unknownTalkTypeId, Now, new SubmissionVersion(1));
 
         // Assert
         var rejectedEvent = Assert.IsType<TalkSubmissionRejectedEvent>(
@@ -662,11 +667,11 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(2));
 
         // Assert
         var rejectedEvent = Assert.IsType<TalkSubmissionRejectedEvent>(
@@ -692,7 +697,7 @@ public class ConferenceTests
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(talkId, longTalkTypeId, Now);
+        conference.SubmitTalk(talkId, longTalkTypeId, Now, new SubmissionVersion(1));
 
         // Assert
         var registeredEvent = Assert.IsType<TalkSubmissionRegisteredEvent>(
@@ -713,7 +718,7 @@ public class ConferenceTests
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Assert
         var registeredEvent = Assert.IsType<TalkSubmissionRegisteredEvent>(
@@ -733,7 +738,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Act
         conference.AcceptTalk(talkId);
@@ -751,7 +756,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Act
         conference.RejectTalk(talkId);
@@ -769,7 +774,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         var slot = NineToTen();
 
@@ -789,7 +794,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
         var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Room A"));
@@ -813,7 +818,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.ClearUncommittedEvents();
 
         // Act
@@ -834,7 +839,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.ClearUncommittedEvents();
 
         // Act
@@ -855,7 +860,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ClearUncommittedEvents();
         var slot = NineToTen();
@@ -878,7 +883,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
         var room = new Room(new RoomId(GuidV7.NewGuid()), new Text("Room A"));
@@ -903,7 +908,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ClearUncommittedEvents();
         var unknownRoomId = new RoomId(GuidV7.NewGuid());
@@ -927,7 +932,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         var events = conference.GetUncommittedEvents().ToList();
 
@@ -1098,7 +1103,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         var roomId = new RoomId(GuidV7.NewGuid());
         conference.AddRoom(roomId, new Text("Main Hall"));
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
@@ -1155,7 +1160,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         var roomId = new RoomId(GuidV7.NewGuid());
         conference.AddRoom(roomId, new Text("Main Hall"));
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
@@ -1200,7 +1205,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         var roomId = new RoomId(GuidV7.NewGuid());
         conference.AddRoom(roomId, new Text("Main Hall"));
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
@@ -1250,7 +1255,7 @@ public class ConferenceTests
         var talkId = new TalkId(GuidV7.NewGuid());
         var roomId = new RoomId(GuidV7.NewGuid());
         conference.AddRoom(roomId, new Text("Main Hall"));
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(talkId, NineToTen());
         var room = conference.Rooms.First(r => r.Id == roomId);
@@ -1717,7 +1722,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 60);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         var timeSlotId = new TimeSlotId(GuidV7.NewGuid());
         var period = NineToTen();
@@ -1739,7 +1744,7 @@ public class ConferenceTests
         conference.DefineTalkType(talkTypeId, new Text("Talk"), 60);
         conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         var first = NineToTen();
         var second = new Time(first.End, first.End.AddHours(1));
@@ -2586,7 +2591,7 @@ public class ConferenceTests
         var talkTypeId = conference.TalkTypes[0].Id;
         var requestId = new WithdrawalRequestId(GuidV7.NewGuid());
         conference.WithdrawTalk(talkIds[0], requestId);
-        conference.SubmitTalk(talkIds[0], talkTypeId, Now);
+        conference.SubmitTalk(talkIds[0], talkTypeId, Now, new SubmissionVersion(2));
         conference.ClearUncommittedEvents();
 
         // Act - the old request is delivered again after the talk was submitted once more
@@ -2655,6 +2660,220 @@ public class ConferenceTests
     }
 
     [Fact]
+    public void SubmitTalk_NamesTheSubmissionItAnswers()
+    {
+        // Arrange
+        var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
+        var talkId = new TalkId(GuidV7.NewGuid());
+
+        // Act
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+
+        // Assert
+        var registered = Assert.IsType<TalkSubmissionRegisteredEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal(7, registered.SubmissionVersion);
+        Assert.Equal(new SubmissionVersion(7), Assert.Single(conference.Talks).Submission);
+        Assert.True(conference.HoldsSubmission(talkId, new SubmissionVersion(7)));
+        Assert.False(conference.HoldsSubmission(talkId, new SubmissionVersion(8)));
+        Assert.False(
+            conference.HoldsSubmission(new TalkId(GuidV7.NewGuid()), new SubmissionVersion(7))
+        );
+    }
+
+    [Fact]
+    public void SubmitTalk_RefusedSubmission_NamesTheSubmissionItAnswers()
+    {
+        // Arrange
+        var (conference, _) = CreateConferenceAcceptingSubmissions();
+
+        // Act
+        conference.SubmitTalk(
+            new TalkId(GuidV7.NewGuid()),
+            new TalkTypeId(GuidV7.NewGuid()),
+            Now,
+            new SubmissionVersion(7)
+        );
+
+        // Assert
+        var rejected = Assert.IsType<TalkSubmissionRejectedEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+        Assert.Equal(7, rejected.SubmissionVersion);
+    }
+
+    [Fact]
+    public void SubmitTalk_RegisteredSubmissionHeardOfAgain_ChangesNothing()
+    {
+        // Arrange
+        var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
+        var talkId = new TalkId(GuidV7.NewGuid());
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+
+        // Assert
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Single(conference.Talks);
+    }
+
+    [Fact]
+    public void SubmitTalk_RefusedSubmissionHeardOfAgain_StaysRefused()
+    {
+        // Arrange - refused while still in Draft, then the call opens
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
+        var talkId = new TalkId(GuidV7.NewGuid());
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+
+        // Assert
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Empty(conference.Talks);
+    }
+
+    [Fact]
+    public void SubmitTalk_NewSubmissionAfterARefusedOne_IsDecidedAfresh()
+    {
+        // Arrange
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
+        var talkId = new TalkId(GuidV7.NewGuid());
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(9));
+
+        // Assert
+        Assert.IsType<TalkSubmissionRegisteredEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+    }
+
+    [Fact]
+    public void SubmitTalk_WithdrawnSubmissionHeardOfAgain_DoesNotTakeTheTalkBack()
+    {
+        // Arrange
+        var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
+        var talkId = new TalkId(GuidV7.NewGuid());
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+        conference.WithdrawTalk(talkId, new WithdrawalRequestId(GuidV7.NewGuid()));
+        conference.ClearUncommittedEvents();
+
+        // Act
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+
+        // Assert
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.Empty(conference.Talks);
+        Assert.False(conference.HoldsSubmission(talkId, new SubmissionVersion(7)));
+    }
+
+    [Fact]
+    public void SubmitTalk_TalkRegisteredWithoutASubmissionVersion_IsTakenAsItsRepeat()
+    {
+        // Arrange - stored before submissions were told apart
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        var oldTalkId = new TalkId(GuidV7.NewGuid());
+        var created = CreatedEvent(ConferenceStatus.CallForSpeakers);
+        var conference = ConferenceAggregate.LoadFromHistory([
+            created,
+            new TalkTypeDefinedEvent(created.AggregateId, Now, talkTypeId.Value, "Talk", 45),
+            new TalkSubmissionRegisteredEvent(
+                created.AggregateId,
+                Now,
+                oldTalkId.Value,
+                talkTypeId.Value
+            ),
+        ]);
+
+        // Act
+        conference.SubmitTalk(oldTalkId, talkTypeId, Now, new SubmissionVersion(7));
+
+        // Assert
+        Assert.Empty(conference.GetUncommittedEvents());
+        Assert.True(conference.HoldsSubmission(oldTalkId, new SubmissionVersion(7)));
+    }
+
+    [Fact]
+    public void SubmitTalk_AnotherTalkWithoutASubmissionVersion_DoesNotStandInTheWay()
+    {
+        // Arrange - stored before submissions were told apart
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        var oldTalkId = new TalkId(GuidV7.NewGuid());
+        var created = CreatedEvent(ConferenceStatus.CallForSpeakers);
+        var conference = ConferenceAggregate.LoadFromHistory([
+            created,
+            new TalkTypeDefinedEvent(created.AggregateId, Now, talkTypeId.Value, "Talk", 45),
+            new TalkSubmissionRegisteredEvent(
+                created.AggregateId,
+                Now,
+                oldTalkId.Value,
+                talkTypeId.Value
+            ),
+        ]);
+
+        // Act
+        conference.SubmitTalk(
+            new TalkId(GuidV7.NewGuid()),
+            talkTypeId,
+            Now,
+            new SubmissionVersion(7)
+        );
+
+        // Assert
+        Assert.IsType<TalkSubmissionRegisteredEvent>(
+            Assert.Single(conference.GetUncommittedEvents())
+        );
+    }
+
+    [Fact]
+    public void LoadFromHistory_RefusalWithASubmissionVersion_IsRememberedAsAnswered()
+    {
+        // Arrange
+        var (source, talkTypeId) = CreateConferenceAcceptingSubmissions();
+        var talkId = new TalkId(GuidV7.NewGuid());
+        var conference = ConferenceAggregate.LoadFromHistory([
+            CreatedEvent(ConferenceStatus.CallForSpeakers),
+            new TalkSubmissionRejectedEvent(
+                source.Id.Value,
+                Now,
+                talkId.Value,
+                "Refused.",
+                "NotAcceptingSubmissions",
+                7
+            ),
+        ]);
+
+        // Act
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(7));
+
+        // Assert
+        Assert.Empty(conference.GetUncommittedEvents());
+    }
+
+    private static (ConferenceAggregate, TalkTypeId) CreateConferenceAcceptingSubmissions()
+    {
+        var conference = CreateValidConference();
+        var talkTypeId = new TalkTypeId(GuidV7.NewGuid());
+        conference.DefineTalkType(talkTypeId, new Text("Talk"), 45);
+        conference.ChangeStatus(ConferenceStatus.CallForSpeakers);
+        conference.ClearUncommittedEvents();
+        return (conference, talkTypeId);
+    }
+
+    [Fact]
     public void SubmitTalk_AfterWithdrawal_RegistersTheTalkAgain()
     {
         // Arrange
@@ -2664,7 +2883,7 @@ public class ConferenceTests
         conference.ClearUncommittedEvents();
 
         // Act
-        conference.SubmitTalk(talkIds[0], talkTypeId, Now);
+        conference.SubmitTalk(talkIds[0], talkTypeId, Now, new SubmissionVersion(2));
 
         // Assert
         Assert.IsType<TalkSubmissionRegisteredEvent>(
@@ -2789,7 +3008,7 @@ public class ConferenceTests
             .ToArray();
         foreach (var talkId in talkIds)
         {
-            conference.SubmitTalk(talkId, talkTypeId, Now);
+            conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
             if (accept)
             {
                 conference.AcceptTalk(talkId);

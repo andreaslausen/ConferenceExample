@@ -1,3 +1,4 @@
+using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -16,6 +17,9 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
 
     /// <summary>What the API logged, for scenarios that assert on the log.</summary>
     public CapturedLogEvents Logs { get; } = new();
+
+    /// <summary>Lets a scenario break the projection of its next submission.</summary>
+    public SubmissionProjectionFault SubmissionProjectionFault { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -58,6 +62,15 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
             // The clock the handlers read "now" from, which a scenario can set back or forward.
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+
+            // The submission repository the handlers write through, breakable by a scenario.
+            services.RemoveAll<ITalkSubmissionDocumentRepository>();
+            services.AddScoped<ITalkSubmissionDocumentRepository>(
+                provider => new FaultInjectingTalkSubmissionDocumentRepository(
+                    provider.GetRequiredService<MongoDbTalkSubmissionReadModelRepository>(),
+                    SubmissionProjectionFault
+                )
+            );
 
             // One more Serilog sink, next to console and file, that the scenarios can read.
             services.AddSingleton<ILogEventSink>(Logs);

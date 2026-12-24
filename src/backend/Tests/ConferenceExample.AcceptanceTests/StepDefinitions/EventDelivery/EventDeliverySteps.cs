@@ -21,9 +21,12 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     // lives as long as the shared test host and has no way to unsubscribe.
     private const string SpeakerProfileCreatedEventType = "SpeakerProfileCreatedEvent";
 
+    private const string TalkTitleEditedEventType = "TalkTitleEditedEvent";
+
     private static readonly FailingSubscriber FailingProfileSubscriber = new();
+    private static readonly FailingSubscriber FailingTitleSubscriber = new();
     private static readonly Lock SubscribeLock = new();
-    private static bool _failingSubscriberRegistered;
+    private static readonly HashSet<string> SubscribedEventTypes = [];
 
     private bool _deliveryStopped;
 
@@ -31,6 +34,7 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     public async Task LeaveDeliveryRunning()
     {
         FailingProfileSubscriber.Disarm();
+        FailingTitleSubscriber.Disarm();
 
         if (_deliveryStopped)
             await Dispatcher.StartAsync(CancellationToken.None);
@@ -46,19 +50,20 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     [Given("the next delivery of a speaker profile event fails")]
     public void GivenTheNextDeliveryOfASpeakerProfileEventFails()
     {
-        lock (SubscribeLock)
-        {
-            if (!_failingSubscriberRegistered)
-            {
-                AcceptanceTestEnvironment
-                    .Factory.Services.GetRequiredService<IEventBus>()
-                    .Subscribe(SpeakerProfileCreatedEventType, FailingProfileSubscriber.Handle);
-                _failingSubscriberRegistered = true;
-            }
-        }
-
+        Subscribe(SpeakerProfileCreatedEventType, FailingProfileSubscriber);
         FailingProfileSubscriber.ArmForNextDelivery();
     }
+
+    [Given("every delivery of a talk title change fails")]
+    public void GivenEveryDeliveryOfATalkTitleChangeFails()
+    {
+        Subscribe(TalkTitleEditedEventType, FailingTitleSubscriber);
+        FailingTitleSubscriber.ArmForEveryDelivery();
+    }
+
+    [Given("the next projection of a new submission fails")]
+    public void GivenTheNextProjectionOfANewSubmissionFails() =>
+        AcceptanceTestEnvironment.Factory.SubmissionProjectionFault.ArmForNextSubmission();
 
     [When("event delivery is restarted")]
     public async Task WhenEventDeliveryIsRestarted()
@@ -131,6 +136,19 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(1, entry.Attempts);
     }
 
+    private static void Subscribe(string eventType, FailingSubscriber subscriber)
+    {
+        lock (SubscribeLock)
+        {
+            if (SubscribedEventTypes.Add(eventType))
+            {
+                AcceptanceTestEnvironment
+                    .Factory.Services.GetRequiredService<IEventBus>()
+                    .Subscribe(eventType, subscriber.Handle);
+            }
+        }
+    }
+
     private static OutboxDispatcher Dispatcher =>
         AcceptanceTestEnvironment.Factory.Services.GetRequiredService<OutboxDispatcher>();
 
@@ -143,17 +161,19 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     private static async Task<long> CountUndelivered() =>
         await Outbox.CountDocumentsAsync(e => e.DispatchedAt == null);
 
-    /// <summary>A subscriber that fails the delivery it is armed for, once.</summary>
+    /// <summary>A subscriber that fails the next delivery, or every one, until disarmed.</summary>
     private sealed class FailingSubscriber
     {
         private int _failuresLeft;
 
         public void ArmForNextDelivery() => Interlocked.Exchange(ref _failuresLeft, 1);
 
+        public void ArmForEveryDelivery() => Interlocked.Exchange(ref _failuresLeft, int.MaxValue);
+
         public void Disarm() => Interlocked.Exchange(ref _failuresLeft, 0);
 
         public Task Handle(StoredEvent storedEvent) =>
-            Interlocked.Exchange(ref _failuresLeft, 0) == 1
+            Interlocked.Decrement(ref _failuresLeft) >= 0
                 ? Task.FromException(new InvalidOperationException("Simulated handler failure."))
                 : Task.CompletedTask;
     }

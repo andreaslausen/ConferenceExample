@@ -42,6 +42,25 @@ public class TalkSubmissionStatusUpdater(
             );
         }
 
+        // The receipt and the refusal name the submission they answer; compare it with the one the
+        // document shows. A withdrawn marker from before submissions were told apart has none, but
+        // any later submission is newer than its withdrawal request.
+        var projected = document.SubmissionVersion
+            ?? (document.Withdrawn ? document.WithdrawalVersion : null);
+        if (payload.SubmissionVersion > projected)
+        {
+            // The answer to a new submission overtook its Pending document: as above, try again.
+            throw new InvalidOperationException(
+                $"Submission {payload.SubmissionVersion} of talk {payload.TalkId} to conference {storedEvent.AggregateId} has not been projected yet."
+            );
+        }
+
+        if (payload.SubmissionVersion < projected)
+        {
+            // About an earlier submission, which the speaker has taken back since.
+            return;
+        }
+
         if (document.Withdrawn)
         {
             // The speaker took the submission back; whatever the conference said before it heard
@@ -94,5 +113,7 @@ public class TalkSubmissionStatusUpdater(
             _ => 2,
         };
 
-    private record TalkReferencePayload(Guid TalkId);
+    // Decisions name only the talk. They cannot overtake a new submission: the receipt comes before
+    // them on the conference's stream and holds them back until it is applied.
+    private record TalkReferencePayload(Guid TalkId, long? SubmissionVersion = null);
 }

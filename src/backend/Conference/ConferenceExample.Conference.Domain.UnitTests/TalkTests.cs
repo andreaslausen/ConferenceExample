@@ -23,7 +23,7 @@ public class TalkTests
         var talkId = new TalkId(GuidV7.NewGuid());
 
         // Act
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Assert
         var talk = Assert.Single(conference.Talks);
@@ -40,7 +40,7 @@ public class TalkTests
         // Arrange
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Act
         conference.AcceptTalk(talkId);
@@ -55,7 +55,7 @@ public class TalkTests
         // Arrange
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
 
         // Act
         conference.RejectTalk(talkId);
@@ -70,7 +70,7 @@ public class TalkTests
         // Arrange
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         var slot = new Time(
             new DateTimeOffset(2027, 5, 18, 9, 0, 0, TimeSpan.Zero),
@@ -90,7 +90,7 @@ public class TalkTests
         // Arrange
         var (conference, talkTypeId) = CreateConferenceAcceptingSubmissions();
         var talkId = new TalkId(GuidV7.NewGuid());
-        conference.SubmitTalk(talkId, talkTypeId, Now);
+        conference.SubmitTalk(talkId, talkTypeId, Now, new SubmissionVersion(1));
         conference.AcceptTalk(talkId);
         conference.ScheduleTalk(
             talkId,
