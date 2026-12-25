@@ -38,9 +38,26 @@ entries to the subscribers registered on `InMemoryEventBus`:
 - **One dispatcher.** Run a single instance: two would deliver the same entries twice and lose the
   ordering. (Several instances would need a lease on the entries, or a real broker.)
 
-Events that have no aggregate stream (the integration notification
-`TalkSubmissionRejectedEvent` for a conference that does not exist) are queued with
-`IEventOutbox.Enqueue`; a deterministic event id makes enqueuing them idempotent.
+### Integration events
+
+What one bounded context tells the others goes through a second outbox, the collection `integration_events`, written by
+`MongoDbEventStore.AppendEvents` in the same transaction, delivered by `IntegrationEventDispatcher` to the subscribers of
+`InMemoryIntegrationEventBus`. Guarantees and failure handling are those above; stuck messages are found with
+`db.integration_events.find({ DispatchedAt: null, Attempts: { $gt: 0 } })`. Messages without a domain event behind them
+(the answer about a conference that does not exist) are published with `IIntegrationEventPublisher`; a deterministic id
+makes publishing idempotent.
+
+Integration events are **not** expired: they are the log from which a context's replica can be rebuilt (open decision OD-6).
+To rebuild, drop the replica and mark its events as undelivered; the dispatcher sends them again, in order, to all
+subscribers (handlers are idempotent). For example Talk's copy of the conferences:
+
+```js
+db.talk_conference_replica.drop()
+db.integration_events.updateMany(
+  { EventType: "conference.conference-changed.v1" },
+  { $set: { DispatchedAt: null, Attempts: 0, NextAttemptAt: new Date() } }
+)
+```
 
 Why an outbox and not MongoDB Change Streams with a stored resume token: Change Streams need no
 extra collection, but tie delivery to MongoDB's oplog (resume tokens expire with it), give no
@@ -115,7 +132,7 @@ backup/restore, etc.) is in `scripts/README.md`.
 The local setup is a demo setup. For production:
 
 - **Event bus**: the outbox makes delivery survive crashes, but `InMemoryEventBus` still only
-  invokes the handlers inside the one process that runs the dispatcher. Multiple instances need
+  invokes the handlers inside the one process that runs the dispatcher (the same holds for integration events). Multiple instances need
   either a lease on the outbox entries or a shared broker (RabbitMQ/Kafka) fed by the dispatcher.
   Also consider a dead-letter state for events that fail permanently.
 - **MongoDB**: run a real replica set with several nodes (transactions need one), and use

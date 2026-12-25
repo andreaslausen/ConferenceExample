@@ -4,16 +4,19 @@ using MongoDB.Driver;
 namespace ConferenceExample.EventStore;
 
 /// <summary>
-/// The outbox collection shared by all event stores. Entries are written by the stores inside the
-/// append transaction (<see cref="Add"/>), and read, in order, by the <see cref="OutboxDispatcher"/>.
+/// The outbox of the domain events, shared by all event stores. Entries are written by the stores
+/// inside the append transaction (<see cref="Add"/>), and read, in order, by the
+/// <see cref="OutboxDispatcher"/>. The integration events have their own
+/// (<see cref="MongoDbIntegrationEventLog"/>).
 /// </summary>
-public class MongoDbOutbox : IEventOutbox
+public class MongoDbOutbox
 {
     public const string CollectionName = "event_outbox";
 
     private static readonly TimeSpan DispatchedRetention = TimeSpan.FromDays(7);
 
     private readonly IMongoCollection<OutboxEntry> _collection;
+    private readonly TimeSpan? _retention;
 
     // Capacity one and DropWrite: a signal only means "look again", so several in a row are one.
     private readonly Channel<bool> _signal = Channel.CreateBounded<bool>(
@@ -24,10 +27,17 @@ public class MongoDbOutbox : IEventOutbox
     private bool _ready;
 
     public MongoDbOutbox(IMongoDatabase database)
+        : this(database, CollectionName, DispatchedRetention) { }
+
+    /// <param name="retention">
+    /// How long delivered entries are kept; <c>null</c> keeps them for good.
+    /// </param>
+    protected MongoDbOutbox(IMongoDatabase database, string collectionName, TimeSpan? retention)
     {
         // No database access here: the dispatcher is created when the host starts, which must
         // not need a reachable MongoDB (e.g. when the OpenAPI document is generated at build time).
-        _collection = database.GetCollection<OutboxEntry>(CollectionName);
+        _collection = database.GetCollection<OutboxEntry>(collectionName);
+        _retention = retention;
     }
 
     /// <summary>
@@ -57,21 +67,26 @@ public class MongoDbOutbox : IEventOutbox
                 new CreateIndexOptions { Name = "idx_pending" }
             );
 
-            // Delivered entries are only kept for a while for diagnosis. Entries that are still
-            // pending have no DispatchedAt and are never expired.
-            var retentionIndex = new CreateIndexModel<OutboxEntry>(
-                Builders<OutboxEntry>.IndexKeys.Ascending(e => e.DispatchedAt),
-                new CreateIndexOptions
-                {
-                    Name = "idx_dispatched_ttl",
-                    ExpireAfter = DispatchedRetention,
-                }
+            await _collection.Indexes.CreateOneAsync(
+                pendingIndex,
+                cancellationToken: cancellationToken
             );
 
-            await _collection.Indexes.CreateManyAsync(
-                [pendingIndex, retentionIndex],
-                cancellationToken
-            );
+            // Delivered entries with a retention are only kept for a while for diagnosis. Entries
+            // that are still pending have no DispatchedAt and are never expired.
+            if (_retention is { } retention)
+            {
+                var retentionIndex = new CreateIndexModel<OutboxEntry>(
+                    Builders<OutboxEntry>.IndexKeys.Ascending(e => e.DispatchedAt),
+                    new CreateIndexOptions { Name = "idx_dispatched_ttl", ExpireAfter = retention }
+                );
+
+                await _collection.Indexes.CreateOneAsync(
+                    retentionIndex,
+                    cancellationToken: cancellationToken
+                );
+            }
+
             _ready = true;
         }
         finally
@@ -95,10 +110,11 @@ public class MongoDbOutbox : IEventOutbox
         return _collection.InsertManyAsync(session, entries, cancellationToken: cancellationToken);
     }
 
-    public async Task Enqueue(
-        StoredEvent storedEvent,
-        CancellationToken cancellationToken = default
-    )
+    /// <summary>
+    /// Writes a single entry outside of any transaction. An entry whose id is there already is left
+    /// as it is.
+    /// </summary>
+    protected async Task AddIfAbsent(StoredEvent storedEvent, CancellationToken cancellationToken)
     {
         await EnsureReady(cancellationToken);
 

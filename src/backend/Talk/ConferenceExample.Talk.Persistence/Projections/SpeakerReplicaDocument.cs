@@ -4,7 +4,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace ConferenceExample.Talk.Persistence.Projections;
 
 /// <summary>
-/// UserId -> SpeakerId, replicated from the Speaker BC's SpeakerProfileCreatedEvent. Keyed by the
+/// UserId -> SpeakerId, replicated from the Speaker BC's SpeakerProfileChanged integration event. Keyed by the
 /// speaker id, because that is what the Talk BC stores on a talk.
 /// </summary>
 public class SpeakerReplicaDocument

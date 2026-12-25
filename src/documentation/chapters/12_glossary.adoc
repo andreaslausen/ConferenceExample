@@ -17,13 +17,13 @@
 | Command Query Responsibility Segregation: writing (commands) and reading (queries) use separate models. See <<concept-cqrs>>.
 
 | Domain Event
-| An immutable, past-tense fact about something that happened in the domain (`TalkTitleEditedEvent`). The unit of persistence and of communication between bounded contexts.
+| An immutable, past-tense fact about something that happened in the domain (`TalkTitleEditedEvent`). The unit of persistence and the private contract of its bounded context; other contexts do not see it (compare _Integration Event_).
 
 | Eventual Consistency
 | Read models and other bounded contexts catch up with the write side shortly *after* events are committed, not within the same request. See <<concept-eventual-consistency>>.
 
 | Event Bus
-| The in-process registry of subscribers (`InMemoryEventBus`) that invokes the handlers for an event type. Events reach it through the outbox. See <<concept-es-cqrs>>.
+| The in-process registry of subscribers that invokes the handlers for an event type: one (`InMemoryEventBus`) for a context's own domain events, one (`InMemoryIntegrationEventBus`) for integration events. Events reach it through an outbox. See <<concept-es-cqrs>>.
 
 | Event Sourcing
 | Persisting the sequence of domain events instead of the current state. See <<concept-event-sourcing>>.
@@ -34,6 +34,9 @@
 | Event Stream
 | All events of one aggregate instance, ordered by version.
 
+| Integration Event
+| What a bounded context publishes for other contexts to hear: an explicit, versioned contract (`conference.submission-rejected.v1`), translated from its domain events and coarser than them. Never used to rebuild an aggregate. See <<concept-integration>>.
+
 | Lookup / Replica
 | A small projection used by command handlers to find the right aggregate (for example `UserId` → `SpeakerId`). A *Replica* holds data copied from another bounded context, a *Lookup* stays within its own. An identity index, not a read model.
 
@@ -41,7 +44,7 @@
 | Concurrent writers are not blocked; instead each append states the version it expects, and a mismatch is rejected with `409 Conflict`.
 
 | Outbox (Transactional Outbox)
-| The `event_outbox` collection. Each event gets an entry in the same transaction that stores it; a dispatcher delivers the entries to the subscribers at least once and marks them as delivered, so no committed event is lost to a crash. See <<concept-es-cqrs>>.
+| The `event_outbox` collection (domain events) and the `integration_events` collection (integration events). An entry is written in the same transaction as what it announces; a dispatcher delivers it to the subscribers at least once and marks it as delivered, so nothing committed is lost to a crash. See <<concept-es-cqrs>>.
 
 | Projection / Read Model
 | A document, kept up to date by event handlers, shaped for one query. Written only by event handlers and read only by query handlers.

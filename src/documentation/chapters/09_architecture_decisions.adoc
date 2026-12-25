@@ -61,7 +61,7 @@ a|
 a|
 * *Positive:* High traceability, flexible read models, good testability of aggregates via event sequences.
 * *Negative / trade-offs:* Higher initial complexity compared to a classic CRUD approach; eventual consistency between the write and read sides must be consciously accounted for; event schema evolution requires care (upcasting).
-* *Delivery:* events reach the projections and other bounded contexts through a *transactional outbox* — an outbox entry is written in the same transaction as the event and delivered at least once by a dispatcher, also after a crash (see <<concept-es-cqrs>>). MongoDB Change Streams with a stored resume token were considered instead; they need no extra collection but tie delivery to the oplog and offer no per-event retry bookkeeping. The price of the outbox is that handlers must be idempotent.
+* *Delivery:* events reach the projections, and integration events derived from them the other bounded contexts (<<adr-9>>), through a *transactional outbox* — an outbox entry is written in the same transaction as the event and delivered at least once by a dispatcher, also after a crash (see <<concept-es-cqrs>>). MongoDB Change Streams with a stored resume token were considered instead; they need no extra collection but tie delivery to the oplog and offer no per-event retry bookkeeping. The price of the outbox is that handlers must be idempotent.
 |===
 
 === ADR-3: Frontend Technology — React with Vite and TypeScript
@@ -160,7 +160,7 @@ Split the domain into three bounded contexts along those lines:
 * *Talk* — a speaker's talks, created, edited and deleted independently of any conference. The Talk aggregate also records every submission it has made.
 * *Conference* — conferences, their talk types, rooms and program. A conference receives submissions, decides on them, and schedules the accepted ones.
 
-A submission travels as a domain event from Talk to Conference and carries the talk's content, and the ids of its owner and co-speakers, as a *snapshot*. The receiving conference stamps it with those speakers' details as they stood at that moment. Neither is kept in sync afterwards. The conference's decision travels back as a domain event and reaches the speaker through a projection in the Talk context.
+A submission travels as an event from Talk to Conference and carries the talk's content, and the ids of its owner and co-speakers, as a *snapshot*. The receiving conference stamps it with those speakers' details as they stood at that moment. Neither is kept in sync afterwards. (Since <<adr-9>> what travels between contexts are integration events.) The conference's decision travels back as an event and reaches the speaker through a projection in the Talk context.
 
 | Rationale
 a|
@@ -263,7 +263,7 @@ a|
 
 | Decision
 a|
-The Conference aggregate is the authority. The Talk aggregate records `TalkWithdrawalRequestedEvent` and keeps the submission; the conference answers with `TalkSubmissionWithdrawnEvent` or `TalkWithdrawalRefusedEvent`; only then does the talk record `TalkWithdrawnFromConferenceEvent` or `TalkSubmissionKeptEvent`. The replica stays as a hint that refuses the obvious cases right away with `409`.
+The Conference aggregate is the authority. The Talk aggregate records `TalkWithdrawalRequestedEvent` and keeps the submission; the conference answers with `TalkSubmissionWithdrawnEvent` or `TalkWithdrawalRefusedEvent`; only then does the talk record `TalkWithdrawnFromConferenceEvent` or `TalkSubmissionKeptEvent`. Request and answer cross the context boundary as integration events (<<adr-9>>). The replica stays as a hint that refuses the obvious cases right away with `409`.
 
 Considered and rejected:
 
@@ -279,7 +279,45 @@ a|
 a|
 * *Positive:* An accepted talk can no longer be withdrawn, however far the replica lags behind.
 * *Negative / trade-offs:* The endpoint answers `202 Accepted` and the client has to wait for the outcome. More events and handlers, and the Talk context now has event handlers that act on its write side.
-* *Compatibility:* Stored `TalkWithdrawnFromConferenceEvent` and `TalkSubmissionWithdrawnEvent` without a request id still load; an undelivered old withdrawal is treated as the request.
+* *Compatibility:* Stored `TalkWithdrawnFromConferenceEvent` and `TalkSubmissionWithdrawnEvent` without a request id still load. (An undelivered withdrawal from before this decision is no longer carried out since <<adr-9>>, which carries no data over.)
+|===
+
+[[adr-9]]
+=== ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events
+
+[cols="1,3",options="header"]
+|===
+| Attribute | Value
+
+| Status
+| Accepted
+
+| Context
+| With Event Sourcing, domain events are a context's persistence format. Other contexts subscribed to the same events and mirrored their names and properties. Every change to the Conference's model was therefore a potential change to the Talk context, and the compiler did not point it out.
+
+| Decision
+a|
+Domain events stay private to their context. What other contexts are meant to know is published as *integration events*: explicit, versioned contracts, translated from the domain events in one place per context, coarser where the consumers need the state rather than the steps (see <<concept-integration>>). The domain events themselves are unchanged.
+
+Transport reuses what is there, without a message broker: a second outbox collection (`integration_events`) written in the same MongoDB transaction, a dispatcher and an in-memory bus of its own. The collection is not expired, so replicas can be rebuilt from it.
+
+Considered and rejected:
+
+* *A message broker (Kafka, RabbitMQ)* — a second infrastructure to run for a system that is deployed as one instance.
+* *A shared contracts assembly* — couples the contexts' code and release; each side declares its own record, and contract tests compare them.
+* *Integration events as domain events in the same stream* — would make the public contract part of the persistence format again.
+* *Translating in an event handler after delivery* — a second asynchronous step, in which a fact could be stored but its integration event not yet, and no access to the aggregate's state at the time of saving.
+
+| Rationale
+a|
+* *Two reasons to change, two types* — the model can be refactored while the contract stays.
+* *Nothing new to operate* — the guarantees (at least once, ordered per aggregate) are those of the existing outbox.
+
+| Consequences
+a|
+* *Positive:* Fewer, more meaningful messages between the contexts (ten instead of nineteen event types); what leaves a context is explicit; a slow or failing consumer does not hold up the publisher's projections; replicas can be rebuilt.
+* *Negative / trade-offs:* More types and a translator per context; consumer and publisher declare each contract twice; domain and integration events are delivered independently, so a consumer can be asked to handle an answer before its own projection is there and retries; the integration events grow without limit (<<od-6>>).
+* *Compatibility:* None. Entries waiting in the outbox from before the change are not delivered to other contexts, and replicas are not back-filled; local data is reset (`./scripts/dev-reset.sh`).
 |===
 
 == Open Decisions
@@ -353,4 +391,27 @@ a|
 
 | Decision Criteria
 | Operational simplicity (self-hosted vs. managed), cost, alignment with the .NET ecosystem, ease of local development (Docker-based setup), and suitability as a demonstration technology.
+|===
+
+[[od-6]]
+=== OD-6: Keeping Integration Events
+
+[cols="1,3",options="header"]
+|===
+| Attribute | Value
+
+| Status
+| Open (to be revisited; kept permanently for the time being)
+
+| Question
+| Do integration events really have to be kept forever (see <<adr-9>>)?
+
+| Options Considered
+a|
+* *Keep them permanently* (current) — a replica can be rebuilt at any time with a database command (<<concept-redelivery>>). The collection grows without limit and holds further copies of personal data.
+* *Expire them like the domain event outbox* — no growth, but a new or lost replica can only be filled by publishing the current state again, for which there is no mechanism.
+* *Keep only the latest per subject* — bounded size and still enough to rebuild replicas of state; not suitable for events that are requests or answers.
+
+| Decision Criteria
+| Whether replicas actually have to be rebuilt, data growth, and obligations to delete personal data.
 |===

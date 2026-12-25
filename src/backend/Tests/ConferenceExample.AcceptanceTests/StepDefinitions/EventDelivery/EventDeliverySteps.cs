@@ -10,10 +10,10 @@ using Xunit;
 namespace ConferenceExample.AcceptanceTests.StepDefinitions.EventDelivery;
 
 /// <summary>
-/// Reliable delivery of committed events. A crash between commit and delivery is simulated by
-/// stopping the outbox dispatcher — the events are then committed (the API call succeeds) but
-/// nothing reaches the subscribers — and a restart by starting it again. Like a real restart, it
-/// then has to find and deliver what was left behind in the outbox.
+/// Reliable delivery of committed events, domain events and integration events alike. A crash
+/// between commit and delivery is simulated by stopping both dispatchers — the events are then
+/// committed (the API call succeeds) but nothing reaches the subscribers — and a restart by starting
+/// them again. Like a real restart, they then have to find and deliver what was left behind.
 /// </summary>
 [Binding]
 public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
@@ -24,7 +24,11 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
 
     private const string TalkTitleEditedEventType = "TalkTitleEditedEvent";
 
+    private const string SpeakerProfileChangedIntegrationEventType =
+        "speaker.speaker-profile-changed.v1";
+
     private static readonly FailingSubscriber FailingProfileSubscriber = new();
+    private static readonly FailingSubscriber FailingIntegrationSubscriber = new();
     private static readonly FailingSubscriber FailingTitleSubscriber = new();
     private static readonly Lock SubscribeLock = new();
     private static readonly HashSet<string> SubscribedEventTypes = [];
@@ -36,31 +40,58 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     {
         FailingProfileSubscriber.Disarm();
         FailingTitleSubscriber.Disarm();
+        FailingIntegrationSubscriber.Disarm();
 
         if (_deliveryStopped)
-            await Dispatcher.StartAsync(CancellationToken.None);
+            await StartDelivery();
     }
 
     [Given("event delivery is down")]
     public async Task GivenEventDeliveryIsDown()
     {
         await Dispatcher.StopAsync(CancellationToken.None);
+        await IntegrationDispatcher.StopAsync(CancellationToken.None);
         _deliveryStopped = true;
     }
 
     [Given("the next delivery of a speaker profile event fails")]
     public void GivenTheNextDeliveryOfASpeakerProfileEventFails()
     {
-        Subscribe(SpeakerProfileCreatedEventType, FailingProfileSubscriber);
+        Subscribe<IEventBus>(SpeakerProfileCreatedEventType, FailingProfileSubscriber);
         FailingProfileSubscriber.ArmForNextDelivery();
     }
 
     [Given("every delivery of a talk title change fails")]
     public void GivenEveryDeliveryOfATalkTitleChangeFails()
     {
-        Subscribe(TalkTitleEditedEventType, FailingTitleSubscriber);
+        Subscribe<IEventBus>(TalkTitleEditedEventType, FailingTitleSubscriber);
         FailingTitleSubscriber.ArmForEveryDelivery();
     }
+
+    [Given("every delivery of a speaker profile to other contexts fails")]
+    public void GivenEveryDeliveryOfASpeakerProfileToOtherContextsFails()
+    {
+        Subscribe<IIntegrationEventBus>(
+            SpeakerProfileChangedIntegrationEventType,
+            FailingIntegrationSubscriber
+        );
+        FailingIntegrationSubscriber.ArmForEveryDelivery();
+    }
+
+    [When("the other contexts can receive speaker profiles again")]
+    public void WhenTheOtherContextsCanReceiveSpeakerProfilesAgain() =>
+        FailingIntegrationSubscriber.Disarm();
+
+    [When("the Talk context loses its copy of the conferences")]
+    public async Task WhenTheTalkContextLosesItsCopyOfTheConferences() =>
+        await Database.DropCollectionAsync("talk_conference_replica");
+
+    [When("every integration event is delivered again")]
+    public Task WhenEveryIntegrationEventIsDeliveredAgain() =>
+        DeliverAgain(
+            IntegrationEventLog,
+            AcceptanceTestEnvironment.Factory.Services.GetRequiredService<MongoDbIntegrationEventLog>()
+        );
 
     [Given("the next projection of a new submission fails")]
     public void GivenTheNextProjectionOfANewSubmissionFails() =>
@@ -81,7 +112,7 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     [When("event delivery is restarted")]
     public async Task WhenEventDeliveryIsRestarted()
     {
-        await Dispatcher.StartAsync(CancellationToken.None);
+        await StartDelivery();
         _deliveryStopped = false;
     }
 
@@ -89,15 +120,11 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     public async Task WhenEveryEventIsDeliveredAgain()
     {
         // As if every delivery had been lost right before it was recorded.
-        await Outbox.UpdateManyAsync(
-            Builders<OutboxEntry>.Filter.Empty,
-            Builders<OutboxEntry>
-                .Update.Set(e => e.DispatchedAt, null)
-                .Set(e => e.Attempts, 0)
-                .Set(e => e.NextAttemptAt, DateTimeOffset.UtcNow)
+        await DeliverAgain(
+            Outbox,
+            AcceptanceTestEnvironment.Factory.Services.GetRequiredService<MongoDbOutbox>()
         );
-
-        AcceptanceTestEnvironment.Factory.Services.GetRequiredService<MongoDbOutbox>().Signal();
+        await WhenEveryIntegrationEventIsDeliveredAgain();
     }
 
     [Then("{int} event(s) is/are waiting for delivery in the outbox")]
@@ -106,12 +133,25 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(expectedCount, await CountUndelivered());
     }
 
+    [Then("{int} integration event(s) is/are waiting for delivery")]
+    public async Task ThenIntegrationEventsAreWaitingForDelivery(int expectedCount)
+    {
+        Assert.Equal(
+            expectedCount,
+            await IntegrationEventLog.CountDocumentsAsync(e => e.DispatchedAt == null)
+        );
+    }
+
     [Then("no events are waiting for delivery in the outbox")]
     public async Task ThenNoEventsAreWaitingForDelivery()
     {
         await Eventually.Succeeds(
-            async () => await CountUndelivered() == 0 ? new object() : null,
-            "All events in the outbox being delivered"
+            async () =>
+                await CountUndelivered() == 0
+                && await IntegrationEventLog.CountDocumentsAsync(e => e.DispatchedAt == null) == 0
+                    ? new object()
+                    : null,
+            "All domain and integration events being delivered"
         );
     }
 
@@ -122,6 +162,29 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(
             expectedCount,
             await Outbox.CountDocumentsAsync(e => e.EventType == eventType)
+        );
+    }
+
+    [Then("the integration event log holds {int} {string} event(s)")]
+    public async Task ThenTheIntegrationEventLogHoldsEvents(int expectedCount, string eventType)
+    {
+        Assert.Equal(
+            expectedCount,
+            await IntegrationEventLog.CountDocumentsAsync(e => e.EventType == eventType)
+        );
+    }
+
+    [Then("the delivery of the speaker profile to other contexts is retried")]
+    public async Task ThenTheDeliveryToOtherContextsIsRetried()
+    {
+        await Eventually.Succeeds(
+            async () =>
+                await IntegrationEventLog
+                    .Find(e =>
+                        e.EventType == SpeakerProfileChangedIntegrationEventType && e.Attempts > 1
+                    )
+                    .FirstOrDefaultAsync(),
+            "Repeated failed deliveries being recorded in the integration event log"
         );
     }
 
@@ -149,14 +212,15 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
         Assert.Equal(1, entry.Attempts);
     }
 
-    private static void Subscribe(string eventType, FailingSubscriber subscriber)
+    private static void Subscribe<TBus>(string eventType, FailingSubscriber subscriber)
+        where TBus : class, IEventBus
     {
         lock (SubscribeLock)
         {
             if (SubscribedEventTypes.Add(eventType))
             {
                 AcceptanceTestEnvironment
-                    .Factory.Services.GetRequiredService<IEventBus>()
+                    .Factory.Services.GetRequiredService<TBus>()
                     .Subscribe(eventType, subscriber.Handle);
             }
         }
@@ -165,11 +229,40 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     private static OutboxDispatcher Dispatcher =>
         AcceptanceTestEnvironment.Factory.Services.GetRequiredService<OutboxDispatcher>();
 
-    // Read straight from the collection: the dispatcher's own view of it is internal.
+    private static IntegrationEventDispatcher IntegrationDispatcher =>
+        AcceptanceTestEnvironment.Factory.Services.GetRequiredService<IntegrationEventDispatcher>();
+
+    private static IMongoDatabase Database =>
+        AcceptanceTestEnvironment.Factory.Services.GetRequiredService<IMongoDatabase>();
+
+    // Read straight from the collections: the dispatchers' own view of them is internal.
     private static IMongoCollection<OutboxEntry> Outbox =>
-        AcceptanceTestEnvironment
-            .Factory.Services.GetRequiredService<IMongoDatabase>()
-            .GetCollection<OutboxEntry>(MongoDbOutbox.CollectionName);
+        Database.GetCollection<OutboxEntry>(MongoDbOutbox.CollectionName);
+
+    private static IMongoCollection<OutboxEntry> IntegrationEventLog =>
+        Database.GetCollection<OutboxEntry>(MongoDbIntegrationEventLog.IntegrationCollectionName);
+
+    private static async Task StartDelivery()
+    {
+        await Dispatcher.StartAsync(CancellationToken.None);
+        await IntegrationDispatcher.StartAsync(CancellationToken.None);
+    }
+
+    private static async Task DeliverAgain(
+        IMongoCollection<OutboxEntry> entries,
+        MongoDbOutbox outbox
+    )
+    {
+        await entries.UpdateManyAsync(
+            Builders<OutboxEntry>.Filter.Empty,
+            Builders<OutboxEntry>
+                .Update.Set(e => e.DispatchedAt, null)
+                .Set(e => e.Attempts, 0)
+                .Set(e => e.NextAttemptAt, DateTimeOffset.UtcNow)
+        );
+
+        outbox.Signal();
+    }
 
     private static async Task<long> CountUndelivered() =>
         await Outbox.CountDocumentsAsync(e => e.DispatchedAt == null);

@@ -11,7 +11,7 @@ dotnet restore
 
 ## Test strategy
 
-Two kinds of backend tests, nothing in between:
+Three kinds of backend tests, nothing in between (the architecture tests check structure, not behaviour):
 
 - **Unit tests — Domain layer only.** Every `*.Domain.UnitTests` project targets aggregates,
   entities, and value objects in isolation. **100% line coverage and a 100% mutation score
@@ -43,6 +43,12 @@ Two kinds of backend tests, nothing in between:
   `.feature` file must be able to see every precondition without opening the step
   definitions.
 
+- **Contract tests — integration events between bounded contexts** (`ConferenceExample.ContractTests`, no infrastructure).
+  `ContractShapeTests` finds all contracts by reflection and compares each consumed record with the published one (same field
+  names and types, never `null` where the consumer expects a value, every event published by another context and consumed by
+  someone). `*ContractTests` per publisher change a real aggregate, translate its events and read the message with the
+  consumer's record; add one for every new or changed integration event, including what must *not* be published.
+
 Do not add new `*.Application.UnitTests` / `*.Persistence.UnitTests` projects, and don't add
 scenarios to an acceptance suite that bypass HTTP — write an HTTP-driven Gherkin scenario
 instead.
@@ -55,6 +61,7 @@ dotnet test --filter "FullyQualifiedName~Talk"   # single test class or namespac
 Test projects today:
 
 - `ConferenceExample.ArchitectureTests` — enforces layer dependency rules
+- `ConferenceExample.ContractTests` — contracts of the integration events, both sides
 - `*.Domain.UnitTests` — unit tests for domain logic only, one project per bounded context
 - `ConferenceExample.AcceptanceTests` — the one Gherkin acceptance suite for the whole API
   (currently covers speaker profiles, talk management, talk submission and pagination; add

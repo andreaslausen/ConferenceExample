@@ -175,10 +175,3 @@ Feature: Withdrawing a talk submission
     And the submission eventually has status Submitted
     And the submission is not awaiting withdrawal
     And the conference has the talk with the speaker name "Jane Doe"
-
-  Scenario: A withdrawal from before the conference's confirmation is still carried out
-    When the speaker submits the talk to the conference
-    Then the submission eventually has status Submitted
-    When a withdrawal stored before confirmations existed is delivered
-    Then the submission is eventually withdrawn
-    And the conference eventually no longer has the talk

@@ -4,8 +4,8 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace ConferenceExample.Talk.Persistence.Projections;
 
 /// <summary>
-/// Conference names replicated from the Conference BC, so a speaker's submission list can say
-/// where a talk went instead of showing a bare id.
+/// What the Talk BC keeps of a conference: its name, so a speaker's submission list can say where a
+/// talk went instead of showing a bare id, and whether it still takes submissions.
 /// </summary>
 public class ConferenceDocument
 {
@@ -19,8 +19,6 @@ public class ConferenceDocument
 
     /// <summary>
     /// The conference's status as of <see cref="Version"/>, kept as the name the Conference BC uses.
-    /// Empty for copies written before the status was replicated: such a conference is simply not
-    /// known to be past its call for speakers.
     /// </summary>
     [BsonElement("status")]
     public string Status { get; set; } = string.Empty;
@@ -35,7 +33,7 @@ public class ConferenceDocument
 
     /// <summary>
     /// Version of the conference's event stream this copy reflects, so an event delivered again —
-    /// or out of date — does not overwrite a newer name.
+    /// or out of date — does not overwrite a newer state.
     /// </summary>
     [BsonElement("version")]
     public long Version { get; set; } = -1;

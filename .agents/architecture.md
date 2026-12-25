@@ -31,19 +31,18 @@ rationale.
    raises `TalkSubmittedToConferenceEvent` on the **talk's own** stream, carrying the talk's
    title, abstract, tags and optional language, level and organizer notes as a **snapshot**, plus the talk's `CoSpeakerIds` at that moment
    (speakers who only have an open invitation are not co-speakers yet and are not part of it).
-2. The Conference BC handles that event (`Conference.Persistence`'s `TalkSubmittedToConferenceEventHandler`) and
+2. The Conference BC hears of it as the integration event `talk-submitted` (`TalkSubmittedIntegrationEventHandler`) and
    calls `Conference.SubmitTalk(talkId, talkTypeId)`, which either raises
    `TalkSubmissionRegisteredEvent` or turns the submission away with
    `TalkSubmissionRejectedEvent`. On registration it writes a `ConferenceTalkDocument` combining
-   the event's snapshot with name, biography, company and links of everyone involved (owner and co-speakers)
-   from its own speaker projection.
-3. The Talk BC projects the outcome back into its submission read model
-   (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkWaitlisted`/`TalkSubmissionRejected` event handlers).
-   The organizer's optional rejection reason (`DecisionReason`, `TalkRejectedEvent.Reason`) is projected by both contexts onto
+   the message's snapshot with name, biography, company and links of everyone involved (owner and co-speakers)
+   from its own speaker replica.
+3. The Talk BC projects the outcome back into its submission read model from the conference's integration events
+   (`SubmissionRegistered`/`SubmissionRejected`/`SubmissionDecided` handlers).
+   The organizer's optional rejection reason (`DecisionReason`, `submission-decided`'s `Reason`) is kept by both contexts on
    their submission documents (`decisionReason`); it is separate from the technical `Reason`/`ReasonCode` of `Failed`. The Talk BC
-   also projects the Conference BC's scheduling events
-   (`TalkScheduledEvent`, `TalkAssignedToRoomEvent`, `TalkUnscheduledEvent`) onto the submission (time slot and room name,
-   version-guarded in `TalkSubmissionScheduleUpdater`).
+   also keeps time slot and room name from `submission-schedule-changed`
+   (version-guarded in `TalkSubmissionScheduleUpdater`).
 
 A conference that is known to be past its call for speakers is refused earlier: `SubmitTalkToConferenceCommandHandler` asks
 `ISubmissionWindowReplica` (see below) and returns `Error.Conflict` (409) before any event is raised, so the speaker
@@ -52,12 +51,12 @@ published program, or a submission deadline that has passed at the moment the ha
 unknown or still-draft conference is left to the Conference aggregate, so a replica that lags
 a moment behind never refuses a valid submission. The aggregate stays the authority and still rejects asynchronously;
 it also judges the optional `SubmissionDeadline` (`SubmitTalk(talkId, talkTypeId, submittedAt)` is given the moment the speaker submitted,
-the Talk event's `OccurredAt`, not the moment the Conference BC gets to it). Its `TalkSubmissionRejectedEvent` carries a machine-readable `ReasonCode` (`SubmissionRejectionReason`) next to the English
+the `SubmittedAt` of `talk-submitted`, not the moment the Conference BC gets to it). Its `TalkSubmissionRejectedEvent` carries a machine-readable `ReasonCode` (`SubmissionRejectionReason`) next to the English
 `Reason`, which the Talk BC stores and exposes (`GetTalkSubmissionsDto.ReasonCode`) so the UI can show its own German text.
 
 **The waiting list and the internal review.** Waitlisting (`PUT .../talks/{talkId}/waitlist`, `Conference.WaitlistTalk`, `TalkWaitlistedEvent`;
 `TalkStatus.Waitlisted` / `SubmissionStatus.Waitlisted`) is a third decision next to accepting and rejecting: the Talk BC projects it
-through its own `TalkWaitlistedEventHandler` and the shared `TalkSubmissionStatusUpdater`
+with `submission-decided`, through the shared `TalkSubmissionStatusUpdater`
 (version-guarded, stamps `DecisionChangedAt` for the speaker's news, and clears a `decisionReason`). The organizer's rating (`ReviewRating`) and
 comment (`ReviewComment`) are one `TalkReviewedEvent` (`PUT .../talks/{talkId}/review`, `Conference.ReviewTalk`). The aggregate keeps no state for it. Only the Conference BC's
 `conference_talk_readmodels` document (`rating`, `reviewComment`) and `GET .../talks` (filtered and sorted
@@ -72,11 +71,11 @@ sure whether the talk has been accepted (see ADR-8). The owner asks with `DELETE
    The replica lags, so it is only a hint. Otherwise `Talk.RequestWithdrawal` raises `TalkWithdrawalRequestedEvent` with a fresh
    `RequestId`. The talk **keeps** the submission (so it cannot be submitted there again yet); the read model shows
    `withdrawalRequested`, the status stays what the conference last said. Asking again while unanswered raises nothing.
-2. The Conference BC (`TalkWithdrawalRequestedEventHandler` → `ConferenceTalkWithdrawal`) calls `Conference.WithdrawTalk(talkId,
+2. The Conference BC (`submission-withdrawal-requested` → `SubmissionWithdrawalRequestedIntegrationEventHandler` → `ConferenceTalkWithdrawal`) calls `Conference.WithdrawTalk(talkId,
    requestId)`. An **accepted** talk stays (`TalkWithdrawalRefusedEvent`). Anything else — also a talk the conference
    never registered — is given back (`TalkSubmissionWithdrawnEvent`), and the `ConferenceTalkDocument` is deleted. For a conference
-   that does not exist the confirmation is queued in the outbox without a stream, like the refusal of a submission.
-3. The Talk BC tells the talk itself (`TalkSubmissionWithdrawnEventHandler` / `TalkWithdrawalRefusedEventHandler` →
+   that does not exist the confirmation is published without a domain event behind it, like the refusal of a submission.
+3. The Talk BC tells the talk itself (`SubmissionWithdrawnIntegrationEventHandler` / `WithdrawalRefusedIntegrationEventHandler` →
    `TalkWithdrawalAnswer`): `ConfirmWithdrawal` raises `TalkWithdrawnFromConferenceEvent` and forgets the submission,
    `KeepSubmission` raises `TalkSubmissionKeptEvent`, after which the speaker may ask again.
 
@@ -85,8 +84,7 @@ its outstanding request, so a redelivery never takes back a later submission. Th
 document as a `withdrawn` marker (not listed any more) so Conference events still on their way for that submission are dropped instead
 of retried as "not projected yet"; a new submission to the same conference replaces the marker. The Conference BC does the same on its
 side: when `ConferenceTalkDocumentUpdater` finds no document for a talk, it checks the aggregate and drops the update if the talk is
-no longer part of the conference (instead of retrying for ever). A `TalkWithdrawnFromConferenceEvent` **without** `RequestId` is from
-before the request existed; the Conference BC still subscribes to it and treats it as the request, in case one is undelivered.
+no longer part of the conference (instead of retrying for ever).
 
 **Snapshots don't resync.** Editing a talk or a speaker profile — or adding/removing
 co-speakers — afterwards affects *future* submissions only. The Conference BC deliberately does **not** subscribe to Talk's edit events
@@ -100,7 +98,7 @@ they already registered.
 
 The optional details travel in `ConferenceCreatedEvent`/`ConferenceDetailsUpdatedEvent` (nullable parameters with a default, so
 older events read as "none") and are replaced as a whole by `UpdateDetails`. The Talk BC's conference replica and the conference
-read model follow `ConferenceRenamedEvent`/`ConferenceDetailsUpdatedEvent`. `GET /api/Conferences?acceptingSubmissions=true` is
+read model follow a rename and changed details (the replica through `conference-changed`). `GET /api/Conferences?acceptingSubmissions=true` is
 evaluated in the database query before paging (`IConferenceReadModelRepository.GetAll(..., openForSubmissionsAt)`).
 
 ### Input validation
@@ -168,7 +166,7 @@ the number of new submissions for the badge in the navigation.
 ### Cross-BC projections
 
 A context keeps a minimal replica of another's data where it genuinely needs one, fed by
-domain events — never a synchronous call or a shared model across the boundary:
+integration events — never a synchronous call or a shared model across the boundary:
 
 - `Talk.Domain.SpeakerManagement.ISpeakerReplica` — `UserId` → `SpeakerId`, plus "does this
   speaker profile exist?" (used when inviting a co-speaker). An *identity index*, not a read
@@ -178,8 +176,8 @@ domain events — never a synchronous call or a shared model across the boundary
 - `Talk.Domain.ConferenceManagement.IConferenceReplica` — conference names, so a speaker's
   submission list reads as names rather than ids. Display data only.
 - `Talk.Domain.ConferenceManagement.ISubmissionWindowReplica` — "is this conference known to be past its call for speakers
-  or its submission deadline?". Backed by the conference replica's `status` (kept current by `ConferenceStatusChangedEventHandler`,
-  version-guarded) and `submissionDeadline` (set by the conference's created/details-updated handlers, stored as a UTC point in
+  or its submission deadline?". Backed by the conference replica's `status` (kept current by `ConferenceChangedIntegrationEventHandler`,
+  version-guarded) and `submissionDeadline` (from the same message, stored as a UTC point in
   time so it can be compared in a query). "Now" is passed in by the handler from `TimeProvider`, which the API registers as
   `TimeProvider.System` and the acceptance tests replace by an adjustable clock. A hint for
   the submit handler, not the decision; a `*Replica`, not a `*ReadModelRepository`.
@@ -193,7 +191,7 @@ no when the action depends on a rule that this other context owns.
 
 1. The asking context raises an event on its own aggregate and treats the matter as pending (API: `202`).
 2. The deciding context checks the rule on its own aggregate, the only authority, and answers with an event that confirms or
-   refuses.
+   refuses; the answer travels as an integration event.
 3. Only the answer makes the asking context treat the action as done, or drop it.
 
 A `*Replica` in the asking context may turn an obviously hopeless request away at once (`409`), but it lags behind and never
@@ -209,6 +207,26 @@ reacts and confirms nothing (e.g. a renamed conference, a new speaker profile, t
 Whether data is replicated is not the criterion. A talk type the conference doesn't offer is refused by an answer although the
 Talk BC has no replica of talk types; adding a co-speaker relies on `ISpeakerReplica` and needs no answer, because the Speaker
 BC has nothing to object to.
+
+## Integration events
+
+Domain events are a bounded context's private persistence contract; **no context subscribes to another's domain events**.
+What others are meant to know is published as integration events (ADR-9, arc42 chapter 8 "Events Between Bounded Contexts").
+
+- **Publisher:** the contract is a record in `{BC}.Persistence/IntegrationEvents/Published` implementing `IIntegrationEvent`
+  (`EventType` = `{publisher}.{what-happened}.v{n}`). The context's one translator
+  (`IntegrationEvents/*IntegrationEventTranslator`) turns the new domain events of a save into these records; the repository
+  stores both in one transaction. Coarsen where consumers need the state rather than the steps.
+- **Consumer:** its own record with the same `EventType` and only the fields it needs in `IntegrationEvents/Consumed`, one
+  handler per event in `IntegrationEventHandlers/{Name}/` (same shape rules as other handlers), subscribed in
+  `EventSubscriptions/*IntegrationEventSubscriptions`. Read it with `IntegrationEventSerializer.Deserialize<T>`, which fails on
+  a missing field or a forbidden `null`.
+- **Changing a contract:** adding a field keeps the version; renaming, removing or re-meaning one is a new `v{n+1}` published
+  beside the old one. Every new or changed event needs a contract test (see `.agents/backend.md`).
+- **Publishing without a domain event** is for answering about something the context does not have
+  (`IIntegrationEventPublisher`, with a `DeterministicMessageId` so a redelivery publishes nothing new).
+- Domain and integration events are delivered independently: a consumer may get an answer before its own projection exists;
+  throw so that it is retried.
 
 ## Authentication & authorization
 
@@ -302,7 +320,7 @@ exactly this reason.
 
 The system persists via **Event Sourcing** with MongoDB as the event store (optimistic
 concurrency via MongoDB transactions; every appended event gets an outbox entry in the same
-transaction, and an `OutboxDispatcher` delivers it to the in-process subscribers of the
+transaction (and the integration events translated from it are stored with it, see "Integration events"), and an `OutboxDispatcher` delivers it to the in-process subscribers of the
 `InMemoryEventBus` at least once, in order per aggregate, also after a crash or restart). See
 `.agents/infrastructure.md` for how delivery works and for running it locally, and ADR-2 in
 `src/documentation/chapters/09_architecture_decisions.adoc` for the design rationale.
@@ -317,7 +335,7 @@ events of the same aggregate have been applied. When you write or change a proje
   `Update` (only applies when the stored version is lower), so a repeat or a late event changes
   nothing. Replicas without a document version of their own guard the same way (`SpeakerDocument`,
   Talk's `ConferenceDocument`).
-- Handlers that move a status forward (Talk's `TalkSubmissionStatusUpdater`, used by the five submission-outcome
+- Handlers that move a status forward (Talk's `TalkSubmissionStatusUpdater`, used by the three submission-outcome
   handlers) only move it forward. The three decisions (`Accepted`, `Rejected`, `Waitlisted`) are the exception: the organizer may change
   their mind until the program is published, so a decision applies when its stream version is newer than the last one
   (`TalkSubmissionDocument.DecisionVersion`).
@@ -353,7 +371,8 @@ each following a fixed shape:
 - **Event** (projection side) — `{Event}Handler` (e.g. `TalkTitleEditedEventHandler` for
   `TalkTitleEditedEvent`) + `I{Event}Handler`, in the Persistence layer under
   `EventHandlers/{Event}/` (the event name without its `Event` suffix, e.g.
-  `EventHandlers/TalkTitleEdited/`). Each is wired up in `*EventSubscriptions`, which
+  `EventHandlers/TalkTitleEdited/`; for another context's integration events `IntegrationEventHandlers/{Name}/` with
+  `I{Name}IntegrationEventHandler`). Each is wired up in `*EventSubscriptions`, which
   subscribe to the `InMemoryEventBus` and update the projection through its
   `*DocumentRepository` (see below) when the outbox dispatcher delivers an event. Handlers
   must be idempotent (see "Event handlers must be idempotent").
