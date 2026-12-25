@@ -2,7 +2,7 @@
 
 Schritt-für-Schritt-Anleitung für die Planung einer Konferenz: von der Anlage durch den Organizer über die Einreichung durch die Speaker bis zum veröffentlichten Programm.
 
-> **Hinweis zum Stand:** Dieses Handbuch beschreibt das Verhalten der Anwendung, wie es am 16.12.2026 geprüft wurde. Stellen, an denen die Anwendung heute (noch) nicht alles kann, sind mit **Einschränkung** markiert. Die vollständige Liste steht in der Gap-Analyse.
+> **Hinweis zum Stand:** Dieses Handbuch beschreibt das Verhalten der Anwendung, wie es am 25.12.2026 vollständig durchgeklickt wurde. Stellen, an denen die Anwendung heute (noch) nicht alles kann, sind mit **Einschränkung** markiert. Die vollständige Liste steht in der Gap-Analyse.
 
 ## 1. Überblick
 
@@ -132,7 +132,7 @@ Ist in einem Raum ein Talk eingeplant, steht unter dem Raum, wie viele Talks ein
 1. Öffne die Übersichtsseite der Konferenz.
 2. Klicke auf **Weiter zu „Call for Speakers“**.
 
-Die Konferenz steht danach in der öffentlichen Konferenzliste, und Speaker können Talks einreichen.
+Die Konferenz steht danach in der öffentlichen Konferenzliste, und Speaker können Talks einreichen. Mit **Zurück zu „Entwurf“** nimmst du sie wieder aus der Liste. Das geht nur, solange noch keine Einreichung vorliegt.
 
 ![Call for Speakers geöffnet](screenshots/08-call-for-speakers-geoeffnet.png)
 
@@ -193,6 +193,8 @@ Nimmt die Konferenz die Einreichung nicht an, sagt dir das eine rote Meldung sof
 
 Sind gerade keine Einreichungen möglich, steht statt des Formulars der Hinweis „Zurzeit nimmt keine Konferenz Einreichungen an.“
 
+![Einreichen, wenn keine Konferenz Einreichungen annimmt](screenshots/32-einreichen-nach-cfs-ende.png)
+
 #### Einreichung zurückziehen
 
 Unter **Einreichungen** in der Detailseite des Talks steht bei jeder Einreichung, die noch nicht angenommen wurde, die Schaltfläche **Zurückziehen**. Nach einer Rückfrage wird die Rücknahme bei der Konferenz angefragt, und an der Einreichung steht **Wird zurückgezogen …**. Sobald die Konferenz bestätigt hat, verschwindet die Einreichung beim Speaker und beim Organizer (Liste **Einreichungen** und Programm). Der Talk selbst bleibt erhalten, und du kannst ihn bei dieser Konferenz dann erneut einreichen, solange sie Einreichungen annimmt. Hat die Konferenz den Talk inzwischen angenommen, lehnt sie die Rücknahme ab: Die Einreichung bleibt, und du siehst die Meldung **Rücknahme abgelehnt.**, solange du die Detailseite des Talks offen hast.
@@ -213,7 +215,9 @@ Im Programm einer Konferenz stehen die Co-Speaker, die beim Einreichen des Talks
 
 ![Co-Speaker suchen](screenshots/20-co-speaker-suche.png)
 
-![Co-Speaker hinzugefügt](screenshots/21-co-speaker-hinzugefuegt.png)
+![Einladung ist offen](screenshots/21-co-speaker-hinzugefuegt.png)
+
+![Der Eingeladene nimmt an oder lehnt ab](screenshots/21a-einladung-annehmen.png)
 
 ### 4.5 Entscheidung einsehen
 
@@ -226,6 +230,8 @@ Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast od
 **Neuigkeiten:** Neben **Meine Talks** in der Kopfleiste steht eine Zahl, wenn der Organizer seit deinem letzten Besuch eine Einreichung deiner Talks angenommen, abgelehnt oder auf die Warteliste gesetzt oder ihren Zeitplan geändert hat (auch eine Ablehnung mit Begründung). Gezählt wird je Einreichung, auch wenn Entscheidung und Zeitplan zugleich neu sind. Öffnest du **Meine Talks**, gelten die dort angezeigten Talks als gesehen, die Zahl verschwindet, und die betroffenen Einreichungen tragen noch bis zum nächsten Laden der Seite die Markierung **Neu: Entscheidung** oder **Neu: Zeitplan**. Öffnest du einen Talk, gilt nur dieser als gesehen, auch hier mit der Markierung an der Einreichung. Owner und Co-Speaker haben je ihren eigenen Stand.
 
 Auch nachdem die Konferenz ihr Programm veröffentlicht hat, kannst du den Talk weiter bearbeiten oder löschen, zum Beispiel um ihn für die nächste Konferenz zu überarbeiten. Das Programm zeigt den Talk so, wie er angenommen wurde, und ändert sich dadurch nicht.
+
+![Abgelehnter Talk mit Begründung](screenshots/31a-ablehnung-mit-begruendung.png)
 
 ![Angenommener Talk aus Sicht des Speakers](screenshots/33-talk-angenommen-speaker-sicht.png)
 
@@ -240,13 +246,17 @@ Auch nachdem die Konferenz ihr Programm veröffentlicht hat, kannst du den Talk 
 5. Mit **Warteliste** (Tabelle) bzw. **Auf die Warteliste** (Details) stellst du eine Einreichung zurück, ohne sie anzunehmen oder abzulehnen. Sie gilt sofort. Der Speaker sieht den Status **Warteliste**; der Talk gehört nicht zum Programm und lässt sich nicht einplanen. Eine Einreichung auf der Warteliste kannst du später noch annehmen oder ablehnen, und ein angenommener oder abgelehnter Talk lässt sich auf die Warteliste setzen (eine Begründung der Ablehnung entfällt dabei).
 6. In den Details steht unter **Interne Bewertung** eine Bewertung von 1 bis 5 Sternen (ein Klick auf den gewählten Stern nimmt die Bewertung zurück) und ein **Interner Kommentar** von bis zu 2000 Zeichen. **Bewertung speichern** übernimmt beides, auch wenn nur eines von beiden ausgefüllt ist; eine leere Bewertung ohne Kommentar nimmt sie zurück. Bewertung und Kommentar sieht nur der Organizer der Konferenz, nie der Speaker, und sie ändern nichts an der Entscheidung. Sie lassen sich auch nach der Veröffentlichung des Programms noch ändern.
 
-![Details einer Einreichung](screenshots/22a-einreichung-details.png)
-
 ![Einreichungen](screenshots/22-einreichungen-uebersicht.png)
 
-![Nach dem Ablehnen](screenshots/23-einreichung-ablehnen.png)
+![Details einer Einreichung](screenshots/22a-einreichung-details.png)
+
+![Interne Bewertung und Kommentar](screenshots/22b-interne-bewertung.png)
+
+![Rückfrage beim Ablehnen](screenshots/23-einreichung-ablehnen.png)
 
 Eine Entscheidung kannst du korrigieren, solange das Programm nicht veröffentlicht ist: Bei einem abgelehnten Talk steht wieder **Annehmen** zur Verfügung, bei einem angenommenen Talk **Ablehnen**; **Warteliste** steht bei jedem Talk zur Verfügung, der nicht schon auf der Warteliste ist. Ein abgelehnter Talk wird erst nach einer Rückfrage („… doch annehmen?“) wieder angenommen; die Ablehnung und ihre Begründung entfallen damit. Nach der Veröffentlichung (Abschnitt 7) sind beide Schaltflächen deaktiviert.
+
+> **Achtung, Fehler in der Anwendung:** War der Talk vor dem Ablehnen (oder vor der Warteliste) schon eingeplant, behält er Zeit und Raum. Nimmst du ihn wieder an, prüft die Anwendung nicht, ob der Raum inzwischen vergeben ist. **Plane den Talk deshalb im Zeitplan aus, bevor du ihn wieder annimmst** (Abschnitt 6).
 
 ![Alle Einreichungen entschieden](screenshots/24-einreichungen-entschieden.png)
 
@@ -265,7 +275,7 @@ Danach werden keine Einreichungen mehr angenommen. Mit **Zurück zu „Call for 
 
 Klicke auf der Konferenzseite auf die Kachel **Zeitplan**. Der Zeitplan-Editor zeigt oben das Formular **Zeitslot hinzufügen**, links die angenommenen Talks, die noch nicht eingeplant sind (**Nicht eingeplant**), und rechts ein Raster aus Zeitslots (Zeilen) und Räumen (Spalten).
 
-![Zeitplan-Editor einer neuen Konferenz: noch keine Zeitslots](screenshots/25-zeitplan-leer.png)
+![Zeitplan-Editor einer Konferenz ohne Zeitslots](screenshots/25-zeitplan-leer.png)
 
 ### Zeitslots anlegen
 
@@ -305,7 +315,9 @@ Beachte:
   - Der Slot ist kürzer als die Dauer des Talk-Typs. Ein längerer Slot ist erlaubt.
   - Der Talk ist nicht angenommen. Abgelehnte Talks und Talks auf der Warteliste lassen sich nicht ziehen.
   - Der Raum wird einem Talk zugewiesen, der noch keine Zeit hat (nur über die Schnittstelle möglich; im Editor legt das Ziehen Zeit und Raum gemeinsam fest).
-- Nicht geprüft wird, ob derselbe Speaker zur gleichen Zeit in zwei Räumen auftritt.
+- Nicht geprüft wird, ob derselbe Speaker zur gleichen Zeit in zwei Räumen auftritt. Die Karten zeigen nur Titel und Status; vergleiche die Speaker bei den **Einreichungen**, ebenso Talk-Typ und Hinweise des Speakers.
+- **Achtung, Fehler in der Anwendung:** Eine Zelle zeigt immer nur einen Talk. Ziehst du einen Talk in eine Zelle, in der ein abgelehnter oder wartender Talk liegt, verschwindet er aus der Ansicht. Plane solche Talks zuerst aus.
+- Der Editor lässt sich nur mit der Maus bedienen, nicht mit der Tastatur.
 - Um einen Talk wieder auszuplanen, klicke in seiner Zelle auf **Ausplanen** oder ziehe ihn in die Spalte **Nicht eingeplant**. Der Talk verliert dabei Zeit und Raum, der Raum ist sofort wieder frei, und die Meldung „Talk ausgeplant.“ bestätigt die Änderung. Das geht auch bei einem Talk, der nach dem Einplanen abgelehnt oder auf die Warteliste gesetzt wurde; er behält seinen Status und lässt sich nicht wieder einplanen. Der Speaker sieht danach keine Zeit und keinen Raum mehr.
 - Der Speaker sieht Tag, Uhrzeit und Raum seines angenommenen Talks sofort auf der Talk-Detailseite (Abschnitt 4.5), nicht erst nach der Veröffentlichung.
 
@@ -314,6 +326,15 @@ Beachte:
 ## 7. Organizer: Programm veröffentlichen
 
 Alle angenommenen Talks müssen eingeplant sein, und mindestens ein Talk muss angenommen sein. Sonst ist die Schaltfläche deaktiviert und nennt den Grund.
+
+**Prüfe vorher selbst, denn die Veröffentlichung wirkt sofort, ohne Rückfrage, und lässt sich nicht zurücknehmen:**
+
+- Sind alle Einreichungen entschieden? Was noch **Ausstehend** oder auf der **Warteliste** ist, kannst du danach nicht mehr annehmen oder ablehnen.
+- Steht im Zeitplan kein abgelehnter oder wartender Talk mehr, und ist jeder angenommene Talk sichtbar?
+- Ist kein Speaker zur gleichen Zeit in zwei Räumen eingeplant?
+- Stimmen Titel, Zeiten und Räume? Eine Vorschau des öffentlichen Programms gibt es nicht.
+
+Dann:
 
 1. Schließe zuerst den Call for Speakers (Abschnitt 5).
 2. Öffne die Übersichtsseite der Konferenz.
@@ -326,6 +347,8 @@ Danach steht der Status auf **Programm veröffentlicht**. Er lässt sich nicht m
 ![Programm veröffentlicht](screenshots/35-programm-veroeffentlicht.png)
 
 Erst mit der Veröffentlichung wird das Programm für Besucher sichtbar. Bis dahin sehen sie auf der Konferenzseite nur den Hinweis, dass noch kein Programm veröffentlicht ist, auch wenn bereits Talks angenommen und eingeplant sind. Du selbst planst und prüfst im Zeitplan-Editor (Abschnitt 6). Das Programm enthält ausschließlich angenommene Talks; Talks auf der Warteliste gehören nicht dazu und verhindern die Veröffentlichung nicht.
+
+![Konferenzseite vor der Veröffentlichung des Programms](screenshots/29-programm-nicht-veroeffentlicht.png)
 
 Mit der Veröffentlichung wird das Programm festgeschrieben. Alles, was es verändern würde, ist ab dann gesperrt:
 
@@ -344,7 +367,7 @@ Besucher brauchen kein Konto.
 2. Klicke auf eine Konferenz.
 3. Die Seite zeigt Name, Zeitraum, Ort, die Webseite der Konferenz und ihre Beschreibung, sofern der Organizer sie angegeben hat. Nimmt die Konferenz Einreichungen an, stehen darunter die Einreichungsfrist und die Hinweise für Speaker. Darunter folgt unter **Programm** die Tabelle aus Zeit, Räumen und Talks mit Speaker-Namen (Speaker und Co-Speaker) und Talk-Typ. Solange der Organizer das Programm nicht veröffentlicht hat, steht dort „Für diese Konferenz ist noch kein Programm veröffentlicht.“
 4. Liegt das Programm auf mehreren Tagen, steht über der Tabelle je Tag ein Reiter mit Wochentag und Datum (z. B. „Di., 18.05.“). Ein Klick darauf zeigt die Talks dieses Tages unter der Überschrift mit ausgeschriebenem Wochentag („Dienstag, 18.05.2027“). Geöffnet ist zuerst der erste Tag, während der Konferenz der heutige. Bei einem Programm an nur einem Tag gibt es keine Reiter.
-5. Ein Klick auf einen Talk öffnet die Details: Tag, Uhrzeit und Raum, Talk-Typ, Speaker und Co-Speaker, Sprache und Level (falls angegeben), Tags und Abstract. Mit **✕** schließt du sie wieder.
+5. Ein Klick auf einen Talk öffnet die Details: Tag, Uhrzeit und Raum, Talk-Typ, Speaker und Co-Speaker, Sprache und Level (falls angegeben), Tags und Abstract. Mit **✕** schließt du sie wieder. Alle Uhrzeiten auf dieser Seite gelten in der Zeitzone deines Geräts, nicht in der des Veranstaltungsorts.
 6. Mit den Auswahlfeldern **Talk-Typ** und **Tag** über der Tabelle zeigst du nur die passenden Talks. **Alle** hebt die Auswahl wieder auf. Das Feld **Talk-Typ** erscheint erst, wenn die Konferenz mehr als einen Talk-Typ im Programm hat, das Feld **Tag**, sobald ein Talk Tags hat.
 7. **Kalender (.ics)** neben der Überschrift **Programm** lädt das gesamte Programm als iCalendar-Datei herunter (`program.ics`), die sich in gängige Kalenderprogramme importieren lässt. Jeder Talk ist ein Termin mit Raum als Ort sowie Talk-Typ, Speakern und Abstract als Beschreibung. Zeiten stehen in UTC, das Kalenderprogramm rechnet sie in die eigene Zeitzone um.
 
@@ -352,13 +375,15 @@ Besucher brauchen kein Konto.
 
 ![Öffentliches Programm](screenshots/37-oeffentliches-programm.png)
 
+![Details eines Talks im Programm](screenshots/37a-programm-talk-details.png)
+
 Das Programm ist auch am Smartphone lesbar.
 
 ![Programm auf dem Smartphone](screenshots/44-programm-mobil.png)
 
 ## 9. Verwaltungsübersicht für Organizer
 
-Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status. Mit **Verwalten** öffnest du die Übersichtsseite. Du siehst nur deine eigenen Konferenzen; fremde Konferenzen sind nicht zugänglich.
+Unter **Verwaltung** siehst du alle deine Konferenzen mit Datum, Ort und Status. Mit **Verwalten** öffnest du die Übersichtsseite. Die Liste enthält nur deine eigenen Konferenzen. Einreichungen, Zeitplan und Räume fremder Konferenzen kannst du weder lesen noch ändern.
 
 ![Verwaltung mit Konferenzen](screenshots/41-organizer-konferenzliste.png)
 
@@ -370,4 +395,9 @@ Eine vollständige Liste mit Schweregrad und Empfehlungen steht in der **Gap-Ana
 
 - Es gibt keine E-Mail-Benachrichtigung an Speaker; sie sehen Entscheidung, Zeit und Raum in der Anwendung und werden dort mit einer Zahl neben **Meine Talks** auf Neuigkeiten hingewiesen (Abschnitt 4.5).
 - Die Stammdaten der Konferenz (auch Beschreibung, Webseite, Einreichungsfrist und Hinweise für Speaker) sind bis zur Veröffentlichung korrigierbar, danach gesperrt (Abschnitt 3.2). Speaker erfahren von einer Änderung des Datums oder Ortes nichts; diese Änderungen werden nicht gemeldet.
+- **Fehler:** Wird ein eingeplanter Talk abgelehnt oder auf die Warteliste gesetzt und später wieder angenommen, kann eine Doppelbelegung entstehen, bei der ein Talk im Zeitplan und im öffentlichen Programm unsichtbar ist. Vorher ausplanen (Abschnitte 5 und 6).
+- Derselbe Speaker lässt sich gleichzeitig in zwei Räumen einplanen.
+- Pausen und Programmpunkte ohne Einreichung gibt es nicht.
+- Uhrzeiten erscheinen in der Zeitzone des Betrachters.
+- Die Veröffentlichung wirkt ohne Rückfrage.
 - Die Veröffentlichung lässt sich nicht zurücknehmen. Danach sind Entscheidungen und Zeitplan gesperrt, ein nachträgliches Ändern des Programms ist nicht vorgesehen (Abschnitt 7).
