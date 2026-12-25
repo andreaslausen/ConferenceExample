@@ -4,6 +4,7 @@ using ConferenceExample.Speaker.Domain;
 using ConferenceExample.Speaker.Domain.SpeakerManagement;
 using ConferenceExample.Speaker.Domain.SpeakerManagement.Events;
 using ConferenceExample.Speaker.Domain.ValueObjects.Ids;
+using ConferenceExample.Speaker.Persistence.IntegrationEvents;
 
 namespace ConferenceExample.Speaker.Persistence;
 
@@ -54,7 +55,8 @@ public class SpeakerRepository(ISpeakerEventStore eventStore) : ISpeakerReposito
         await eventStore.AppendEvents(
             uncommittedEvents[0].AggregateId,
             storedEvents,
-            speaker.Version
+            speaker.Version,
+            SpeakerIntegrationEventTranslator.Translate(speaker, uncommittedEvents, speaker.Version)
         );
 
         speaker.ClearUncommittedEvents();

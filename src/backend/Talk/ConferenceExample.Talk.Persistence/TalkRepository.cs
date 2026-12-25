@@ -4,6 +4,7 @@ using ConferenceExample.Talk.Domain;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Domain.TalkManagement.Events;
 using ConferenceExample.Talk.Domain.ValueObjects.Ids;
+using ConferenceExample.Talk.Persistence.IntegrationEvents;
 
 namespace ConferenceExample.Talk.Persistence;
 
@@ -66,7 +67,12 @@ public class TalkRepository(ITalkEventStore eventStore) : ITalkRepository
             )
             .ToList();
 
-        await eventStore.AppendEvents(uncommittedEvents[0].AggregateId, storedEvents, talk.Version);
+        await eventStore.AppendEvents(
+            uncommittedEvents[0].AggregateId,
+            storedEvents,
+            talk.Version,
+            TalkIntegrationEventTranslator.Translate(uncommittedEvents, talk.Version)
+        );
 
         talk.ClearUncommittedEvents();
     }

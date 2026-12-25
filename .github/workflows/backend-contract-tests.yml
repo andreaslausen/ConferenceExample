@@ -1,0 +1,42 @@
+name: Backend Contract Tests
+
+on:
+  pull_request:
+    paths:
+      - 'src/backend/**'
+      - '.github/workflows/backend-contract-tests.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-tests:
+    name: Contract Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore
+        run: dotnet restore src/backend/Tests/ConferenceExample.ContractTests
+
+      - name: Build
+        run: dotnet build src/backend/Tests/ConferenceExample.ContractTests --no-restore --configuration Debug
+
+      - name: Test
+        run: dotnet test src/backend/Tests/ConferenceExample.ContractTests --no-build -c Debug

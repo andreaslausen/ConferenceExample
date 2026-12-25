@@ -14,37 +14,39 @@ skinparam sequenceMessageAlign center
 actor Speaker
 participant "Talk API\n(command handler)" as tapi
 database "talk_events" as tes
-queue "Event bus" as bus
+queue "Event bus\n(domain events)" as bus
+queue "Integration\nevent bus" as ibus
 participant "Talk BC\nTalkSubmittedToConference\nEventHandler" as tbc
 database "talk_submission_\nreadmodels" as tsub
-participant "Conference BC\nTalkSubmittedToConference\nEventHandler" as cbc
+participant "Conference BC\nTalkSubmitted\nIntegrationEventHandler" as cbc
 database "conference_events" as ces
 database "conference_talk_\nreadmodels" as ctalk
-participant "Talk BC\nTalkSubmissionRegistered/\nRejectedEventHandler" as tres
+participant "Talk BC\nSubmissionRegistered/Rejected\nIntegrationEventHandler" as tres
 
 Speaker -> tapi : POST /api/talks/{id}/submissions
-tapi -> tes : load Talk, check ownership,\nappend TalkSubmittedToConferenceEvent
+tapi -> tes : load Talk, check ownership,\nappend TalkSubmittedToConferenceEvent\nand queue talk-submitted
 tapi --> Speaker : 202 Accepted
-tes -> bus : outbox entry written in the same\ntransaction, delivered by the dispatcher
+tes -> bus : outbox entry written in the same\ntransaction, delivered by its dispatcher
+tes -> ibus : integration event written in the same\ntransaction, delivered by its dispatcher
 
 == asynchronously ==
 
 bus -> tbc : TalkSubmittedToConferenceEvent
 tbc -> tsub : save submission, status = Pending
-bus -> cbc : TalkSubmittedToConferenceEvent
+ibus -> cbc : talk-submitted
 cbc -> ces : load Conference,\nConference.SubmitTalk(...)
 
 alt submission is taken into review
-  cbc -> ces : append TalkSubmissionRegisteredEvent
+  cbc -> ces : append TalkSubmissionRegisteredEvent\nand queue submission-registered
   cbc -> ctalk : save snapshot of the talk\n+ speaker details (status = Submitted)
 else conference refuses (not accepting, talk type not offered, already submitted)
-  cbc -> ces : append TalkSubmissionRejectedEvent (reason)
+  cbc -> ces : append TalkSubmissionRejectedEvent (reason)\nand queue submission-rejected
 else conference does not exist
-  cbc -> bus : queue TalkSubmissionRejectedEvent in the outbox\n(not appended to any stream)
+  cbc -> ibus : publish submission-rejected\n(there is no stream to append to)
 end
 
-ces -> bus : deliver the appended event (via its outbox entry)
-bus -> tres : TalkSubmissionRegisteredEvent /\nTalkSubmissionRejectedEvent
+ces -> ibus : deliver the integration event
+ibus -> tres : submission-registered /\nsubmission-rejected
 tres -> tsub : status = Submitted, or\nFailed with reason
 
 Speaker -> tapi : GET /api/talks/{id}/submissions\n(polled by the UI)
@@ -63,22 +65,22 @@ tapi --> Speaker : Pending -> Submitted / Failed
 | The event reaches Talk's own projection, which records the submission as `Pending` and increments the talk's submission count.
 
 | Conference: write side
-| The same event reaches the Conference context. Its handler loads the `Conference` aggregate from `conference_events` and lets it decide. All rules (is it accepting submissions, does it offer this talk type, was the talk submitted before) live in the aggregate.
+| The integration event `talk-submitted` reaches the Conference context. Its handler loads the `Conference` aggregate from `conference_events` and lets it decide. All rules (is it accepting submissions, does it offer this talk type, was the talk submitted before) live in the aggregate.
 
 | Outcome as an event
-| Acceptance and refusal are both recorded as facts on the conference's stream. On registration the Conference context also writes its own read model, freezing the talk's snapshot together with the speaker's name and biography taken from its local speaker replica. The snapshot is taken only once, so as long as the replica does not know the speaker or a co-speaker, the delivery fails and is retried: the organizer sees the talk once it can be shown with its speakers. If the conference does not exist at all, no aggregate can raise an event, so the `TalkSubmissionRejectedEvent` is queued in the outbox directly, without being appended to an event stream; its id is derived from conference, talk and submission, so handling the same submission twice queues it once, while a later submission is answered anew.
+| Acceptance and refusal are both recorded as facts on the conference's stream. On registration the Conference context also writes its own read model, freezing the talk's snapshot together with the speaker's name and biography taken from its local speaker replica. The snapshot is taken only once, so as long as the replica does not know the speaker or a co-speaker, the delivery fails and is retried: the organizer sees the talk once it can be shown with its speakers. If the conference does not exist at all, no aggregate can raise an event, so the handler publishes `submission-rejected` itself, with no domain event behind it; its id is derived from conference, talk and submission, so handling the same submission twice queues it once, while a later submission is answered anew.
 
 | Outcome back to the speaker
-| The Talk context's projection turns the outcome into the submission's status (`Submitted` or `Failed` with the reason). The dispatcher delivers events in the order they were written and this one is written while the first is being handled, so the `Pending` document is normally in place before the outcome is applied. If creating it has to be retried, the outcome handler fails too and is retried until the document exists, instead of dropping the outcome.
+| The Talk context's projection turns the outcome into the submission's status (`Submitted` or `Failed` with the reason). Domain and integration events are delivered independently of each other, so the outcome can occasionally arrive before the `Pending` document is in place. In that case, and whenever creating the document has to be retried, the outcome handler fails too and is retried until the document exists, instead of dropping the outcome.
 
 | Which submission is answered
-| A talk can be submitted to the same conference again after it was withdrawn. The version of the talk stream event tells the submissions apart. The conference names it in `TalkSubmissionRegisteredEvent` and `TalkSubmissionRejectedEvent` and answers each submission once: if the event is delivered again, nothing changes, even if the conference would by now decide differently. The projection applies an answer to the submission it names; if that one is not projected yet (the document still shows the withdrawn predecessor), the delivery is retried.
+| A talk can be submitted to the same conference again after it was withdrawn. The version of the talk stream event tells the submissions apart. The conference names it in `submission-registered` and `submission-rejected` and answers each submission once: if `talk-submitted` is delivered again, nothing changes, even if the conference would by now decide differently. The projection applies an answer to the submission it names; if that one is not projected yet (the document still shows the withdrawn predecessor), the delivery is retried.
 
 | Query side
 | The UI polls the submissions endpoint, whose query handler reads only the `talk_submission_readmodels` projection, until the status is no longer `Pending`.
 |===
 
-Later, the conference's own decision (`TalkAcceptedEvent`, `TalkRejectedEvent` or `TalkWaitlistedEvent` for the waiting list) follows the same route back to the speaker's submission list.
+Later, the conference's own decision (`submission-decided`: accepted, rejected or waitlisted) follows the same route back to the speaker's submission list.
 
 [[runtime-withdraw-submission]]
 == Withdrawing a Submission
@@ -98,14 +100,14 @@ note over tapi : 409 if the replica already says\nAccepted or Pending
 tapi -> talk : RequestWithdrawal
 talk -> talk : TalkWithdrawalRequestedEvent\n(submission is kept)
 tapi --> Speaker : 202 Accepted
-talk ->> conf : TalkWithdrawalRequestedEvent (via outbox)
+talk ->> conf : submission-withdrawal-requested\n(integration event)
 alt talk is not accepted
   conf -> conf : TalkSubmissionWithdrawnEvent
-  conf ->> talk : TalkSubmissionWithdrawnEvent
+  conf ->> talk : submission-withdrawn
   talk -> talk : ConfirmWithdrawal:\nTalkWithdrawnFromConferenceEvent
 else talk has been accepted meanwhile
   conf -> conf : TalkWithdrawalRefusedEvent
-  conf ->> talk : TalkWithdrawalRefusedEvent
+  conf ->> talk : withdrawal-refused
   talk -> talk : KeepSubmission:\nTalkSubmissionKeptEvent
 end
 @enduml

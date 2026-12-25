@@ -182,8 +182,8 @@ Each Domain project carries its own small copy of `AggregateRoot`, `IDomainEvent
 
 Persistence is split between a generic infrastructure project and the bounded contexts:
 
-* `ConferenceExample.EventStore` provides `IEventStore` (`AppendEvents`, `GetEvents`), the abstract `MongoDbEventStore`, the `StoredEvent` record, `ConcurrencyException`, the transactional outbox (`MongoDbOutbox`, `OutboxDispatcher`) and the event bus.
-* Each `*.Persistence` project derives its own store that merely names its collection: `speaker_events`, `talk_events` and `conference_events`. No bounded context reads another's collection; they only see each other's events on the bus (see <<concept-integration>>).
+* `ConferenceExample.EventStore` provides `IEventStore` (`AppendEvents`, `GetEvents`), the abstract `MongoDbEventStore`, the `StoredEvent` record, `ConcurrencyException`, the transactional outbox (`MongoDbOutbox`, `OutboxDispatcher`), the event bus and their counterparts for integration events (`MongoDbIntegrationEventLog`, `IntegrationEventDispatcher`, `InMemoryIntegrationEventBus`).
+* Each `*.Persistence` project derives its own store that merely names its collection: `speaker_events`, `talk_events` and `conference_events`. No bounded context reads another's collection or its domain events; they only hear of each other through integration events (see <<concept-integration>>).
 * Each `*.Persistence` project has a repository (`TalkRepository`, ...) that implements the Domain's `I<Aggregate>Repository`. It translates between aggregates and stored events.
 
 A `StoredEvent` is the technical envelope around a domain event:
@@ -242,13 +242,13 @@ The `OutboxDispatcher`, a background service, reads the entries that have no `Di
 * *Survives a crash.* At startup the dispatcher first delivers everything still pending, so events committed right before a crash or restart are delivered afterwards. While running it is woken by the store right after each commit and additionally polls every second.
 * *At least once.* An entry is marked as delivered only after *all* subscribers handled it. If one fails, the delivery is retried as a whole with exponential backoff (0.5 s up to 30 s) and every failure is logged and recorded on the entry (`Attempts`, `LastError`). Handlers therefore can see an event more than once and are written to be idempotent (see <<concept-limitations>>).
 * *In order.* Entries are delivered in the order they were written — across bounded contexts as well — and the entries of one aggregate strictly by version. A failing entry holds back the later entries of its own aggregate only: while it waits for its retry, the dispatcher leaves that aggregate out of the batch it reads, so the waiting entries cannot push everything written after them out of reach.
-* *Single process, single dispatcher.* `InMemoryEventBus` is just the registry of subscribers: subscribers register for an *event type name* (a string) in their bounded context's `*EventSubscriptions` class, which the API calls once at startup. Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.
+* *Single process, single dispatcher.* `InMemoryEventBus` is just the registry of subscribers: subscribers register for an *event type name* (a string) in their bounded context's `*EventSubscriptions` class (own domain events) or `*IntegrationEventSubscriptions` class (other contexts' integration events, on a bus of their own), which the API calls once at startup. Every delivery runs in its own dependency-injection scope, so handlers can use scoped services such as repositories.
 
 Handlers may themselves append events (the Conference context does so when it receives a submission). Those go through the outbox like any other and are delivered after the entries already waiting, so a follow-up fact is not normally seen before the fact that caused it.
 
-Events that belong to no aggregate stream can be queued with `IEventOutbox.Enqueue`. The only case is the `TalkSubmissionRejectedEvent` for a conference that does not exist (see <<runtime-submit-talk>>).
+*Integration events* take the same route through an outbox of their own, the `integration_events` collection, which the repository fills in the same transaction as the domain events, and a dispatcher of their own. The two are independent: a context that cannot take a message does not hold up the projections of the context that sent it. The price is that there is no order between a domain event and an integration event, so a consumer may see an answer before its own projection has caught up, and retries.
 
-Delivered entries are kept for seven days (TTL index) for diagnosis.
+Delivered domain event entries are kept for seven days (TTL index) for diagnosis. Integration events are not removed at all: they are the record of what each context has told the others, from which a replica can be rebuilt (see <<concept-integration>>; whether this is really needed is open, see <<od-6>>).
 
 The remaining limitations are listed in <<concept-limitations>>.
 
@@ -331,7 +331,7 @@ Every query is also one folder, e.g. `GetTalkById/`: a `GetTalkByIdQuery`, a `Ge
 
 A *projection* has three parts:
 
-* *Event handlers* (`*.Persistence/EventHandlers`) subscribed via `*EventSubscriptions`. Like command and query handlers they are as small as possible: one handler class per event (`TalkTitleEditedEventHandler`) behind its own interface (`ITalkTitleEditedEventHandler`, an `IHandler<StoredEvent>`) with a single `Handle` method, in a folder named after the event. Logic that several handlers share lives in a small collaborator that is not a handler. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta* to the stored document: `TalkTitleEditedEvent` sets `Title`, `TalkTagAddedEvent` adds to `Tags`, `TalkDeletedEvent` deletes the document.
+* *Event handlers* (`*.Persistence/EventHandlers`) subscribed via `*EventSubscriptions` (other contexts' data: `*.Persistence/IntegrationEventHandlers`, subscribed via `*IntegrationEventSubscriptions`). Like command and query handlers they are as small as possible: one handler class per event (`TalkTitleEditedEventHandler`) behind its own interface (`ITalkTitleEditedEventHandler`, an `IHandler<StoredEvent>`) with a single `Handle` method, in a folder named after the event. Logic that several handlers share lives in a small collaborator that is not a handler. Each handler deserialises the payload into a small private record containing only the fields it needs and applies the *delta* to the stored document: `TalkTitleEditedEvent` sets `Title`, `TalkTagAddedEvent` adds to `Tags`, `TalkDeletedEvent` deletes the document.
 * *Documents* (`TalkDocument`, `TalkSubmissionDocument`, `ConferenceTalkDocument`, ...) stored in collections such as `talk_readmodels`. A document is shaped for its consumer, not for the domain: e.g. `TalkDocument` carries a `SubmissionCount` so the talk list needs no join.
 * *Repositories.* One MongoDB class typically implements up to three narrow, consumer-specific interfaces over the same collection:
 
@@ -356,10 +356,11 @@ For example, `MongoDbSpeakerReadModelRepository` implements `ISpeakerDocumentRep
 
 ==== Rules Enforced by Architecture Tests
 
-The separation is verified by `ConferenceExample.ArchitectureTests` (`EventSourcingRules`, plus the layer rules):
+The separation is verified by `ConferenceExample.ArchitectureTests` (`EventSourcingRules`, `IntegrationEventRules`, plus the layer rules):
 
 * A `*CommandHandler` must not depend on, or call, any `*ReadModelRepository`, nor depend on any `*ReadModel` type. State on the write side comes from the event store only.
 * The Domain project depends on nothing; Application depends on the Domain only and does not know the Persistence project; bounded contexts do not reference each other.
+* A context subscribes to domain events of its own only, and to integration events another context publishes.
 
 The `*Replica` / `*Lookup` exception exists because a command handler legitimately needs to ask "which aggregate belongs to the signed-in user?". The deliberate naming keeps such an index visibly apart from read models, so the rule above stays strict.
 
@@ -377,14 +378,60 @@ Consistency *inside* an aggregate is never eventual: its invariants are checked 
 [[concept-integration]]
 === Events Between Bounded Contexts
 
-The same event stream that feeds a context's own read models is also how contexts talk to each other. Contexts never call each other and never share a model; one publishes facts, the other reacts.
+Contexts never call each other and never share a model; one publishes what happened, the other reacts. What a context stores and what it tells the others are two different things:
 
-* *The event name and its JSON property names are the contract.* A subscriber in another context does not reference the publisher's assembly (the architecture tests forbid it). It subscribes by event type name — kept as named constants, e.g. `TalkSubmissionRegisteredEventType` — and deserialises the payload into its *own* private record with only the properties it needs. Consequently, renaming an event class or one of its properties is a breaking change for every subscriber, even though the compiler will not point it out.
-* *Snapshots, not synchronisation.* `TalkSubmittedToConferenceEvent` carries the talk's content as it was at submission time, and the Conference context freezes it, together with the details of the owner and the co-speakers, into its own document. Later edits are deliberately not propagated (see <<adr-5>>).
-* *Ask and wait for the answer.* If another context can say no to an action, because it owns a rule the action depends on, the action is only a request until that context has answered. The asking context raises an event and treats the matter as pending, the deciding context checks the rule on its own aggregate and answers with an event that confirms or refuses, and only that answer completes the action. A replica may turn a hopeless request away at once, but never decides. Submitting a talk works this way (see <<runtime-submit-talk>>), and so does withdrawing a submission: the talk keeps it until the conference has confirmed or refused the withdrawal. Projections that only display another context's data are not affected, and neither are facts the other context cannot object to. Whether data is replicated is therefore not the criterion.
-* *Local projections instead of queries.* Where a context needs a little of another's data — which speaker profile belongs to an account, the name of a conference — it keeps a minimal replica fed by that context's events (`ISpeakerReplica`, `IConferenceReplica`).
-* *Requests and answers.* Where a context cannot decide alone, it records a request and the deciding context answers with an event: a submission, and the withdrawal of one (see <<runtime-withdraw-submission>>).
-* *Transient events.* If a submission, or a withdrawal request, targets a conference that does not exist, there is no Conference aggregate that could raise a fact. The Conference context then queues the answer (`TalkSubmissionRejectedEvent` or `TalkSubmissionWithdrawnEvent`) in the outbox, *without* persisting it to a stream. These are the only events that do not originate from an event store.
+[cols="1,2,2",options="header"]
+|===
+| | Domain event | Integration event
+
+| Purpose
+| The fact an aggregate is rebuilt from
+| What other contexts are meant to know
+
+| Audience
+| The context itself: aggregate and projections
+| Other contexts only
+
+| Granularity
+| As fine as the model needs
+| Coarser: `conference-changed` carries the master data as it is now, `submission-schedule-changed` time and room
+
+| Freedom to change
+| The owning context's, as long as stored streams still load
+| A change that breaks a consumer needs a new version
+
+| Lives in
+| `*.Domain`, stored in `<bc>_events`
+| `*.Persistence/IntegrationEvents`, stored in `integration_events`
+|===
+
+[cols="1,3",options="header"]
+|===
+| Publisher | Integration events (all `.v1`)
+
+| Speaker
+| `speaker.speaker-profile-changed`
+
+| Talk
+| `talk.talk-submitted`, `talk.submission-withdrawal-requested`
+
+| Conference
+| `conference.conference-changed`, `conference.submission-registered`, `conference.submission-rejected`, `conference.submission-decided`, `conference.submission-schedule-changed`, `conference.submission-withdrawn`, `conference.withdrawal-refused`
+|===
+
+* *Translation in one place.* Each publishing context has one translator (`ConferenceIntegrationEventTranslator`, ...) that turns the new domain events of a save into integration events. The repository stores both in one transaction, so there is never one without the other. A domain event that is not translated, such as the organizer's review, stays inside its context. Integration event ids are new ids; the answers that follow from no domain event get an id derived from what they answer, so publishing them twice stores them once.
+* *Contracts without a shared assembly.* The publisher declares each event as a record in `IntegrationEvents/Published`; every consumer declares its own record with only the fields it needs in `IntegrationEvents/Consumed`. Both name the event by the same string, which carries the version. The architecture tests forbid referencing the other context, so the *contract tests* compare the two sides (see <<concept-testing>>).
+* *Strict on the receiving side.* A message that lacks a field the consumer declares, or has `null` where it declares none, fails the delivery and is retried and logged instead of being taken as an empty value. Fields the consumer does not know are ignored.
+* *Versioning.* Adding a field keeps the version. Renaming or removing a field, or changing what it means, makes a new event type (`.v2`), published beside the old one until no consumer is left on it.
+* *Snapshots, not synchronisation.* `talk-submitted` carries the talk's content as it was at submission time, and the Conference context freezes it, together with the details of the owner and the co-speakers, into its own document. Later edits are deliberately not propagated (see <<adr-5>>).
+* *Ask and wait for the answer.* If another context can say no to an action, because it owns a rule the action depends on, the action is only a request until that context has answered. The asking context raises an event and treats the matter as pending, the deciding context checks the rule on its own aggregate and answers, and only that answer completes the action. A replica may turn a hopeless request away at once, but never decides. Submitting a talk works this way (see <<runtime-submit-talk>>), and so does withdrawing a submission (see <<runtime-withdraw-submission>>). Projections that only display another context's data are not affected, and neither are facts the other context cannot object to. Whether data is replicated is therefore not the criterion.
+* *Local projections instead of queries.* Where a context needs a little of another's data — which speaker profile belongs to an account, the name of a conference — it keeps a minimal replica fed by that context's integration events (`ISpeakerReplica`, `IConferenceReplica`).
+* *Answers without an event behind them.* If a submission, or a withdrawal request, targets a conference that does not exist, there is no Conference aggregate that could raise a fact. The Conference context then publishes the answer (`submission-rejected` or `submission-withdrawn`) itself.
+
+[[concept-redelivery]]
+==== Rebuilding a Replica
+
+Because integration events are kept, a context can rebuild what it holds of another one without reading the other's streams: drop the replica and mark the integration events it is built from as not delivered (the commands are in `.agents/infrastructure.md`). The dispatcher delivers them again, in the order they were written, to every subscriber of these events; handlers are idempotent, so those that already have the data ignore them. This covers replicas, not a context's projections of its own domain events (see <<concept-limitations>>).
 
 [[concept-evolving]]
 === Adding or Changing a Fact
@@ -395,6 +442,7 @@ Adding a new behaviour to an aggregate touches the same places every time:
 . Add a behaviour method that validates and calls `RaiseEvent`.
 . Add the event to the repository's `EventType` → type map, otherwise the stream can no longer be loaded.
 . Add a command folder (`Command`, handler interface, handler, DTO) and expose it in the application service and controller.
+. If another context needs to hear of it: translate the event in the publisher's integration event translator, extending an existing contract or adding one, add the consumer's record, handler and subscription, and a contract test.
 . If a read model should show the change: add an event handler (interface + class, one `Handle` method), register it in the Persistence project's `ServiceCollectionExtensions` and subscribe it in the `*EventSubscriptions`; if a query needs new data, add a query folder reading through a `*ReadModelRepository`.
 . Cover the aggregate behaviour by domain unit tests and the end-to-end behaviour by a Gherkin acceptance scenario.
 
@@ -403,16 +451,18 @@ Adding a new behaviour to an aggregate touches the same places every time:
 
 The following follow from the current, deliberately simple infrastructure. They are acceptable for the demonstration purpose of the system, but would need attention before a production deployment.
 
-* *Delivery is single-process and has no dead-letter state.* The outbox makes delivery durable, but one `OutboxDispatcher` invokes the handlers in one process; a second instance would deliver the same entries twice and lose the ordering. An event whose handler keeps failing is retried indefinitely and holds back its aggregate (visible in the logs and in `event_outbox`). A lease on the entries or a message broker fed by the dispatcher, plus a dead-letter state, are the next steps.
-* *Projections cannot be rebuilt yet.* Read models are only ever updated live from the bus. Although all events are retained, there is currently no replay mechanism to rebuild a read model or to back-fill a new one from history. Consequently, a projection added later only reflects events stored after its deployment: rooms added to a conference before the Conference BC projected `RoomAddedEvent` are missing from the room list.
+* *Delivery is single-process and has no dead-letter state.* The outbox makes delivery durable, but one `OutboxDispatcher` invokes the handlers in one process; a second instance would deliver the same entries twice and lose the ordering. An event whose handler keeps failing is retried indefinitely and holds back its aggregate (visible in the logs and in `event_outbox` or `integration_events`). A lease on the entries or a message broker fed by the dispatcher, plus a dead-letter state, are the next steps.
+* *Projections cannot be rebuilt yet.* Read models are only ever updated live from the bus. Although all events are retained, there is currently no replay mechanism to rebuild a context's projections of its own events or to back-fill a new one from history (replicas of another context's data can be rebuilt, see <<concept-redelivery>>). Consequently, a projection added later only reflects events stored after its deployment: rooms added to a conference before the Conference BC projected `RoomAddedEvent` are missing from the room list.
 * *Handlers must be idempotent.* Because delivery is at least once, every handler tolerates repeats: creating handlers insert only if the document is absent, updating handlers write through a version check, status changes only move forward. A handler that misses data from another aggregate's events fails (and is retried) instead of dropping the event.
-* *No event schema versioning.* Stored events are deserialised straight into the current record types. Adding an optional property is safe; renaming or removing one, or renaming an event class, breaks old streams unless an upcasting step is introduced (see <<adr-2>>).
+* *No versioning of domain events.* Stored events are deserialised straight into the current record types. Adding an optional property is safe; renaming or removing one, or renaming an event class, breaks old streams unless an upcasting step is introduced (see <<adr-2>>).
 * *Whole-stream loading.* An aggregate is rebuilt from all its events on each command; there are no aggregate snapshots. This is fine for aggregates with short streams such as these. (Not to be confused with the *submission snapshots* of <<adr-5>>, which are copies of content inside an event.)
-* *Events are append-only.* Data in events cannot simply be edited or erased afterwards, which has to be considered for personal data such as speaker names and biographies.
+* *Events are append-only.* Data in events cannot simply be edited or erased afterwards, which has to be considered for personal data such as speaker names and biographies. Integration events are copies of such data that are kept as well.
 
+[[concept-testing]]
 === Testing
 
 * *Aggregates* are tested as plain unit tests in the `*.Domain.UnitTests` projects, with 100 % line coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".
+* *Integration event contracts* are tested in `ConferenceExample.ContractTests`, without infrastructure. For every event, both sides are compared field by field (whatever a consumer declares, its publisher has, with the same type and never `null` where the consumer expects a value), and a real aggregate's change is translated and read with the consumer's record.
 * *Everything else* — command and query handlers, repositories, event store, projections, cross-context flows — is covered by the Gherkin acceptance tests which use the real REST API against a MongoDB test container. Assertions on projected state wait for eventual consistency with `Eventually` and check both the database and the GET endpoint.
 * *Structure* is guarded by the architecture tests described above.
 

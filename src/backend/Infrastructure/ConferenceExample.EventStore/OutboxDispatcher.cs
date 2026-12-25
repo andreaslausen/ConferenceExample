@@ -15,13 +15,10 @@ namespace ConferenceExample.EventStore;
 /// failing event shows up as repeated error logs and as an entry with <c>Attempts</c> and
 /// <c>LastError</c> in the outbox collection.
 ///
-/// Run one dispatcher at a time: two would both deliver the same entries and lose the ordering.
+/// Run one dispatcher per outbox at a time: two would both deliver the same entries and lose the
+/// ordering. Domain and integration events have a dispatcher each, so neither holds up the other.
 /// </summary>
-public partial class OutboxDispatcher(
-    MongoDbOutbox outbox,
-    IEventBus eventBus,
-    ILogger<OutboxDispatcher> logger
-) : BackgroundService
+public partial class OutboxDispatcher : BackgroundService
 {
     private const int BatchSize = 100;
     private const int MaxErrorLength = 4000;
@@ -29,9 +26,27 @@ public partial class OutboxDispatcher(
     private static readonly TimeSpan BaseRetryDelay = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
 
+    private readonly MongoDbOutbox _outbox;
+    private readonly IEventBus _eventBus;
+    private readonly ILogger _logger;
+
+    public OutboxDispatcher(
+        MongoDbOutbox outbox,
+        IEventBus eventBus,
+        ILogger<OutboxDispatcher> logger
+    )
+        : this(outbox, eventBus, (ILogger)logger) { }
+
+    protected OutboxDispatcher(MongoDbOutbox outbox, IEventBus eventBus, ILogger logger)
+    {
+        _outbox = outbox;
+        _eventBus = eventBus;
+        _logger = logger;
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        LogStarted(logger);
+        LogStarted(_logger);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -45,7 +60,7 @@ public partial class OutboxDispatcher(
                     continue;
                 }
 
-                await outbox.WaitForSignal(PollInterval, stoppingToken);
+                await _outbox.WaitForSignal(PollInterval, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -54,7 +69,7 @@ public partial class OutboxDispatcher(
             catch (Exception ex)
             {
                 // The outbox itself could not be read or updated (e.g. MongoDB is unreachable).
-                LogDispatchFailed(logger, ex);
+                LogDispatchFailed(_logger, ex);
                 await Task.Delay(PollInterval, stoppingToken);
             }
         }
@@ -62,7 +77,7 @@ public partial class OutboxDispatcher(
 
     private async Task<int> DispatchPending(CancellationToken cancellationToken)
     {
-        var pending = await outbox.GetDue(BatchSize, cancellationToken);
+        var pending = await _outbox.GetDue(BatchSize, cancellationToken);
         if (pending.Count == 0)
         {
             return 0;
@@ -95,7 +110,7 @@ public partial class OutboxDispatcher(
             attempted++;
             try
             {
-                await eventBus.Dispatch(entry.ToStoredEvent(), cancellationToken);
+                await _eventBus.Dispatch(entry.ToStoredEvent(), cancellationToken);
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
@@ -104,9 +119,9 @@ public partial class OutboxDispatcher(
                 continue;
             }
 
-            await outbox.MarkDispatched(entry.Id, cancellationToken);
+            await _outbox.MarkDispatched(entry.Id, cancellationToken);
             LogDelivered(
-                logger,
+                _logger,
                 entry.EventType,
                 entry.Id,
                 entry.AggregateId,
@@ -131,7 +146,7 @@ public partial class OutboxDispatcher(
         );
 
         LogDeliveryFailed(
-            logger,
+            _logger,
             exception,
             entry.EventType,
             entry.Id,
@@ -141,7 +156,7 @@ public partial class OutboxDispatcher(
             delay.TotalSeconds
         );
 
-        await outbox.MarkFailed(
+        await _outbox.MarkFailed(
             entry.Id,
             attempts,
             DateTimeOffset.UtcNow + delay,

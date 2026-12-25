@@ -83,23 +83,23 @@ att ..> idp : ACL
 Bounded contexts communicate through well-defined interfaces. The following integration patterns are used:
 
 * *ID references* — contexts reference entities from other contexts by ID only (e.g. `TalkId`, `AttendeeId`). No shared domain models.
-* *Domain events* — contexts publish what happened and let others react. Talk publishes `TalkSubmittedToConferenceEvent` (and `TalkWithdrawalRequestedEvent` when the speaker asks for the submission back); Conference answers with `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent` (respectively `TalkSubmissionWithdrawnEvent` or `TalkWithdrawalRefusedEvent`), and later with `TalkAcceptedEvent`, `TalkRejectedEvent` or `TalkWaitlistedEvent`. Notification subscribes to program changes from Conference.
+* *Integration events* — contexts publish what others need to know and let them react, as explicit, versioned contracts of their own; their domain events stay private (see <<concept-integration>> and <<adr-9>>). Talk publishes `talk-submitted` (and `submission-withdrawal-requested` when the speaker asks for the submission back); Conference answers with `submission-registered` or `submission-rejected` (respectively `submission-withdrawn` or `withdrawal-refused`), and later with `submission-decided`. Notification is to subscribe to program changes from Conference.
 * *Snapshots over synchronization* — a submission carries the talk's content and the ids of its owner and co-speakers, and the receiving conference stamps it with those speakers' details as they were at that moment. Neither is kept in sync afterwards: editing a talk or a profile, or changing its co-speakers, affects future submissions only, so a conference always reviews and publishes what was actually submitted.
-* *Local projections for identity and display* — a context keeps a minimal projection of another context's data where it needs it: Talk maps accounts to speaker profiles (and knows which profiles exist, to validate co-speakers), Conference holds speaker names for submission snapshots. These are replicas fed by domain events, never a shared model or a synchronous call across the boundary.
+* *Local projections for identity and display* — a context keeps a minimal projection of another context's data where it needs it: Talk maps accounts to speaker profiles (and knows which profiles exist, to validate co-speakers), Conference holds speaker names for submission snapshots. These are replicas fed by integration events, never a shared model or a synchronous call across the boundary.
 * *Anti-corruption layer (ACL)* — contexts that interact with the external identity provider translate external claims into internal role/permission concepts.
 
 [[building-blocks-level-2]]
 == Level 2 — Whitebox of the Core Bounded Contexts
 
-The three core contexts are built the same way: an *API* controller calls an *Application* service, whose command and query handlers work against *Domain* types and the interfaces the domain defines; the *Persistence* project implements those interfaces on MongoDB and wires the context's event handlers to the event bus (see <<concept-es-cqrs>> for the pattern, and <<runtime-submit-talk>> for the one flow that crosses all three).
+The three core contexts are built the same way: an *API* controller calls an *Application* service, whose command and query handlers work against *Domain* types and the interfaces the domain defines; the *Persistence* project implements those interfaces on MongoDB and wires the context's event handlers to the event bus for its own domain events and to the integration event bus for other contexts' integration events (see <<concept-es-cqrs>> for the pattern, and <<runtime-submit-talk>> for the one flow that crosses all three).
 
-Reading the diagrams: solid arrows are calls, dotted arrows with a hollow head are "implements", and dashed arrows between the contexts and the event bus are domain events. Grey blocks belong to other contexts. Every context owns its collections; none reads another context's data.
+Reading the diagrams: solid arrows are calls, dotted arrows with a hollow head are "implements", and dashed arrows between the contexts and the integration event bus are integration events. Grey blocks belong to other contexts. Every context owns its collections; none reads another context's data.
 
 === Whitebox Speaker
 
 *Purpose:* manage a speaker's profile (name and biography). The profile has its own `SpeakerId`, distinct from the account's `UserId`.
 
-Speaker is a pure *source context*: it publishes its profile events and consumes none.
+Speaker is a pure *source context*: it publishes the profile and consumes nothing.
 
 [plantuml, whitebox-speaker, png]
 ....
@@ -135,6 +135,7 @@ package "Speaker bounded context" {
 database "speaker_events\n(event store)" as es
 database "speaker_readmodels" as rm
 queue "InMemoryEventBus" as bus
+queue "Integration event bus" as ibus
 component "Talk" as talk #LightGray
 component "Conference" as conf #LightGray
 
@@ -151,9 +152,10 @@ repo --> es : load / append
 rmrepo --> rm : read
 eh --> rm : update
 es --> bus : publish
-bus --> eh : subscribed events
-bus ..> talk : profile events
-bus ..> conf : profile events
+bus --> eh : domain events
+repo --> ibus : integration events\n(same transaction)
+ibus ..> talk : profile changed
+ibus ..> conf : profile changed
 
 @enduml
 ....
@@ -175,13 +177,13 @@ bus ..> conf : profile events
 | Identity index inside the context (`UserId` → `SpeakerId`). Used by command handlers; deliberately not a `*ReadModelRepository`, so the CQRS architecture rule does not flag it.
 
 | `SpeakerRepository`
-| Persists the aggregate as events in `speaker_events`; each event gets an outbox entry in the same transaction, from which the outbox dispatcher delivers it on the event bus.
+| Persists the aggregate as events in `speaker_events`; each event gets an outbox entry in the same transaction, from which the outbox dispatcher delivers it on the event bus. `SpeakerIntegrationEventTranslator` turns a new or changed profile into `speaker-profile-changed`, stored in the same transaction.
 
 | `SpeakerProfileCreatedEventHandler`, `SpeakerProfileUpdatedEventHandler`
 | One event handler per profile event; they project into `speaker_readmodels`, the single collection behind `MongoDbSpeakerReadModelRepository`.
 |===
 
-*Interfaces to other contexts:* Talk consumes `SpeakerProfileCreatedEvent` to learn which profile belongs to which account. Conference consumes both events to hold the speaker's name, biography, company and links for submission snapshots.
+*Interfaces to other contexts:* Speaker publishes `speaker-profile-changed`, the profile as a whole. Talk reads from it which profile belongs to which account; Conference holds the speaker's name, biography, company and links for submission snapshots.
 
 === Whitebox Talk
 
@@ -221,6 +223,7 @@ package "Talk bounded context" {
 database "talk_events\n(event store)" as es
 database "Read models and replicas\n(talks, submissions,\nspeaker and conference copies)" as rm
 queue "InMemoryEventBus" as bus
+queue "Integration event bus" as ibus
 component "Speaker" as spk #LightGray
 component "Conference" as conf #LightGray
 
@@ -237,10 +240,12 @@ repo --> es : load / append
 rmrepo --> rm : read
 eh --> rm : update
 es --> bus : publish
-bus --> eh : subscribed events
-spk ..> bus : profile events
-conf ..> bus : conference and\nsubmission-outcome events
-bus ..> conf : talk submitted,\nwithdrawal requested
+bus --> eh : domain events
+repo --> ibus : integration events\n(same transaction)
+spk ..> ibus : profile changed
+conf ..> ibus : conference and\nsubmission-outcome events
+ibus ..> conf : talk submitted,\nwithdrawal requested
+ibus --> eh : subscribed events
 @enduml
 ....
 
@@ -266,17 +271,20 @@ bus ..> conf : talk submitted,\nwithdrawal requested
 | Talk event handlers (`TalkCreatedEventHandler`, `TalkTitleEditedEventHandler`, ...)
 | One handler per event of the context's own stream; they project into `talk_readmodels`. `TalkSubmittedToConferenceEventHandler` additionally creates the submission as `Pending` in `talk_submission_readmodels`, `TalkWithdrawalRequestedEventHandler` and `TalkSubmissionKeptEventHandler` say on it whether a withdrawal is outstanding, and `TalkWithdrawnFromConferenceEventHandler` marks it as withdrawn.
 
-| Submission outcome handlers (`TalkSubmissionRegisteredEventHandler`, `TalkSubmissionRejectedEventHandler`, `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`, `TalkWaitlistedEventHandler`)
-| One handler per answer of the Conference; each turns it into the submission status `Submitted`, `Failed`, `Accepted`, `Rejected` or `Waitlisted` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer.
+| `TalkIntegrationEventTranslator`
+| The one place that decides what Talk tells other contexts: `talk-submitted` with the snapshot and `submission-withdrawal-requested`, stored in the same transaction as the domain events.
 
-| `TalkSubmissionWithdrawnEventHandler`, `TalkWithdrawalRefusedEventHandler`
+| Submission outcome handlers (`SubmissionRegisteredIntegrationEventHandler`, `SubmissionRejectedIntegrationEventHandler`, `SubmissionDecidedIntegrationEventHandler`)
+| Turn the Conference's answers into the submission status `Submitted`, `Failed`, `Accepted`, `Rejected` or `Waitlisted` through the shared `TalkSubmissionStatusUpdater`, which only ever moves a status forward; a later decision replaces an earlier one when its stream version is newer. `SubmissionScheduleChangedIntegrationEventHandler` records slot and room.
+
+| `SubmissionWithdrawnIntegrationEventHandler`, `WithdrawalRefusedIntegrationEventHandler`
 | Take the conference's answer to a withdrawal request to the `Talk` aggregate (write side), which confirms the withdrawal or keeps the submission.
 
-| `SpeakerProfileCreatedEventHandler`, `ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `ConferenceDetailsUpdatedEventHandler`, `ConferenceStatusChangedEventHandler`
-| Maintain `talk_speaker_replica` and `talk_conference_replica` (the latter including the conference's status, its submission deadline).
+| `SpeakerProfileChangedIntegrationEventHandler`, `ConferenceChangedIntegrationEventHandler`
+| Maintain `talk_speaker_replica` and `talk_conference_replica` (the latter including the conference's status and its submission deadline).
 |===
 
-*Interfaces to other contexts:* Talk publishes `TalkSubmittedToConferenceEvent`, carrying the snapshot, and `TalkWithdrawalRequestedEvent` when a speaker asks for a submission back. It consumes `SpeakerProfileCreatedEvent` (Speaker) and the Conference's conference and submission events. It references the other contexts' types by ID only — the event class names are mirrored as string constants because `TalkDependencyRules` forbids referencing the other domains.
+*Interfaces to other contexts:* Talk publishes `talk-submitted`, carrying the snapshot, and `submission-withdrawal-requested` when a speaker asks for a submission back. It consumes `speaker-profile-changed` (Speaker) and the Conference's `conference-changed` and submission events. It references the other contexts' types by ID only — it has its own copy of every contract it reads, because `TalkDependencyRules` forbids referencing the other contexts.
 
 === Whitebox Conference
 
@@ -316,6 +324,7 @@ package "Conference bounded context" {
 database "conference_events\n(event store)" as es
 database "Read models and replica\n(conferences, talks,\nspeaker copy)" as rm
 queue "InMemoryEventBus" as bus
+queue "Integration event bus" as ibus
 component "Talk" as talk #LightGray
 component "Speaker" as spk #LightGray
 
@@ -332,10 +341,12 @@ repo --> es : load / append
 rmrepo --> rm : read
 eh --> rm : update
 es --> bus : publish
-bus --> eh : subscribed events
-talk ..> bus : talk submitted,\nwithdrawal requested
-spk ..> bus : profile events
-bus ..> talk : conference and\nsubmission-outcome events
+bus --> eh : domain events
+repo --> ibus : integration events\n(same transaction)
+talk ..> ibus : talk submitted,\nwithdrawal requested
+spk ..> ibus : profile changed
+ibus ..> talk : conference and\nsubmission-outcome events
+ibus --> eh : subscribed events
 @enduml
 ....
 
@@ -352,10 +363,10 @@ bus ..> talk : conference and\nsubmission-outcome events
 | `Conference` aggregate
 | Consistency boundary for a whole conference. Owns its `TalkType`, `Room` and `Talk` entities and enforces the rules: whether it is accepting submissions, whether it offers the talk type, whether the talk was already submitted, and the status transitions. A talk here is the conference's *view* of a submission (status, slot, room), identified by `TalkId`; its content lives in the read model.
 
-| `TalkSubmittedToConferenceEventHandler`
-| The entry point for submissions. It loads the `Conference` and calls `SubmitTalk`; the aggregate raises `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`. On registration it writes the snapshot, combined with the speaker details from the local replica, to `conference_talk_readmodels`. If the conference does not exist, it publishes a transient rejection that is not persisted.
+| `TalkSubmittedIntegrationEventHandler`
+| The entry point for submissions. It loads the `Conference` and calls `SubmitTalk`; the aggregate raises `TalkSubmissionRegisteredEvent` or `TalkSubmissionRejectedEvent`. On registration it writes the snapshot, combined with the speaker details from the local replica, to `conference_talk_readmodels`. If the conference does not exist, it publishes the rejection itself, without an event behind it.
 
-| `TalkWithdrawalRequestedEventHandler`
+| `SubmissionWithdrawalRequestedIntegrationEventHandler`
 | Has the `Conference` answer a speaker's request for a submission: an accepted talk stays, anything else is given back and removed from `conference_talk_readmodels`.
 
 | `TalkAcceptedEventHandler`, `TalkRejectedEventHandler`, `TalkWaitlistedEventHandler`, `TalkReviewedEventHandler`, `TalkScheduledEventHandler`, `TalkAssignedToRoomEventHandler`, `TalkUnscheduledEventHandler`
@@ -364,8 +375,11 @@ bus ..> talk : conference and\nsubmission-outcome events
 | Conference event handlers (`ConferenceCreatedEventHandler`, `ConferenceRenamedEventHandler`, `RoomAddedEventHandler`, ...)
 | One handler per conference event; they project into `conference_readmodels`.
 
-| `SpeakerProfileCreatedEventHandler`, `SpeakerProfileUpdatedEventHandler`
-| Keep `conference_speaker_replica` up to date from the Speaker events, so the speaker's name and biography can be frozen into a submission.
+| `ConferenceIntegrationEventTranslator`
+| The one place that decides what Conference tells other contexts: it turns the domain events of one change into coarser integration events, stored in the same transaction. The organizer's review is not among them.
+
+| `SpeakerProfileChangedIntegrationEventHandler`
+| Keeps `conference_speaker_replica` up to date from the Speaker context, so the speaker's name and biography can be frozen into a submission.
 |===
 
-*Interfaces to other contexts:* Conference consumes `TalkSubmittedToConferenceEvent` and `TalkWithdrawalRequestedEvent` (Talk) and the two profile events (Speaker). It deliberately does *not* subscribe to Talk's edit events: a conference reviews what was submitted. It publishes its conference events and the outcome of each submission (`TalkSubmissionRegisteredEvent`, `TalkSubmissionRejectedEvent`, `TalkAcceptedEvent`, `TalkRejectedEvent`, `TalkWaitlistedEvent`), which Talk projects back to the speaker, and the answers to withdrawal requests (`TalkSubmissionWithdrawnEvent`, `TalkWithdrawalRefusedEvent`).
+*Interfaces to other contexts:* Conference consumes `talk-submitted` and `submission-withdrawal-requested` (Talk) and `speaker-profile-changed` (Speaker). Talk's edits are deliberately not published: a conference reviews what was submitted. It publishes `conference-changed`, the outcome of each submission (`submission-registered`, `submission-rejected`, `submission-decided`, `submission-schedule-changed`), which Talk projects back to the speaker, and the answers to withdrawal requests (`submission-withdrawn`, `withdrawal-refused`).

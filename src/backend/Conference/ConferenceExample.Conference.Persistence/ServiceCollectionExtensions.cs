@@ -9,23 +9,22 @@ using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceStatusCha
 using ConferenceExample.Conference.Persistence.EventHandlers.RoomAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.RoomRemoved;
 using ConferenceExample.Conference.Persistence.EventHandlers.RoomUpdated;
-using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileCreated;
-using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkAccepted;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkAssignedToRoom;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkRejected;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkReviewed;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkScheduled;
-using ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeDefined;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkUnscheduled;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkWaitlisted;
-using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawalRequested;
-using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotRemoved;
+using ConferenceExample.Conference.Persistence.IntegrationEventHandlers;
+using ConferenceExample.Conference.Persistence.IntegrationEventHandlers.SpeakerProfileChanged;
+using ConferenceExample.Conference.Persistence.IntegrationEventHandlers.SubmissionWithdrawalRequested;
+using ConferenceExample.Conference.Persistence.IntegrationEventHandlers.TalkSubmitted;
 using ConferenceExample.Conference.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -81,20 +80,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRoomRemovedEventHandler, RoomRemovedEventHandler>();
         services.AddScoped<ITimeSlotAddedEventHandler, TimeSlotAddedEventHandler>();
         services.AddScoped<ITimeSlotRemovedEventHandler, TimeSlotRemovedEventHandler>();
-        services.AddScoped<
-            ITalkSubmittedToConferenceEventHandler,
-            TalkSubmittedToConferenceEventHandler
-        >();
-        services.AddScoped<ISpeakerProfileCreatedEventHandler, SpeakerProfileCreatedEventHandler>();
-        services.AddScoped<ISpeakerProfileUpdatedEventHandler, SpeakerProfileUpdatedEventHandler>();
-        services.AddScoped<
-            ITalkWithdrawalRequestedEventHandler,
-            TalkWithdrawalRequestedEventHandler
-        >();
-        services.AddScoped<
-            ITalkWithdrawnFromConferenceEventHandler,
-            TalkWithdrawnFromConferenceEventHandler
-        >();
         services.AddScoped<ITalkAcceptedEventHandler, TalkAcceptedEventHandler>();
         services.AddScoped<ITalkRejectedEventHandler, TalkRejectedEventHandler>();
         services.AddScoped<ITalkWaitlistedEventHandler, TalkWaitlistedEventHandler>();
@@ -102,6 +87,20 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITalkScheduledEventHandler, TalkScheduledEventHandler>();
         services.AddScoped<ITalkAssignedToRoomEventHandler, TalkAssignedToRoomEventHandler>();
         services.AddScoped<ITalkUnscheduledEventHandler, TalkUnscheduledEventHandler>();
+
+        // Integration event handlers: what the other contexts tell this one
+        services.AddScoped<
+            ITalkSubmittedIntegrationEventHandler,
+            TalkSubmittedIntegrationEventHandler
+        >();
+        services.AddScoped<
+            ISubmissionWithdrawalRequestedIntegrationEventHandler,
+            SubmissionWithdrawalRequestedIntegrationEventHandler
+        >();
+        services.AddScoped<
+            ISpeakerProfileChangedIntegrationEventHandler,
+            SpeakerProfileChangedIntegrationEventHandler
+        >();
         services.AddScoped<ConferenceTalkDocumentUpdater>();
         services.AddScoped<ConferenceTalkWithdrawal>();
 

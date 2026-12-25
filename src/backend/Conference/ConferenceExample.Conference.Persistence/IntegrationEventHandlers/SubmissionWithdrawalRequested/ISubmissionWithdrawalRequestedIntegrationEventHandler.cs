@@ -1,0 +1,6 @@
+using ConferenceExample.Conference.Domain;
+using ConferenceExample.EventStore;
+
+namespace ConferenceExample.Conference.Persistence.IntegrationEventHandlers.SubmissionWithdrawalRequested;
+
+public interface ISubmissionWithdrawalRequestedIntegrationEventHandler : IHandler<StoredEvent>;
