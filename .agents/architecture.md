@@ -1,18 +1,18 @@
 # Backend Architecture
 
 Clean Architecture with Domain-Driven Design. Solution: `src/backend/ConferenceExample.sln`.
+What users may do (permissions, limits, statuses) is in `.agents/product.md`.
 
 ## Bounded contexts
 
 Three bounded contexts are implemented today, each with its own layered stack:
 
-- **Speaker** — speaker profiles (name, biography, optional company, website and up to 3 further links). A profile has its own `SpeakerId`,
+- **Speaker** — speaker profiles. A profile has its own `SpeakerId`,
   deliberately distinct from the account's `UserId`, so one account can hold several role
   profiles later on.
 - **Talk** — a speaker's talks, independent of any conference: created, edited, deleted, and
   submitted to conferences. The `Talk` aggregate also records each submission it made. A talk
-  has exactly one owner (`SpeakerId`) and up to 3 co-speakers, who have to agree to an invitation (see below).
-  Optional details: language (`German`/`English`), level (`Beginner`/`Intermediate`/`Expert`) and notes for the organizer.
+  has one owner (`SpeakerId`) and co-speakers, who have to agree to an invitation.
 - **Conference** — conferences, talk types, rooms, schedules, and the program. Receives talk
   submissions, decides on them, schedules accepted talks.
 
@@ -34,19 +34,16 @@ rationale.
 2. The Conference BC handles that event (`Conference.Persistence`'s `TalkSubmittedToConferenceEventHandler`) and
    calls `Conference.SubmitTalk(talkId, talkTypeId)`, which either raises
    `TalkSubmissionRegisteredEvent` or turns the submission away with
-   `TalkSubmissionRejectedEvent` (unknown conference, not accepting submissions, talk type not
-   offered, already submitted). On registration it writes a `ConferenceTalkDocument` combining
+   `TalkSubmissionRejectedEvent`. On registration it writes a `ConferenceTalkDocument` combining
    the event's snapshot with name, biography, company and links of everyone involved (owner and co-speakers)
-   from its own speaker projection. Company, links and the organizer notes are shown to organizers only; the public program gets language and level.
+   from its own speaker projection.
 3. The Talk BC projects the outcome back into its submission read model
-   (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkWaitlisted`/`TalkSubmissionRejected` event handlers),
-   so the speaker sees `Pending` → `Submitted` → `Accepted` /
-   `Rejected` / `Waitlisted`, or `Failed` with a reason. A rejection may carry the organizer's optional reason (`DecisionReason`, at most 1000 characters, 400 beyond that;
-   `TalkRejectedEvent.Reason`), which both contexts project onto their submission documents (`decisionReason`, shown to the organizer and
-   to the speaker) and which an acceptance afterwards clears; it is separate from the technical `Reason`/`ReasonCode` of `Failed`. It also projects the Conference BC's scheduling events
+   (`TalkSubmissionRegistered`/`TalkAccepted`/`TalkRejected`/`TalkWaitlisted`/`TalkSubmissionRejected` event handlers).
+   The organizer's optional rejection reason (`DecisionReason`, `TalkRejectedEvent.Reason`) is projected by both contexts onto
+   their submission documents (`decisionReason`); it is separate from the technical `Reason`/`ReasonCode` of `Failed`. The Talk BC
+   also projects the Conference BC's scheduling events
    (`TalkScheduledEvent`, `TalkAssignedToRoomEvent`, `TalkUnscheduledEvent`) onto the submission (time slot and room name,
-   version-guarded in `TalkSubmissionScheduleUpdater`), so the speaker sees when and where an
-   accepted talk takes place.
+   version-guarded in `TalkSubmissionScheduleUpdater`).
 
 A conference that is known to be past its call for speakers is refused earlier: `SubmitTalkToConferenceCommandHandler` asks
 `ISubmissionWindowReplica` (see below) and returns `Error.Conflict` (409) before any event is raised, so the speaker
@@ -55,21 +52,16 @@ published program, or a submission deadline that has passed at the moment the ha
 unknown or still-draft conference is left to the Conference aggregate, so a replica that lags
 a moment behind never refuses a valid submission. The aggregate stays the authority and still rejects asynchronously;
 it also judges the optional `SubmissionDeadline` (`SubmitTalk(talkId, talkTypeId, submittedAt)` is given the moment the speaker submitted,
-the Talk event's `OccurredAt`, not the moment the Conference BC gets to it; a submission after the deadline is rejected with
-`SubmissionDeadlinePassed` even though the call is still open, because only the organizer closes the call). Its `TalkSubmissionRejectedEvent` carries a machine-readable `ReasonCode` (`SubmissionRejectionReason`) next to the English
+the Talk event's `OccurredAt`, not the moment the Conference BC gets to it). Its `TalkSubmissionRejectedEvent` carries a machine-readable `ReasonCode` (`SubmissionRejectionReason`) next to the English
 `Reason`, which the Talk BC stores and exposes (`GetTalkSubmissionsDto.ReasonCode`) so the UI can show its own German text.
 
-**The waiting list and the internal review.** Besides accepting and rejecting, the organizer can put a submission on the waiting list
-(`PUT .../talks/{talkId}/waitlist`, `Conference.WaitlistTalk`, `TalkWaitlistedEvent`; `TalkStatus.Waitlisted` / `SubmissionStatus.Waitlisted`).
-It is a third decision like the other two: the same lock after the program is published, the organizer may change it into an acceptance or
-a rejection (and back), the Talk BC projects it through its own `TalkWaitlistedEventHandler` and the shared `TalkSubmissionStatusUpdater`
-(a decision, so it is version-guarded, stamps `DecisionChangedAt` for the speaker's news, and clears a `decisionReason`), and the speaker can still
-withdraw it. Everything that evaluates the status treats it like a rejected talk except for the label: only `Accepted` talks belong in the program,
-can be planned, occupy a room, count towards publishing or make a submission non-withdrawable. The organizer's rating (1 to 5 stars, `ReviewRating`) and
-comment (at most 2000 characters, `ReviewComment`) are one `TalkReviewedEvent` that replaces the previous review as a whole
-(`PUT .../talks/{talkId}/review`, `Conference.ReviewTalk`; neither rating nor comment takes it back). The aggregate keeps no state for it and does not lock it
-after publication. Only the Conference BC's `conference_talk_readmodels` document (`rating`, `reviewComment`) and `GET .../talks` (organizer only, filterable
-by `status` and `minRating` and sortable with `sort=rating`, evaluated in the database query before paging via `ConferenceTalkFilter`) know it; it is never projected into
+**The waiting list and the internal review.** Waitlisting (`PUT .../talks/{talkId}/waitlist`, `Conference.WaitlistTalk`, `TalkWaitlistedEvent`;
+`TalkStatus.Waitlisted` / `SubmissionStatus.Waitlisted`) is a third decision next to accepting and rejecting: the Talk BC projects it
+through its own `TalkWaitlistedEventHandler` and the shared `TalkSubmissionStatusUpdater`
+(version-guarded, stamps `DecisionChangedAt` for the speaker's news, and clears a `decisionReason`). The organizer's rating (`ReviewRating`) and
+comment (`ReviewComment`) are one `TalkReviewedEvent` (`PUT .../talks/{talkId}/review`, `Conference.ReviewTalk`). The aggregate keeps no state for it. Only the Conference BC's
+`conference_talk_readmodels` document (`rating`, `reviewComment`) and `GET .../talks` (filtered and sorted
+in the database query before paging via `ConferenceTalkFilter`) know it; it is never projected into
 the Talk BC, the program or the schedule.
 
 **Withdrawing a submission** is a request the conference answers, like submitting, because only the Conference aggregate knows for
@@ -81,7 +73,7 @@ sure whether the talk has been accepted (see ADR-8). The owner asks with `DELETE
    `RequestId`. The talk **keeps** the submission (so it cannot be submitted there again yet); the read model shows
    `withdrawalRequested`, the status stays what the conference last said. Asking again while unanswered raises nothing.
 2. The Conference BC (`TalkWithdrawalRequestedEventHandler` → `ConferenceTalkWithdrawal`) calls `Conference.WithdrawTalk(talkId,
-   requestId)`. An **accepted** talk stays, published or not (`TalkWithdrawalRefusedEvent`). Anything else — also a talk the conference
+   requestId)`. An **accepted** talk stays (`TalkWithdrawalRefusedEvent`). Anything else — also a talk the conference
    never registered — is given back (`TalkSubmissionWithdrawnEvent`), and the `ConferenceTalkDocument` is deleted. For a conference
    that does not exist the confirmation is queued in the outbox without a stream, like the refusal of a submission.
 3. The Talk BC tells the talk itself (`TalkSubmissionWithdrawnEventHandler` / `TalkWithdrawalRefusedEventHandler` →
@@ -104,50 +96,36 @@ those subscriptions.
 **Deleting a talk** removes it from the speaker's list only; conferences keep the submissions
 they already registered.
 
-### Conference master data and the submission deadline
+### Conference master data
 
-Besides name, dates and location, the Conference aggregate carries four optional details: `Description`, `Website` (a `Website` value
-object: absolute http/https URL, else `ArgumentException` → 400), `SpeakerNotes` and `SubmissionDeadline`. They travel in
-`ConferenceCreatedEvent`/`ConferenceDetailsUpdatedEvent` (new, nullable parameters with a default, so older events read as "none"),
-are replaced as a whole by `UpdateDetails`. Like `Rename` they stay editable until the program is published (`EnsureDetailsAreEditable`, 409 afterwards), not only in `Draft`; talk types follow their own rule (see "Editing rooms and talk types"). Once the call has been opened, `UpdateDetails` refuses to take dates, venue or address away from a complete conference, and moving the dates is refused (409) while a time slot or a scheduled talk would lie outside them. The Talk BC's conference replica and the conference read model follow `ConferenceRenamedEvent`/`ConferenceDetailsUpdatedEvent`.
-`GET /api/Conferences?acceptingSubmissions=true` lists only conferences in `CallForSpeakers` whose deadline has not passed
-(`IConferenceReadModelRepository.GetAll(..., openForSubmissionsAt)`, evaluated in the database query before paging).
+The optional details travel in `ConferenceCreatedEvent`/`ConferenceDetailsUpdatedEvent` (nullable parameters with a default, so
+older events read as "none") and are replaced as a whole by `UpdateDetails`. The Talk BC's conference replica and the conference
+read model follow `ConferenceRenamedEvent`/`ConferenceDetailsUpdatedEvent`. `GET /api/Conferences?acceptingSubmissions=true` is
+evaluated in the database query before paging (`IConferenceReadModelRepository.GetAll(..., openForSubmissionsAt)`).
 
 ### Input validation
 
 Input that makes no sense is refused with 400 (an `ArgumentException`, mapped by `ValidationExceptionHandler`, from the value
 objects and from the aggregate method that takes the value); a request that contradicts existing state is 409 (`DomainException`,
-or a `Result` with `Error.Conflict`). The rules: a talk type lasts 1 to 720 minutes (`TalkType.MinDurationInMinutes` /
-`MaxDurationInMinutes`); a talk title is not blank (checked in `Talk.Create`/`EditTitle`, *not* in the `TalkTitle` constructor, because events
-replay through it and an old title must still load); a conference does not start before today and its submission deadline is
-neither past nor after the start (`Conference.Create`/`UpdateDetails` are given "now" by the handler from `TimeProvider`; calendar days are UTC;
-`UpdateDetails` judges a start or deadline only when it changes, so a conference whose date has passed can still be corrected). Checks that
-must not run on replay belong in the command methods, never in `ApplyEvent`.
+or a `Result` with `Error.Conflict`). Checks that must not run on replay belong in the command methods, never in `ApplyEvent`, and
+not in a value object that events replay through: a blank talk title is checked in `Talk.Create`/`EditTitle`, *not* in the
+`TalkTitle` constructor, because an old title must still load. Rules that depend on the current time are given "now" by the handler
+from `TimeProvider` (`Conference.Create`/`UpdateDetails`).
 
-A conference name is unique per organizer (case-insensitive, trimmed). The aggregate cannot see its siblings, so `CreateConference`,
+A conference name is unique per organizer, but the aggregate cannot see its siblings, so `CreateConference`,
 `RenameConference` and `UpdateConferenceDetails` handlers ask `IConferenceNameLookup` (a `*Lookup` on the conference read model,
 see "Three interfaces, one projection") and answer `Error.Conflict` (409). It lags the event store by the outbox delivery time, so
-two simultaneous requests can both pass. Registration is checked by `RegistrationRules` in `ConferenceExample.Authentication` (email format;
-password of 8 to 128 characters with a letter and a digit; 400 with the usual `ErrorResponseDto`). The frontend repeats the simple rules in
+two simultaneous requests can both pass. Registration is checked by `RegistrationRules` in `ConferenceExample.Authentication`
+(400 with the usual `ErrorResponseDto`). The frontend repeats the simple rules in
 `src/shared/lib/validation.ts`; keep the two in step.
 
-### Planning rules
+### Schedule, published program, rooms
 
 The Conference aggregate guards the schedule (`ScheduleTalk`, `AssignTalkToRoom`, `AddTimeSlot`;
-violations are `DomainException`s → 409): only accepted talks are planned, a room hosts one accepted
-talk at a time (overlapping periods collide, touching ones don't), a room needs a time first, times
-and time slots must lie on the conference days (compared as UTC calendar days), and a slot must not
-be shorter than its talk type. `ScheduleTalk` takes an optional room so a move to another time *and*
+violations are `DomainException`s → 409). `ScheduleTalk` takes an optional room so a move to another time *and*
 room is validated as one final position; don't replace that with two separate calls in clients.
-`UnscheduleTalk` takes any talk that has a slot (also a rejected one) out of the schedule again; one
-`TalkUnscheduledEvent` clears slot and room (`DELETE .../talks/{talkId}/schedule`, 409 without a slot).
-
-### The published program is locked
-
-Once the conference status is `ProgramPublished` (which can't be undone), the Conference aggregate refuses
-`AcceptTalk`, `RejectTalk`, `WaitlistTalk`, `ScheduleTalk`, `AssignTalkToRoom` and `UnscheduleTalk` with a `DomainException` (409),
-so the program can't drift from what was published. `RemoveRoom` refuses (409) any room a talk of the conference
-still has, regardless of status. There is no way to unpublish; that is deliberate.
+`UnscheduleTalk` (`DELETE .../talks/{talkId}/schedule`, 409 without a slot) raises one `TalkUnscheduledEvent` that clears slot and room. After `ProgramPublished` the same aggregate refuses
+decisions and schedule changes.
 
 The Talk BC deliberately has no matching lock: a talk belongs to its speaker and is reused across conferences, so
 editing or deleting it must stay possible even while one conference has it in a published program (the speaker may be
@@ -155,50 +133,37 @@ reworking it for the next one). That is safe because a submission is a snapshot 
 conference's program shows that snapshot, not the live talk. Don't add a check that ties `EditTalk`/`DeleteTalk` to a
 conference's state.
 
-### Editing rooms and talk types
-
-`UpdateRoom` and `UpdateTalkType` replace name and capacity (rooms, optional, `Room.MinCapacity`..`MaxCapacity` = 1..10 000, else
-`ArgumentException` → 400) respectively name and duration (talk types, 1 to 720 minutes) as a whole (`PUT .../rooms/{roomId}`,
-`PUT .../talk-types/{talkTypeId}`; events `RoomUpdatedEvent`, `TalkTypeUpdatedEvent`; new fields on older events are optional parameters
-with a default). Names stay unique per conference (409). Talk types follow the rule of defining and removing them (status `Draft` only) and
-must not become longer than the slot of a talk of that type; `RemoveTalkType` refuses a type a submitted talk uses. Rooms may be edited until the
-program is published (409 afterwards), but a room scheduled talks sit in keeps its name: the name is copied into the talk's schedule entry, the
-conference's talk read model and the Talk BC's submission read model, and none of them follows a rename. Capacity can always be changed.
+`UpdateRoom` and `UpdateTalkType` (`PUT .../rooms/{roomId}`, `PUT .../talk-types/{talkTypeId}`; `RoomUpdatedEvent`,
+`TalkTypeUpdatedEvent`; new fields on older events are optional parameters with a default) replace name and capacity respectively
+name and duration as a whole. A room with scheduled talks keeps its name because the name is copied into the talk's schedule entry, the
+conference's talk read model and the Talk BC's submission read model, and none of them follows a rename.
 
 ### Co-speakers
 
-A co-speaker joins a talk only with their consent. The owner (and only the owner) invites a speaker via
-`Talk.InviteCoSpeaker` (`POST /api/talks/{id}/co-speakers`, 204; raises `CoSpeakerInvitedEvent`), and takes an invitation back or removes a
-co-speaker via `RemoveCoSpeaker` (`DELETE /api/talks/{id}/co-speakers/{speakerId}`; `CoSpeakerInvitationWithdrawnEvent` or `CoSpeakerRemovedEvent`).
-The invited speaker answers with `POST /api/talks/{id}/invitation/accept` or `/decline` (`AcceptCoSpeakerInvitation` raises the existing
-`CoSpeakerAddedEvent`, which is why co-speakers from before the invitation flow count as agreed; `DeclineCoSpeakerInvitation` raises
-`CoSpeakerInvitationDeclinedEvent`). Only the invited speaker may answer: anyone else, and a deleted talk, get 404 (ADR-7). `GET /api/talks/invitations`
-lists a speaker's open invitations (`TalkDocument.InvitedSpeakerIds`, index `idx_invitedSpeakerIds`) and `GetTalkNotifications` counts them
-in `InvitationCount`. The aggregate enforces: not the owner, no duplicates, no invitation for someone already on the talk, open invitations
-and co-speakers together at most `Talk.MaxCoSpeakers` (3), talk not deleted. That the invited speaker
-has a profile is checked by the command handler via `ISpeakerReplica.Exists` — the aggregate
-cannot see other contexts. An invited speaker cannot read the talk, is not listed in "my talks" and is no part of a submission until they accept. Co-speakers see the talk in "my talks" and via `GET /api/talks/{id}`
-(read-only); edit, delete, submit and co-speaker management stay owner-only (403 for a co-speaker, 404 for any other speaker).
-Reading the submissions (`GET /api/talks/{id}/submissions`, and `submissions` in `my-talks`) is open to the co-speakers as well; withdrawing stays owner-only (403).
+`Talk.InviteCoSpeaker` (`POST /api/talks/{id}/co-speakers`, 204) raises `CoSpeakerInvitedEvent`; `RemoveCoSpeaker`
+(`DELETE /api/talks/{id}/co-speakers/{speakerId}`) raises `CoSpeakerInvitationWithdrawnEvent` or
+`CoSpeakerRemovedEvent`; `AcceptCoSpeakerInvitation` raises `CoSpeakerAddedEvent` (which is why co-speakers from before the
+invitation flow count as agreed) and `DeclineCoSpeakerInvitation` raises `CoSpeakerInvitationDeclinedEvent` (the invited speaker
+answers with `POST /api/talks/{id}/invitation/accept` or `/decline`). Open invitations are
+listed (`GET /api/talks/invitations`) from `TalkDocument.InvitedSpeakerIds` (index `idx_invitedSpeakerIds`) and counted by `GetTalkNotifications` in
+`InvitationCount`. That the invited speaker has a profile is checked by the command handler via `ISpeakerReplica.Exists` — the
+aggregate cannot see other contexts.
 
-**What is new to a speaker.** The Talk BC tells a speaker what the conference decided or scheduled since they last looked, in the app
-only (there is no mail). `TalkSubmissionDocument` stamps `DecisionChangedAt` (`TalkSubmissionStatusUpdater`, for accept/reject) and
+The **speaker search** belongs to the Speaker BC (it owns the profile read model). The Talk BC is not involved: the frontend picks
+a hit and then calls the usual invite-co-speaker endpoint with its id.
+
+### What is new to a speaker
+
+`TalkSubmissionDocument` stamps `DecisionChangedAt` (`TalkSubmissionStatusUpdater`, for decisions) and
 `ScheduleChangedAt` (`TalkSubmissionScheduleUpdater`, for schedule/room/unschedule) with the time the event was *projected* (from
 `TimeProvider`), so a speaker who looks before the projection caught up is still told afterwards. What each speaker has seen is
-`TalkSeenDocument` (one per speaker and talk, so owner and co-speakers are told separately). It is a projection like any other:
+`TalkSeenDocument` (one per speaker and talk). It is a projection like any other:
 `MarkTalksSeenCommandHandler` (`POST /api/talks/seen`, at most 100 ids) loads each talk from the event store, skips ids that are not the
 speaker's talks and calls `Talk.MarkSeen`, which raises `TalkSeenBySpeakerEvent`; `TalkSeenBySpeakerEventHandler` writes the document
 and queries read it through `ITalkSeenReadModelRepository`. The count therefore follows a moment after the request, and the frontend only
 reports talks that show something new (each report is an event). A change is new if it is later than the seen time (or there is none); `TalkNotifications.IsNew`
 decides, and `GetMyTalks`/`GetTalkSubmissions` return `HasNewDecision`/`HasNewSchedule`, `GetTalkNotifications` (`GET /api/talks/notifications`)
 the number of new submissions for the badge in the navigation.
-
-To find a co-speaker without knowing their id, speakers use the **speaker search**
-(`GET /api/speakers?query=&page=&pageSize=`). It belongs to the Speaker BC (it owns the profile
-read model), is open to the `Speaker` role only, needs at least 3 characters (`SearchTerm`),
-matches case-insensitive substrings of first/last name, never lists the searching speaker, is
-paginated (max. page size 20) and returns nothing but id and name. The Talk BC is not involved:
-the frontend picks a hit and then calls the usual invite-co-speaker endpoint with its id.
 
 ### Cross-BC projections
 

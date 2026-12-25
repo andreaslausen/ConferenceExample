@@ -80,6 +80,7 @@ endpoints and the database changes. `./scripts/pr-facts.sh [base]` collects thes
 | Working on...                                         | Read                          |
 |--------------------------------------------------------|--------------------------------|
 | Backend architecture, bounded contexts, layers, DDD, handlers | `.agents/architecture.md`      |
+| Business rules (permissions, limits, statuses), or changing behaviour | `.agents/product.md`           |
 | Backend build/test/mutation-testing details, code style, logging | `.agents/backend.md`           |
 | Frontend build/lint/dev, API type generation            | `.agents/frontend.md`          |
 | Event store, MongoDB, local dev infrastructure          | `.agents/infrastructure.md`    |
