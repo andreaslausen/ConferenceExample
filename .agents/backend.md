@@ -9,6 +9,16 @@ dotnet build
 dotnet restore
 ```
 
+Builds are meant to give the same result everywhere:
+
+- **SDK:** `global.json` states the minimum SDK; newer feature bands of .NET 11 are accepted
+  (`rollForward: latestFeature`). CI installs the SDK from this file.
+- **Package versions:** Central Package Management. Every version is in
+  `src/backend/Directory.Packages.props`; a `PackageReference` has no `Version`.
+- **Lock files:** every project has a `packages.lock.json`. After adding or updating a package run
+  `dotnet restore` and commit the changed lock files. CI restores in locked mode and fails if a lock
+  file does not match.
+
 ## Test strategy
 
 Two kinds of backend tests, nothing in between:
@@ -97,6 +107,10 @@ Runs automatically on staged `.cs` files via the pre-commit hook — don't skip 
 ## Code style
 
 - `TreatWarningsAsErrors` is enabled — all compiler warnings must be resolved.
+- The build enforces the style rules of `.editorconfig` (`EnforceCodeStyleInBuild`): file-scoped
+  namespaces, namespaces that follow the folder, and naming (`I…` interfaces, PascalCase types,
+  members and constants, `_camelCase` private fields, camelCase parameters and locals). Layout is
+  CSharpier's job. "One type per file" has no built-in analyzer and is a rule for review.
 - Nullable reference types are enabled project-wide.
 - Banned APIs (`src/backend/BannedSymbols.txt`): use `DateTimeOffset` instead of
   `DateTime`; use `Guid.CreateVersion7()` instead of `Guid.NewGuid()`.
