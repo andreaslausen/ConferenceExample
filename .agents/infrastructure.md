@@ -110,6 +110,20 @@ The API logs with Serilog behind `ILogger<T>`, configured entirely by the `Seril
 Full script documentation (logs, keyfile regeneration, port conflicts, transaction errors,
 backup/restore, etc.) is in `scripts/README.md`.
 
+## Supply chain
+
+- **Updates:** Dependabot (`.github/dependabot.yml`) opens grouped pull requests every week for NuGet
+  (including the local tools), npm and GitHub Actions.
+- **Known vulnerabilities:** `dependency-scan.yml` fails on a vulnerable NuGet package (any
+  severity) and on an npm package from severity `high`, on pull requests and weekly. Locally:
+  `./scripts/check-vulnerable-packages.sh` and `npm audit --audit-level=high` in `src/frontend`.
+- **Code:** `codeql.yml` analyzes C# and JavaScript/TypeScript; results are in the repository's
+  Security tab.
+- **Secrets:** secret scanning and push protection are repository settings (Settings → Advanced
+  Security), not files. The JWT secret in `appsettings.json` and the MongoDB credentials in
+  `docker-compose.yml` are demo values for local use only. Do not exclude these files from scanning:
+  a real secret that ends up there has to be found.
+
 ## Production considerations
 
 The local setup is a demo setup. For production:
