@@ -412,7 +412,7 @@ The following follow from the current, deliberately simple infrastructure. They 
 
 === Testing
 
-* *Aggregates* are tested as plain unit tests in the `*.Domain.UnitTests` projects, with 100 % line coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".
+* *Aggregates* are tested as plain unit tests in the `*.Domain.UnitTests` projects, with 100 % line and branch coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".
 * *Everything else* — command and query handlers, repositories, event store, projections, cross-context flows — is covered by the Gherkin acceptance tests which use the real REST API against a MongoDB test container. Assertions on projected state wait for eventual consistency with `Eventually` and check both the database and the GET endpoint.
 * *Structure* is guarded by the architecture tests described above.
 

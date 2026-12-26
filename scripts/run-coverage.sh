@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the Domain unit tests and fails if the line coverage of the Domain layer is below 100 %.
+# Runs the Domain unit tests and fails if the line or branch coverage of the Domain layer is below
+# 100 %.
 # The report is written to TestResults/coverage/report/index.html.
 #
 # Usage: ./scripts/run-coverage.sh
@@ -39,8 +40,9 @@ dotnet reportgenerator \
   "-targetdir:$OUTPUT/report" \
   "-reporttypes:Html;MarkdownSummaryGithub;TextSummary" \
   "-assemblyfilters:+ConferenceExample.*.Domain" \
-  minimumCoverageThresholds:lineCoverage=100 || {
-  echo "❌ Line coverage of the Domain layer is below 100 %." >&2
+  minimumCoverageThresholds:lineCoverage=100 \
+  minimumCoverageThresholds:branchCoverage=100 || {
+  echo "❌ Line or branch coverage of the Domain layer is below 100 %." >&2
   FAILED=1
 }
 

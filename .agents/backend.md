@@ -14,8 +14,8 @@ dotnet restore
 Two kinds of backend tests, nothing in between:
 
 - **Unit tests — Domain layer only.** Every `*.Domain.UnitTests` project targets aggregates,
-  entities, and value objects in isolation. **100% line coverage and a 100% mutation score
-  are required** (see Mutation tests below). Application, Persistence, and Infrastructure
+  entities, and value objects in isolation. **100% line and branch coverage and a 100% mutation
+  score are required** (see Mutation tests below). Application, Persistence, and Infrastructure
   code is *not* unit-tested in isolation — it's covered by the acceptance tests instead.
 - **Acceptance tests — API level, Gherkin, over HTTP.** `.feature` files (Reqnroll) drive
   scenarios through the real REST API via `HttpClient` against a `WebApplicationFactory`
@@ -75,17 +75,18 @@ Tools:
 
 ## Code coverage
 
-100% line coverage is required for every `*.Domain` project; `backend-ci.yml` fails below it.
+100% line and branch coverage is required for every `*.Domain` project; `backend-ci.yml` fails below it.
 
 ```bash
 ./scripts/run-coverage.sh   # report: TestResults/coverage/report/index.html
 ```
 
 The script runs every `*.Domain.UnitTests` project with coverlet (`src/backend/coverage.runsettings`
-limits the measurement to the Domain assemblies) and checks the threshold with ReportGenerator, a
+limits the measurement to the Domain assemblies) and checks both thresholds with ReportGenerator, a
 local tool (`dotnet tool restore`). It also fails if a `*.Domain` project has no unit test project.
-Branch coverage is reported but not enforced. In CI the summary is on the run's page and the HTML
-report is the `coverage-report` artifact.
+Both thresholds are needed: line coverage alone misses a case that is never taken (`?.`, `??`,
+`switch`), branch coverage alone does not count code without any branch. In CI the summary is on the
+run's page and the HTML report is the `coverage-report` artifact.
 
 Nothing is excluded from the measurement. If a type really must be, mark it with
 `[ExcludeFromCodeCoverage]` and say why in a comment.

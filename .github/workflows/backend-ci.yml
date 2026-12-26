@@ -42,7 +42,7 @@ jobs:
       - name: Restore tools
         run: dotnet tool restore
 
-      - name: Test with coverage (Domain layer, 100 % line coverage)
+      - name: Test with coverage (Domain layer, 100 % line and branch coverage)
         run: ./scripts/run-coverage.sh
         env:
           CONFIGURATION: Release
