@@ -3,9 +3,9 @@ name: Backend CI
 on:
   pull_request:
     paths:
-      - 'src/backend/**'
       - 'global.json'
       - '.editorconfig'
+      - 'src/backend/**'
       - '.github/workflows/backend-ci.yml'
 
 concurrency:
