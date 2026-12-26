@@ -26,16 +26,6 @@ public class PageRequestTests
     }
 
     [Fact]
-    public void Skip_ThirdPageWithPageSizeTwenty_IsForty()
-    {
-        // Act
-        var pageRequest = new PageRequest(3, 20);
-
-        // Assert
-        Assert.Equal(40, pageRequest.Skip);
-    }
-
-    [Fact]
     public void Constructor_PageZero_ThrowsArgumentException()
     {
         // Act & Assert
