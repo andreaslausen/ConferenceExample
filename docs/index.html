@@ -524,7 +524,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <ul class="sectlevel2">
 <li><a href="#_architecture_decision_records">9.1. Architecture Decision Records</a>
 <ul class="sectlevel3">
-<li><a href="#_adr_1_modular_monolith_as_deployment_architecture">9.1.1. ADR-1: Modular Monolith as Deployment Architecture</a></li>
+<li><a href="#adr-1">9.1.1. ADR-1: Modular Monolith as Deployment Architecture</a></li>
 <li><a href="#adr-2">9.1.2. ADR-2: Event Sourcing and CQRS</a></li>
 <li><a href="#_adr_3_frontend_technology_react_with_vite_and_typescript">9.1.3. ADR-3: Frontend Technology — React with Vite and TypeScript</a></li>
 <li><a href="#_adr_4_frontend_boundary_single_shared_application">9.1.4. ADR-4: Frontend Boundary — Single Shared Application</a></li>
@@ -533,6 +533,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#adr-7">9.1.7. ADR-7: Non-Disclosure — 404 Instead of 403 for Resources the Caller Has No Access To</a></li>
 <li><a href="#adr-8">9.1.8. ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a></li>
 <li><a href="#adr-9">9.1.9. ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a></li>
+<li><a href="#adr-10">9.1.10. ADR-10: Integration Style Between Bounded Contexts</a></li>
 </ul>
 </li>
 <li><a href="#_open_decisions">9.2. Open Decisions</a>
@@ -2117,7 +2118,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <div class="sect2">
 <h3 id="_architecture_decision_records">9.1. Architecture Decision Records</h3>
 <div class="sect3">
-<h4 id="_adr_1_modular_monolith_as_deployment_architecture">9.1.1. ADR-1: Modular Monolith as Deployment Architecture</h4>
+<h4 id="adr-1">9.1.1. ADR-1: Modular Monolith as Deployment Architecture</h4>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
 <col style="width: 25%;">
@@ -2819,6 +2820,234 @@ talk.ClearUncommittedEvents();</code></pre>
 </tbody>
 </table>
 </div>
+<div class="sect3">
+<h4 id="adr-10">9.1.10. ADR-10: Integration Style Between Bounded Contexts</h4>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Attribute</th>
+<th class="tableblock halign-left valign-top">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Status</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Proposed. Not decided; until it is, <a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a> applies as it stands.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Context</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p>The contexts integrate asynchronously: they publish events and never call each other. That was never weighed against anything else:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="#adr-1">ADR-1: Modular Monolith as Deployment Architecture</a> rules out calls over the network only. It names "domain events, mediator, or explicit contracts", so a synchronous call within the process would comply.</p>
+</li>
+<li>
+<p>The implementation plan for Event Sourcing (April 2026, since deleted) stated that contexts communicate through an event bus, without alternatives or reasons.</p>
+</li>
+<li>
+<p><a href="#adr-2">ADR-2: Event Sourcing and CQRS</a> mentions integration as something an event stream is good for. That supports Event Sourcing and is not a decision about integration.</p>
+</li>
+<li>
+<p>"Never a synchronous call" entered the agent guide and chapter 5 when the three contexts were introduced, without a decision record.</p>
+</li>
+<li>
+<p><a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a> and <a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a> build on events. <a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a> decides what travels between contexts, not whether it has to travel as a message.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The price shows where another context can say no, because the action then needs a request and an answer:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Six of the ten integration events only carry a request or its answer (<code>talk-submitted</code>, <code>submission-withdrawal-requested</code>, <code>submission-registered</code>, <code>submission-rejected</code>, <code>submission-withdrawn</code>, <code>withdrawal-refused</code>), and six of the eleven integration event handlers only handle these.</p>
+</li>
+<li>
+<p>In between, a submission is pending: the states <code>Pending</code> and <code>Failed</code>, the withdrawal request with its ids, deduplication of answers, two replicas that only serve as early hints (<code>ISubmissionWindowReplica</code>, <code>ISubmissionOutcomeReplica</code>), <code>202 Accepted</code> and polling in the frontend.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A synchronous call creates a runtime dependency. Within one process and one database this costs little availability today; it matters once a context is extracted (<a href="#adr-1">ADR-1: Modular Monolith as Deployment Architecture</a>). The more immediate problem is consistency: each context has its own event streams and repositories, so a request that writes in two contexts can fail between the two writes.</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Decision Criteria</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Amount of code and states, consistency after a failure, immediate answer to the user, independence and extractability of the contexts, value as a demonstration in talks (see <a href="#adr-2">ADR-2: Event Sourcing and CQRS</a>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Options Considered</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p><strong>A: Asynchronous integration events (current state, <a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a>).</strong> Contexts stay independent at runtime and every request writes in one context only. The price is what is listed above.</p>
+</div>
+<div class="paragraph">
+<p><strong>B: The same events, delivered within the request.</strong> The command waits until the consumers have run and answers with the outcome. The frontend no longer polls, but every event, handler and state remains, because a crash or a failing consumer still leaves the request pending. This adds a second way of delivery instead of removing something.</p>
+</div>
+<div class="paragraph">
+<p><strong>C: Synchronous commands, both contexts record.</strong> <code>Talk</code> calls <code>Conference</code> to submit or withdraw, gets the answer and then records it on its own aggregate. Integration events remain for facts nobody can object to.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Request and answer disappear: four integration events remain.</p>
+</li>
+<li>
+<p>Two writes per request. If the second one fails (concurrent edit of the talk, crash), the conference holds a submission the talk does not know. A repeated request only heals this if the conference treats it as already done, and if nobody repeats it, an event or a transaction across both contexts has to repair it. Such a transaction is possible while both share one MongoDB, but ends extractability.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>D: Synchronous queries, one context records.</strong> Submitting and withdrawing become commands of the <code>Conference</code> context, the only one that can say no. It asks <code>Talk</code>, read only, for the content of a talk the speaker owns, and records the submission on its own stream. The HTTP routes can stay.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>One write per request, so there is nothing to reconcile, and a command still ends in a domain event of its own context.</p>
+</li>
+<li>
+<p><code>TalkSubmissionRegisteredEvent</code> has to carry the talk&#8217;s content and owner (today only ids of talk and talk type). With that the conference decides a withdrawal without asking anyone, which removes both reasons <a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a> gave against deciding within the request.</p>
+</li>
+<li>
+<p>The speaker&#8217;s list of submissions stays a projection in <code>Talk</code>, fed by facts from the conference: six integration events and seven handlers remain.</p>
+</li>
+<li>
+<p>The <code>Talk</code> aggregate no longer records submissions. Six domain events become obsolete (<code>TalkSubmittedToConferenceEvent</code>, <code>TalkWithdrawalRequestedEvent</code>, <code>TalkWithdrawnFromConferenceEvent</code>, <code>TalkSubmissionKeptEvent</code>, <code>TalkSubmissionRejectedEvent</code>, <code>TalkWithdrawalRefusedEvent</code>).</p>
+</li>
+<li>
+<p>Submissions to the same conference now compete for its stream, where today the dispatcher processes them one after the other. The command has to retry on a version conflict, or users see <code>409</code> shortly before a deadline.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>E: Synchronous calls only, no events between contexts.</strong> Replicas and integration events disappear entirely; data of another context is queried when needed. Lists combine several contexts, <code>Talk</code> asks <code>Speaker</code> for the speaker profile on nearly every request, and a publisher that wants to tell others something has to know them. The contexts then depend on each other in both directions and are hardly more than folders of one module.</p>
+</div>
+<div class="paragraph">
+<p><strong>F: Thin notifications and a synchronous query back.</strong> Events only say that something changed, the consumer asks for the current state. Contracts become small, but there are both events and calls, and request and answer remain.</p>
+</div>
+<div class="paragraph">
+<p><strong>G: A process manager.</strong> One component drives submission and withdrawal and holds their state. The flow is readable in one place, but the messages and pending states remain.</p>
+</div>
+<div class="paragraph">
+<p>Not considered: calls over HTTP or gRPC (<a href="#adr-1">ADR-1: Modular Monolith as Deployment Architecture</a>), a message broker (a transport for A, see <a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a>), reading another context&#8217;s collections (<a href="#adr-1">ADR-1: Modular Monolith as Deployment Architecture</a>), and subscribing to domain events (<a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a>).</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Comparison</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 16.6666%;">
+<col style="width: 16.6666%;">
+<col style="width: 16.6666%;">
+<col style="width: 25.0002%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Option</th>
+<th class="tableblock halign-left valign-top">Integration events</th>
+<th class="tableblock halign-left valign-top">Pending states</th>
+<th class="tableblock halign-left valign-top">Contexts written per request</th>
+<th class="tableblock halign-left valign-top">Needed at runtime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A: asynchronous events</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nobody</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">B: delivered within the request</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">consumer, for the answer</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">C: sync commands</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">no</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Talk needs Conference</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">D: sync queries, one writer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">no</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Conference needs Talk</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">E: sync only</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">no</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1 or 2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">everyone, also for reads</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">F: thin notifications</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">up to 10</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">consumer needs publisher</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">G: process manager</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">at least as many</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nobody</p></td>
+</tr>
+</tbody>
+</table></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Recommendation</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
+<p><strong>D</strong>, if the aim is less complexity. It removes the request and answer protocol without creating a consistency problem in its place, and events remain where they are cheap: for telling others what happened.</p>
+</div>
+<div class="paragraph">
+<p><strong>A</strong> remains the right choice if the system is meant to demonstrate how contexts negotiate asynchronously and stay independent at runtime. Which of the two matters more is the open question.</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consequences of Choosing D</p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
+<ul>
+<li>
+<p><a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a> stays: translators, outbox and contract tests carry the remaining facts. <a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a> is superseded and <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a> amended.</p>
+</li>
+<li>
+<p>The call goes through an interface declared by the <code>Conference</code> context and implemented outside both contexts, so they still do not reference each other and the compiler checks the two sides.</p>
+</li>
+<li>
+<p>The rule "ask and wait for the answer" and "never a synchronous call" have to be reworded in chapters 5 and 8 and in the agent guides.</p>
+</li>
+<li>
+<p>The API answers submit and withdraw with the outcome instead of <code>202</code>; refusals become <code>409</code> with the reason code, and the frontend stops polling.</p>
+</li>
+<li>
+<p>Extracting <code>Conference</code> or <code>Talk</code> into a service later turns the call into a network call, and submitting fails while <code>Talk</code> is unavailable.</p>
+</li>
+<li>
+<p>Stored events change incompatibly; as with <a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a>, local data would be reset.</p>
+</li>
+</ul>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_open_decisions">9.2. Open Decisions</h3>
@@ -3153,7 +3382,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-25 23:27:01 UTC
+Last updated 2026-12-26 03:42:12 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

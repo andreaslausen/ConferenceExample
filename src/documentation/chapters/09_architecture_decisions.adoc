@@ -2,6 +2,7 @@
 
 == Architecture Decision Records
 
+[[adr-1]]
 === ADR-1: Modular Monolith as Deployment Architecture
 
 [cols="1,3",options="header"]
@@ -318,6 +319,93 @@ a|
 * *Positive:* Fewer, more meaningful messages between the contexts (ten instead of nineteen event types); what leaves a context is explicit; a slow or failing consumer does not hold up the publisher's projections; replicas can be rebuilt.
 * *Negative / trade-offs:* More types and a translator per context; consumer and publisher declare each contract twice; domain and integration events are delivered independently, so a consumer can be asked to handle an answer before its own projection is there and retries; the integration events grow without limit (<<od-6>>).
 * *Compatibility:* None. Entries waiting in the outbox from before the change are not delivered to other contexts, and replicas are not back-filled; local data is reset (`./scripts/dev-reset.sh`).
+|===
+
+[[adr-10]]
+=== ADR-10: Integration Style Between Bounded Contexts
+
+[cols="1,3",options="header"]
+|===
+| Attribute | Value
+
+| Status
+| Proposed. Not decided; until it is, <<adr-9>> applies as it stands.
+
+| Context
+a|
+The contexts integrate asynchronously: they publish events and never call each other. That was never weighed against anything else:
+
+* <<adr-1>> rules out calls over the network only. It names "domain events, mediator, or explicit contracts", so a synchronous call within the process would comply.
+* The implementation plan for Event Sourcing (April 2026, since deleted) stated that contexts communicate through an event bus, without alternatives or reasons.
+* <<adr-2>> mentions integration as something an event stream is good for. That supports Event Sourcing and is not a decision about integration.
+* "Never a synchronous call" entered the agent guide and chapter 5 when the three contexts were introduced, without a decision record.
+* <<adr-8>> and <<adr-9>> build on events. <<adr-9>> decides what travels between contexts, not whether it has to travel as a message.
+
+The price shows where another context can say no, because the action then needs a request and an answer:
+
+* Six of the ten integration events only carry a request or its answer (`talk-submitted`, `submission-withdrawal-requested`, `submission-registered`, `submission-rejected`, `submission-withdrawn`, `withdrawal-refused`), and six of the eleven integration event handlers only handle these.
+* In between, a submission is pending: the states `Pending` and `Failed`, the withdrawal request with its ids, deduplication of answers, two replicas that only serve as early hints (`ISubmissionWindowReplica`, `ISubmissionOutcomeReplica`), `202 Accepted` and polling in the frontend.
+
+A synchronous call creates a runtime dependency. Within one process and one database this costs little availability today; it matters once a context is extracted (<<adr-1>>). The more immediate problem is consistency: each context has its own event streams and repositories, so a request that writes in two contexts can fail between the two writes.
+
+| Decision Criteria
+| Amount of code and states, consistency after a failure, immediate answer to the user, independence and extractability of the contexts, value as a demonstration in talks (see <<adr-2>>).
+
+| Options Considered
+a|
+*A: Asynchronous integration events (current state, <<adr-9>>).* Contexts stay independent at runtime and every request writes in one context only. The price is what is listed above.
+
+*B: The same events, delivered within the request.* The command waits until the consumers have run and answers with the outcome. The frontend no longer polls, but every event, handler and state remains, because a crash or a failing consumer still leaves the request pending. This adds a second way of delivery instead of removing something.
+
+*C: Synchronous commands, both contexts record.* `Talk` calls `Conference` to submit or withdraw, gets the answer and then records it on its own aggregate. Integration events remain for facts nobody can object to.
+
+* Request and answer disappear: four integration events remain.
+* Two writes per request. If the second one fails (concurrent edit of the talk, crash), the conference holds a submission the talk does not know. A repeated request only heals this if the conference treats it as already done, and if nobody repeats it, an event or a transaction across both contexts has to repair it. Such a transaction is possible while both share one MongoDB, but ends extractability.
+
+*D: Synchronous queries, one context records.* Submitting and withdrawing become commands of the `Conference` context, the only one that can say no. It asks `Talk`, read only, for the content of a talk the speaker owns, and records the submission on its own stream. The HTTP routes can stay.
+
+* One write per request, so there is nothing to reconcile, and a command still ends in a domain event of its own context.
+* `TalkSubmissionRegisteredEvent` has to carry the talk's content and owner (today only ids of talk and talk type). With that the conference decides a withdrawal without asking anyone, which removes both reasons <<adr-8>> gave against deciding within the request.
+* The speaker's list of submissions stays a projection in `Talk`, fed by facts from the conference: six integration events and seven handlers remain.
+* The `Talk` aggregate no longer records submissions. Six domain events become obsolete (`TalkSubmittedToConferenceEvent`, `TalkWithdrawalRequestedEvent`, `TalkWithdrawnFromConferenceEvent`, `TalkSubmissionKeptEvent`, `TalkSubmissionRejectedEvent`, `TalkWithdrawalRefusedEvent`).
+* Submissions to the same conference now compete for its stream, where today the dispatcher processes them one after the other. The command has to retry on a version conflict, or users see `409` shortly before a deadline.
+
+*E: Synchronous calls only, no events between contexts.* Replicas and integration events disappear entirely; data of another context is queried when needed. Lists combine several contexts, `Talk` asks `Speaker` for the speaker profile on nearly every request, and a publisher that wants to tell others something has to know them. The contexts then depend on each other in both directions and are hardly more than folders of one module.
+
+*F: Thin notifications and a synchronous query back.* Events only say that something changed, the consumer asks for the current state. Contracts become small, but there are both events and calls, and request and answer remain.
+
+*G: A process manager.* One component drives submission and withdrawal and holds their state. The flow is readable in one place, but the messages and pending states remain.
+
+Not considered: calls over HTTP or gRPC (<<adr-1>>), a message broker (a transport for A, see <<adr-9>>), reading another context's collections (<<adr-1>>), and subscribing to domain events (<<adr-9>>).
+
+| Comparison
+a|
+[cols="3,2,2,2,3",options="header"]
+!===
+! Option ! Integration events ! Pending states ! Contexts written per request ! Needed at runtime
+! A: asynchronous events ! 10 ! yes ! 1 ! nobody
+! B: delivered within the request ! 10 ! yes ! 1 ! consumer, for the answer
+! C: sync commands ! 4 ! no ! 2 ! Talk needs Conference
+! D: sync queries, one writer ! 6 ! no ! 1 ! Conference needs Talk
+! E: sync only ! 0 ! no ! 1 or 2 ! everyone, also for reads
+! F: thin notifications ! up to 10 ! yes ! 1 ! consumer needs publisher
+! G: process manager ! at least as many ! yes ! 1 ! nobody
+!===
+
+| Recommendation
+a|
+*D*, if the aim is less complexity. It removes the request and answer protocol without creating a consistency problem in its place, and events remain where they are cheap: for telling others what happened.
+
+*A* remains the right choice if the system is meant to demonstrate how contexts negotiate asynchronously and stay independent at runtime. Which of the two matters more is the open question.
+
+| Consequences of Choosing D
+a|
+* <<adr-9>> stays: translators, outbox and contract tests carry the remaining facts. <<adr-8>> is superseded and <<adr-5>> amended.
+* The call goes through an interface declared by the `Conference` context and implemented outside both contexts, so they still do not reference each other and the compiler checks the two sides.
+* The rule "ask and wait for the answer" and "never a synchronous call" have to be reworded in chapters 5 and 8 and in the agent guides.
+* The API answers submit and withdraw with the outcome instead of `202`; refusals become `409` with the reason code, and the frontend stops polling.
+* Extracting `Conference` or `Talk` into a service later turns the call into a network call, and submitting fails while `Talk` is unavailable.
+* Stored events change incompatibly; as with <<adr-9>>, local data would be reset.
 |===
 
 == Open Decisions
