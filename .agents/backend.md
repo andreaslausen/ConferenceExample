@@ -73,6 +73,23 @@ Tools:
 - **Reqnroll** — Gherkin `.feature` files + step definitions for acceptance tests
 - **Testcontainers** — containerized MongoDB for acceptance/integration tests
 
+## Code coverage
+
+100% line coverage is required for every `*.Domain` project; `backend-ci.yml` fails below it.
+
+```bash
+./scripts/run-coverage.sh   # report: TestResults/coverage/report/index.html
+```
+
+The script runs every `*.Domain.UnitTests` project with coverlet (`src/backend/coverage.runsettings`
+limits the measurement to the Domain assemblies) and checks the threshold with ReportGenerator, a
+local tool (`dotnet tool restore`). It also fails if a `*.Domain` project has no unit test project.
+Branch coverage is reported but not enforced. In CI the summary is on the run's page and the HTML
+report is the `coverage-report` artifact.
+
+Nothing is excluded from the measurement. If a type really must be, mark it with
+`[ExcludeFromCodeCoverage]` and say why in a comment.
+
 ## Mutation tests
 
 Mutation score threshold is **100%**, required for `*.Domain.UnitTests` projects (see

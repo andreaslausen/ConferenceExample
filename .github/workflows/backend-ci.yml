@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'src/backend/**'
+      - '.config/dotnet-tools.json'
+      - 'scripts/run-coverage.sh'
       - '.github/workflows/backend-ci.yml'
 
 concurrency:
@@ -37,7 +39,25 @@ jobs:
       - name: Build
         run: dotnet build src/backend/ConferenceExample.sln --no-restore --configuration Release
 
-      - name: Test
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Test with coverage (Domain layer, 100 % line coverage)
+        run: ./scripts/run-coverage.sh
+        env:
+          CONFIGURATION: Release
+          NO_BUILD: 'true'
+
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
         run: |
-          find src/backend -name "*.UnitTests.csproj" \
-            | xargs -I{} dotnet test {} --no-build --configuration Release
+          summary=TestResults/coverage/report/SummaryGithub.md
+          if [ -f "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: TestResults/coverage/report
+          if-no-files-found: ignore

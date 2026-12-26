@@ -47,6 +47,18 @@ endpoints (from `openapi.json`) and database-related changes. The output is raw 
 
 ---
 
+### `run-coverage.sh`
+
+Runs the Domain unit tests and fails if the line coverage of the Domain layer is below 100 %. See
+"Code coverage" in `.agents/backend.md`.
+
+**Usage:**
+```bash
+./scripts/run-coverage.sh
+```
+
+---
+
 ### `dev-stop.sh`
 
 Stops all development infrastructure containers **without** removing data.
