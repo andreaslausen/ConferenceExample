@@ -70,10 +70,9 @@ endpoints and the database changes. `./scripts/pr-facts.sh [base]` collects thes
 
 ## CI
 
-`backend-ci`, `backend-architecture-tests`, `backend-acceptance-tests` and `frontend-ci`
-(`.github/workflows/`) run automatically on pull requests (path-filtered to `src/backend/**` /
-`src/frontend/**`). The two backend test workflows can additionally be started manually
-(`workflow_dispatch`).
+The workflows in `.github/workflows/` (all but the `claude*` ones) run automatically on pull
+requests, each filtered to the paths it checks. What the pre-commit hook does locally (formatting,
+documentation) is checked there again, and so are the generated `openapi.json` and frontend types.
 
 ## Load only when relevant
 

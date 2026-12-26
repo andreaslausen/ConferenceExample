@@ -92,7 +92,8 @@ dotnet stryker --config-file ../../../../stryker-config.json
 dotnet csharpier .
 ```
 
-Runs automatically on staged `.cs` files via the pre-commit hook — don't skip it.
+Runs automatically on staged `.cs` files via the pre-commit hook — don't skip it. CI checks the
+whole repository (`dotnet csharpier check .`, workflow `code-gates.yml`).
 
 ## Code style
 
@@ -163,3 +164,6 @@ reference nothing of Serilog (enforced by the dependency rules in `ConferenceExa
 `Microsoft.Extensions.ApiDescription.Server`) — no separate script or running instance
 needed. The frontend's TypeScript types are generated from it (see
 `.agents/frontend.md`).
+
+Commit `openapi.json` and the generated types together with the API change: `code-gates.yml`
+rebuilds both and fails on any difference.
