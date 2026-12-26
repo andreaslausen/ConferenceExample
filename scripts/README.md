@@ -47,18 +47,6 @@ endpoints (from `openapi.json`) and database-related changes. The output is raw 
 
 ---
 
-### `check-vulnerable-packages.sh`
-
-Fails if a NuGet package of the solution has a known vulnerability (needs `jq`). See "Supply chain"
-in `.agents/infrastructure.md`.
-
-**Usage:**
-```bash
-./scripts/check-vulnerable-packages.sh
-```
-
----
-
 ### `dev-stop.sh`
 
 Stops all development infrastructure containers **without** removing data.
@@ -106,6 +94,18 @@ This will delete:
 - All events in MongoDB
 - All data in all containers
 - Docker volumes
+
+---
+
+### `check-vulnerable-packages.sh`
+
+Fails if a NuGet package of the solution has a known vulnerability (needs `jq`). See "Supply chain"
+in `.agents/infrastructure.md`.
+
+**Usage:**
+```bash
+./scripts/check-vulnerable-packages.sh
+```
 
 ---
 
