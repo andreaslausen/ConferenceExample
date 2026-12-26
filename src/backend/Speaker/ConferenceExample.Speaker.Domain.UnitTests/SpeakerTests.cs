@@ -187,6 +187,33 @@ public class SpeakerTests
     }
 
     [Fact]
+    public void UpdateProfile_WithWebsite_SetsItOnTheProfileAndTheEvent()
+    {
+        // Arrange
+        var speaker = SpeakerAggregate.Create(
+            new SpeakerId(GuidV7.NewGuid()),
+            new UserId(GuidV7.NewGuid()),
+            new Name("Jane", "Doe"),
+            new SpeakerBiography("Speaker bio")
+        );
+        speaker.ClearUncommittedEvents();
+
+        // Act
+        speaker.UpdateProfile(
+            new Name("Jane", "Doe"),
+            new SpeakerBiography("Speaker bio"),
+            links: SpeakerLinks.FromOptional("https://example.com", [])
+        );
+
+        // Assert
+        Assert.Equal("https://example.com", speaker.Links.Website?.Value);
+        var updated = Assert.IsType<SpeakerProfileUpdatedEvent>(
+            Assert.Single(speaker.GetUncommittedEvents())
+        );
+        Assert.Equal("https://example.com", updated.Website);
+    }
+
+    [Fact]
     public void UpdateProfile_WithoutCompanyAndLinks_TakesThemAway()
     {
         // Arrange

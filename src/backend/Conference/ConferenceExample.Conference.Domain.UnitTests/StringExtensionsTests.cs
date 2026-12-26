@@ -96,4 +96,12 @@ public class StringExtensionsTests
         // Assert
         Assert.False(result);
     }
+
+    [Fact]
+    public void ToGuid_ValidGuidString_ReturnsTheGuid()
+    {
+        var guid = Guid.CreateVersion7();
+
+        Assert.Equal(guid, guid.ToString().ToGuid());
+    }
 }

@@ -35,8 +35,8 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 
 - `TreatWarningsAsErrors` is enabled for the backend — resolve all compiler warnings.
 - Nullable reference types are enabled project-wide.
-- Backend tests: unit tests only for the Domain layer (100% coverage, 100% mutation
-  score); everything else via Gherkin acceptance tests calling the REST API over HTTP. Both
+- Backend tests: unit tests only for the Domain layer (100% line and branch coverage,
+  100% mutation score); everything else via Gherkin acceptance tests calling the REST API over HTTP. Both
   use xUnit + NSubstitute. Do **not** use FluentAssertions. See `.agents/backend.md`.
 - The pre-commit hook auto-formats staged `.cs` files with CSharpier and regenerates
   architecture docs when `.adoc` files are staged — don't bypass it.
