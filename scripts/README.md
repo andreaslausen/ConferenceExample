@@ -32,6 +32,19 @@ Starts all development infrastructure containers (MongoDB, Mongo Express).
 
 ---
 
+### `run-mutation-tests.sh`
+
+Runs Stryker.NET for the Domain unit test projects and fails below a mutation score of 100 %. See
+"Mutation tests" in `.agents/backend.md`.
+
+**Usage:**
+```bash
+./scripts/run-mutation-tests.sh            # all projects
+./scripts/run-mutation-tests.sh --list     # show the project names
+```
+
+---
+
 ### `pr-facts.sh`
 
 Collects the facts a pull request description has to state, straight from the diff: added/removed
@@ -43,19 +56,6 @@ endpoints (from `openapi.json`) and database-related changes. The output is raw 
 ```bash
 ./scripts/pr-facts.sh                      # against origin/main
 ./scripts/pr-facts.sh origin/<parent>      # stacked pull request
-```
-
----
-
-### `run-mutation-tests.sh`
-
-Runs Stryker.NET for the Domain unit test projects and fails below a mutation score of 100 %. See
-"Mutation tests" in `.agents/backend.md`.
-
-**Usage:**
-```bash
-./scripts/run-mutation-tests.sh            # all projects
-./scripts/run-mutation-tests.sh --list     # show the project names
 ```
 
 ---
