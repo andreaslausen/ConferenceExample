@@ -346,7 +346,7 @@ The price shows where another context can say no, because the action then needs 
 * Six of the ten integration events only carry a request or its answer (`talk-submitted`, `submission-withdrawal-requested`, `submission-registered`, `submission-rejected`, `submission-withdrawn`, `withdrawal-refused`), and six of the eleven integration event handlers only handle these.
 * In between, a submission is pending: the states `Pending` and `Failed`, the withdrawal request with its ids, deduplication of answers, two replicas that only serve as early hints (`ISubmissionWindowReplica`, `ISubmissionOutcomeReplica`), `202 Accepted` and polling in the frontend.
 
-A synchronous call creates a runtime dependency. Within one process and one database this costs little availability today; it matters once a context is extracted (<<adr-1>>). The more immediate problem is consistency: each context has its own event streams and repositories, so a request that writes in two contexts can fail between the two writes.
+A synchronous call creates a runtime dependency. Within one process and one database this costs little availability today; it matters once a context is extracted (<<adr-1>>). The more immediate question is consistency: each context has its own event streams and repositories, so a request that writes in two contexts can fail between the two writes. An outbox closes that gap, either on the answering side, which then reports what it has recorded (option C), or on the asking side, which then sends the call until it has an answer (option C2).
 
 | Decision Criteria
 | Amount of code and states, consistency after a failure, immediate answer to the user, independence and extractability of the contexts, value as a demonstration in talks (see <<adr-2>>).
@@ -357,18 +357,30 @@ a|
 
 *B: The same events, delivered within the request.* The command waits until the consumers have run and answers with the outcome. The frontend no longer polls, but every event, handler and state remains, because a crash or a failing consumer still leaves the request pending. This adds a second way of delivery instead of removing something.
 
-*C: Synchronous commands, both contexts record.* `Talk` calls `Conference` to submit or withdraw, gets the answer and then records it on its own aggregate. Integration events remain for facts nobody can object to.
+*C: Synchronous commands, both contexts record.* `Talk` calls `Conference` to submit or withdraw, gets the answer and records it on its own aggregate. A refusal is only returned, nothing is stored in `Talk`. Integration events remain for facts.
 
-* Request and answer disappear: four integration events remain.
-* Two writes per request. If the second one fails (concurrent edit of the talk, crash), the conference holds a submission the talk does not know. A repeated request only heals this if the conference treats it as already done, and if nobody repeats it, an event or a transaction across both contexts has to repair it. Such a transaction is possible while both share one MongoDB, but ends extractability.
+* Request and answer disappear, and with them `Pending`, `Failed`, the two hint replicas and the polling.
+* Two writes per request. The conference's `submission-registered` and `submission-withdrawn` are stored in its outbox together with its decision, and `Talk` records from them what it is missing. Repeating the call is not enough: after a crash between the two writes `Talk` knows nothing of the attempt. Without this safety net the conference would hold a submission nobody can withdraw, and, as the handlers work today, its decision would be retried for ever and hold back the later integration events of that conference.
+* The safety net is not only used after a failure. It receives every submission and competes with the command for the talk's stream, so both have to use the same idempotent operation on the aggregate and reload on a version conflict.
+* A submission needs an id of its own. A repeated request for the same talk and conference has to get the registered submission back (today a repetition is recognised by the talk's version, so after an edit it would be refused as `AlreadySubmitted`), and a late message must not bring back a withdrawn submission.
+* Six integration events and seven handlers remain. Four domain events become obsolete (`TalkWithdrawalRequestedEvent`, `TalkSubmissionKeptEvent`, `TalkSubmissionRejectedEvent`, `TalkWithdrawalRefusedEvent`).
+
+A transaction across both contexts would replace the safety net while both share one MongoDB, but ends extractability.
+
+*C2: The same call, sent from an outbox of the asking context.* `Talk` records the request as it does today. A handler on this domain event of its own calls `Conference` and records the returned answer on the talk, and the outbox repeats the call until there is one.
+
+* Nothing is lost and no safety net is needed. An unavailable `Conference` only delays the answer.
+* The answer is not part of the request: `Pending`, `202` and polling remain. Calling directly first and using the outbox only after a failure answers at once in the normal case, but model and frontend still need the pending state.
+* Four integration events remain. The answer, today an integration event, becomes a domain event of the talk.
 
 *D: Synchronous queries, one context records.* Submitting and withdrawing become commands of the `Conference` context, the only one that can say no. It asks `Talk`, read only, for the content of a talk the speaker owns, and records the submission on its own stream. The HTTP routes can stay.
 
-* One write per request, so there is nothing to reconcile, and a command still ends in a domain event of its own context.
-* `TalkSubmissionRegisteredEvent` has to carry the talk's content and owner (today only ids of talk and talk type). With that the conference decides a withdrawal without asking anyone, which removes both reasons <<adr-8>> gave against deciding within the request.
+* One write per request: no safety net, no message competing with the command, and a command still ends in a domain event of its own context.
+* With the owner in its event the conference decides a withdrawal without asking anyone, which removes both reasons <<adr-8>> gave against deciding within the request.
 * The speaker's list of submissions stays a projection in `Talk`, fed by facts from the conference: six integration events and seven handlers remain.
 * The `Talk` aggregate no longer records submissions. Six domain events become obsolete (`TalkSubmittedToConferenceEvent`, `TalkWithdrawalRequestedEvent`, `TalkWithdrawnFromConferenceEvent`, `TalkSubmissionKeptEvent`, `TalkSubmissionRejectedEvent`, `TalkWithdrawalRefusedEvent`).
-* Submissions to the same conference now compete for its stream, where today the dispatcher processes them one after the other. The command has to retry on a version conflict, or users see `409` shortly before a deadline.
+
+*Common to C, C2 and D.* A command handler of `Conference` cannot write a read model, so `TalkSubmissionRegisteredEvent` has to carry the content of the talk (today only the ids of talk and talk type). Submissions to the same conference compete for its stream, where today the dispatcher processes them one after the other: the call has to be retried on a version conflict (in C2 the outbox does that), or users see `409` shortly before a deadline. A handler that keeps failing is retried for ever, as there is no dead-letter state (see <<concept-limitations>>).
 
 *E: Synchronous calls only, no events between contexts.* Replicas and integration events disappear entirely; data of another context is queried when needed. Lists combine several contexts, `Talk` asks `Speaker` for the speaker profile on nearly every request, and a publisher that wants to tell others something has to know them. The contexts then depend on each other in both directions and are hardly more than folders of one module.
 
@@ -385,7 +397,8 @@ a|
 ! Option ! Integration events ! Pending states ! Contexts written per request ! Needed at runtime
 ! A: asynchronous events ! 10 ! yes ! 1 ! nobody
 ! B: delivered within the request ! 10 ! yes ! 1 ! consumer, for the answer
-! C: sync commands ! 4 ! no ! 2 ! Talk needs Conference
+! C: sync commands with safety net ! 6 ! no ! 2 ! Talk needs Conference
+! C2: call from an outbox ! 4 ! yes ! 1, the second later ! nobody, for the request
 ! D: sync queries, one writer ! 6 ! no ! 1 ! Conference needs Talk
 ! E: sync only ! 0 ! no ! 1 or 2 ! everyone, also for reads
 ! F: thin notifications ! up to 10 ! yes ! 1 ! consumer needs publisher
@@ -394,17 +407,20 @@ a|
 
 | Recommendation
 a|
-*D*, if the aim is less complexity. It removes the request and answer protocol without creating a consistency problem in its place, and events remain where they are cheap: for telling others what happened.
+*C*, if the aim is less complexity. It removes request, answer and pending states, answers within the request and changes the model least: `Talk` keeps recording its submissions. Its price is the safety net.
 
-*A* remains the right choice if the system is meant to demonstrate how contexts negotiate asynchronously and stay independent at runtime. Which of the two matters more is the open question.
+*D* is the alternative if a single writer is worth more than the unchanged model: it needs no safety net, but moves submitting and withdrawing into `Conference`.
 
-| Consequences of Choosing D
+*A* remains the right choice if the system is meant to demonstrate how contexts negotiate asynchronously and stay independent at runtime. Which aim matters more is the open question.
+
+| Consequences of Choosing C
 a|
-* <<adr-9>> stays: translators, outbox and contract tests carry the remaining facts. <<adr-8>> is superseded and <<adr-5>> amended.
-* The call goes through an interface declared by the `Conference` context and implemented outside both contexts, so they still do not reference each other and the compiler checks the two sides.
-* The rule "ask and wait for the answer" and "never a synchronous call" have to be reworded in chapters 5 and 8 and in the agent guides.
+* <<adr-9>> stays: translators, outbox and contract tests carry the remaining facts. <<adr-8>> is superseded. In <<adr-5>> a submission no longer travels as an event; the rest stays.
+* The call goes through an interface declared by the `Talk` context and implemented outside both contexts, so they still do not reference each other and the compiler checks the two sides.
+* The rules "ask and wait for the answer", "never a synchronous call" and "raising events on its aggregate is the only way a command writes" have to be reworded in chapters 5 and 8 and in the agent guides.
 * The API answers submit and withdraw with the outcome instead of `202`; refusals become `409` with the reason code, and the frontend stops polling.
-* Extracting `Conference` or `Talk` into a service later turns the call into a network call, and submitting fails while `Talk` is unavailable.
+* If `Talk` fails after the conference has recorded, the speaker gets an error although the change appears shortly after, as with a timeout.
+* Extracting `Conference` or `Talk` into a service later turns the call into a network call, and submitting fails while `Conference` is unavailable.
 * Stored events change incompatibly; as with <<adr-9>>, local data would be reset.
 |===
 

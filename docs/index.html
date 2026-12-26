@@ -2876,7 +2876,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </ul>
 </div>
 <div class="paragraph">
-<p>A synchronous call creates a runtime dependency. Within one process and one database this costs little availability today; it matters once a context is extracted (<a href="#adr-1">ADR-1: Modular Monolith as Deployment Architecture</a>). The more immediate problem is consistency: each context has its own event streams and repositories, so a request that writes in two contexts can fail between the two writes.</p>
+<p>A synchronous call creates a runtime dependency. Within one process and one database this costs little availability today; it matters once a context is extracted (<a href="#adr-1">ADR-1: Modular Monolith as Deployment Architecture</a>). The more immediate question is consistency: each context has its own event streams and repositories, so a request that writes in two contexts can fail between the two writes. An outbox closes that gap, either on the answering side, which then reports what it has recorded (option C), or on the asking side, which then sends the call until it has an answer (option C2).</p>
 </div></div></td>
 </tr>
 <tr>
@@ -2892,15 +2892,43 @@ talk.ClearUncommittedEvents();</code></pre>
 <p><strong>B: The same events, delivered within the request.</strong> The command waits until the consumers have run and answers with the outcome. The frontend no longer polls, but every event, handler and state remains, because a crash or a failing consumer still leaves the request pending. This adds a second way of delivery instead of removing something.</p>
 </div>
 <div class="paragraph">
-<p><strong>C: Synchronous commands, both contexts record.</strong> <code>Talk</code> calls <code>Conference</code> to submit or withdraw, gets the answer and then records it on its own aggregate. Integration events remain for facts nobody can object to.</p>
+<p><strong>C: Synchronous commands, both contexts record.</strong> <code>Talk</code> calls <code>Conference</code> to submit or withdraw, gets the answer and records it on its own aggregate. A refusal is only returned, nothing is stored in <code>Talk</code>. Integration events remain for facts.</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p>Request and answer disappear: four integration events remain.</p>
+<p>Request and answer disappear, and with them <code>Pending</code>, <code>Failed</code>, the two hint replicas and the polling.</p>
 </li>
 <li>
-<p>Two writes per request. If the second one fails (concurrent edit of the talk, crash), the conference holds a submission the talk does not know. A repeated request only heals this if the conference treats it as already done, and if nobody repeats it, an event or a transaction across both contexts has to repair it. Such a transaction is possible while both share one MongoDB, but ends extractability.</p>
+<p>Two writes per request. The conference&#8217;s <code>submission-registered</code> and <code>submission-withdrawn</code> are stored in its outbox together with its decision, and <code>Talk</code> records from them what it is missing. Repeating the call is not enough: after a crash between the two writes <code>Talk</code> knows nothing of the attempt. Without this safety net the conference would hold a submission nobody can withdraw, and, as the handlers work today, its decision would be retried for ever and hold back the later integration events of that conference.</p>
+</li>
+<li>
+<p>The safety net is not only used after a failure. It receives every submission and competes with the command for the talk&#8217;s stream, so both have to use the same idempotent operation on the aggregate and reload on a version conflict.</p>
+</li>
+<li>
+<p>A submission needs an id of its own. A repeated request for the same talk and conference has to get the registered submission back (today a repetition is recognised by the talk&#8217;s version, so after an edit it would be refused as <code>AlreadySubmitted</code>), and a late message must not bring back a withdrawn submission.</p>
+</li>
+<li>
+<p>Six integration events and seven handlers remain. Four domain events become obsolete (<code>TalkWithdrawalRequestedEvent</code>, <code>TalkSubmissionKeptEvent</code>, <code>TalkSubmissionRejectedEvent</code>, <code>TalkWithdrawalRefusedEvent</code>).</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A transaction across both contexts would replace the safety net while both share one MongoDB, but ends extractability.</p>
+</div>
+<div class="paragraph">
+<p><strong>C2: The same call, sent from an outbox of the asking context.</strong> <code>Talk</code> records the request as it does today. A handler on this domain event of its own calls <code>Conference</code> and records the returned answer on the talk, and the outbox repeats the call until there is one.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Nothing is lost and no safety net is needed. An unavailable <code>Conference</code> only delays the answer.</p>
+</li>
+<li>
+<p>The answer is not part of the request: <code>Pending</code>, <code>202</code> and polling remain. Calling directly first and using the outbox only after a failure answers at once in the normal case, but model and frontend still need the pending state.</p>
+</li>
+<li>
+<p>Four integration events remain. The answer, today an integration event, becomes a domain event of the talk.</p>
 </li>
 </ul>
 </div>
@@ -2910,10 +2938,10 @@ talk.ClearUncommittedEvents();</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p>One write per request, so there is nothing to reconcile, and a command still ends in a domain event of its own context.</p>
+<p>One write per request: no safety net, no message competing with the command, and a command still ends in a domain event of its own context.</p>
 </li>
 <li>
-<p><code>TalkSubmissionRegisteredEvent</code> has to carry the talk&#8217;s content and owner (today only ids of talk and talk type). With that the conference decides a withdrawal without asking anyone, which removes both reasons <a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a> gave against deciding within the request.</p>
+<p>With the owner in its event the conference decides a withdrawal without asking anyone, which removes both reasons <a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a> gave against deciding within the request.</p>
 </li>
 <li>
 <p>The speaker&#8217;s list of submissions stays a projection in <code>Talk</code>, fed by facts from the conference: six integration events and seven handlers remain.</p>
@@ -2921,10 +2949,10 @@ talk.ClearUncommittedEvents();</code></pre>
 <li>
 <p>The <code>Talk</code> aggregate no longer records submissions. Six domain events become obsolete (<code>TalkSubmittedToConferenceEvent</code>, <code>TalkWithdrawalRequestedEvent</code>, <code>TalkWithdrawnFromConferenceEvent</code>, <code>TalkSubmissionKeptEvent</code>, <code>TalkSubmissionRejectedEvent</code>, <code>TalkWithdrawalRefusedEvent</code>).</p>
 </li>
-<li>
-<p>Submissions to the same conference now compete for its stream, where today the dispatcher processes them one after the other. The command has to retry on a version conflict, or users see <code>409</code> shortly before a deadline.</p>
-</li>
 </ul>
+</div>
+<div class="paragraph">
+<p><strong>Common to C, C2 and D.</strong> A command handler of <code>Conference</code> cannot write a read model, so <code>TalkSubmissionRegisteredEvent</code> has to carry the content of the talk (today only the ids of talk and talk type). Submissions to the same conference compete for its stream, where today the dispatcher processes them one after the other: the call has to be retried on a version conflict (in C2 the outbox does that), or users see <code>409</code> shortly before a deadline. A handler that keeps failing is retried for ever, as there is no dead-letter state (see <a href="#concept-limitations">Consequences and Known Limitations</a>).</p>
 </div>
 <div class="paragraph">
 <p><strong>E: Synchronous calls only, no events between contexts.</strong> Replicas and integration events disappear entirely; data of another context is queried when needed. Lists combine several contexts, <code>Talk</code> asks <code>Speaker</code> for the speaker profile on nearly every request, and a publisher that wants to tell others something has to know them. The contexts then depend on each other in both directions and are hardly more than folders of one module.</p>
@@ -2974,11 +3002,18 @@ talk.ClearUncommittedEvents();</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">consumer, for the answer</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">C: sync commands</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">C: sync commands with safety net</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">no</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Talk needs Conference</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">C2: call from an outbox</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1, the second later</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nobody, for the request</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">D: sync queries, one writer</p></td>
@@ -3014,30 +3049,36 @@ talk.ClearUncommittedEvents();</code></pre>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Recommendation</p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p><strong>D</strong>, if the aim is less complexity. It removes the request and answer protocol without creating a consistency problem in its place, and events remain where they are cheap: for telling others what happened.</p>
+<p><strong>C</strong>, if the aim is less complexity. It removes request, answer and pending states, answers within the request and changes the model least: <code>Talk</code> keeps recording its submissions. Its price is the safety net.</p>
 </div>
 <div class="paragraph">
-<p><strong>A</strong> remains the right choice if the system is meant to demonstrate how contexts negotiate asynchronously and stay independent at runtime. Which of the two matters more is the open question.</p>
+<p><strong>D</strong> is the alternative if a single writer is worth more than the unchanged model: it needs no safety net, but moves submitting and withdrawing into <code>Conference</code>.</p>
+</div>
+<div class="paragraph">
+<p><strong>A</strong> remains the right choice if the system is meant to demonstrate how contexts negotiate asynchronously and stay independent at runtime. Which aim matters more is the open question.</p>
 </div></div></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Consequences of Choosing D</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Consequences of Choosing C</p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="ulist">
 <ul>
 <li>
-<p><a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a> stays: translators, outbox and contract tests carry the remaining facts. <a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a> is superseded and <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a> amended.</p>
+<p><a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a> stays: translators, outbox and contract tests carry the remaining facts. <a href="#adr-8">ADR-8: Withdrawing a Submission Is a Request the Conference Answers</a> is superseded. In <a href="#adr-5">ADR-5: Talks Independent of Conferences, Submissions as Snapshots</a> a submission no longer travels as an event; the rest stays.</p>
 </li>
 <li>
-<p>The call goes through an interface declared by the <code>Conference</code> context and implemented outside both contexts, so they still do not reference each other and the compiler checks the two sides.</p>
+<p>The call goes through an interface declared by the <code>Talk</code> context and implemented outside both contexts, so they still do not reference each other and the compiler checks the two sides.</p>
 </li>
 <li>
-<p>The rule "ask and wait for the answer" and "never a synchronous call" have to be reworded in chapters 5 and 8 and in the agent guides.</p>
+<p>The rules "ask and wait for the answer", "never a synchronous call" and "raising events on its aggregate is the only way a command writes" have to be reworded in chapters 5 and 8 and in the agent guides.</p>
 </li>
 <li>
 <p>The API answers submit and withdraw with the outcome instead of <code>202</code>; refusals become <code>409</code> with the reason code, and the frontend stops polling.</p>
 </li>
 <li>
-<p>Extracting <code>Conference</code> or <code>Talk</code> into a service later turns the call into a network call, and submitting fails while <code>Talk</code> is unavailable.</p>
+<p>If <code>Talk</code> fails after the conference has recorded, the speaker gets an error although the change appears shortly after, as with a timeout.</p>
+</li>
+<li>
+<p>Extracting <code>Conference</code> or <code>Talk</code> into a service later turns the call into a network call, and submitting fails while <code>Conference</code> is unavailable.</p>
 </li>
 <li>
 <p>Stored events change incompatibly; as with <a href="#adr-9">ADR-9: Contexts Talk Through Integration Events, Not Through Domain Events</a>, local data would be reset.</p>
@@ -3382,7 +3423,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-26 03:42:12 UTC
+Last updated 2026-12-26 05:41:29 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>
