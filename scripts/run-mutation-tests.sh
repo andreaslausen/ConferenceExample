@@ -1,19 +1,49 @@
 #!/usr/bin/env bash
+# Runs Stryker.NET for the Domain unit test projects (the Domain layer only, per the test strategy)
+# and fails below the mutation score required by stryker-config.json.
+#
+# Usage: ./scripts/run-mutation-tests.sh              # every *.Domain.UnitTests project
+#        ./scripts/run-mutation-tests.sh <name>...    # only these, e.g. ConferenceExample.Talk.Domain.UnitTests
+#        ./scripts/run-mutation-tests.sh --list       # print the project names (CI builds its matrix from it)
 set -euo pipefail
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 
+# Found by name, so that a new project cannot be forgotten.
+mapfile -t ALL_PROJECTS < <(find src/backend -name '*.Domain.UnitTests.csproj' -printf '%h\n' | sort)
+
+if [ ${#ALL_PROJECTS[@]} -eq 0 ]; then
+  echo "No *.Domain.UnitTests project found under src/backend." >&2
+  exit 1
+fi
+
+if [ "${1:-}" = "--list" ]; then
+  printf '%s\n' "${ALL_PROJECTS[@]##*/}"
+  exit 0
+fi
+
+UNIT_TEST_PROJECTS=()
+if [ $# -eq 0 ]; then
+  UNIT_TEST_PROJECTS=("${ALL_PROJECTS[@]}")
+else
+  for NAME in "$@"; do
+    MATCH=""
+    for PROJECT in "${ALL_PROJECTS[@]}"; do
+      if [ "${PROJECT##*/}" = "$NAME" ]; then MATCH="$PROJECT"; fi
+    done
+    if [ -z "$MATCH" ]; then
+      echo "Unknown project '$NAME'. Known projects:" >&2
+      printf '  %s\n' "${ALL_PROJECTS[@]##*/}" >&2
+      exit 1
+    fi
+    UNIT_TEST_PROJECTS+=("$MATCH")
+  done
+fi
+
 echo "🧬 Running Mutation Testing with Stryker.NET"
 echo "=============================================="
 echo ""
-
-# Define all unit test projects (Domain layer only, per the test strategy)
-UNIT_TEST_PROJECTS=(
-  "src/backend/Conference/ConferenceExample.Conference.Domain.UnitTests"
-  "src/backend/Speaker/ConferenceExample.Speaker.Domain.UnitTests"
-  "src/backend/Talk/ConferenceExample.Talk.Domain.UnitTests"
-)
 
 FAILED_PROJECTS=()
 PASSED_PROJECTS=()

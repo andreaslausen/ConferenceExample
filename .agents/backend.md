@@ -79,12 +79,18 @@ Mutation score threshold is **100%**, required for `*.Domain.UnitTests` projects
 `stryker-config.json`).
 
 ```bash
-./scripts/run-mutation-tests.sh   # runs it for every unit test project listed in the script
+./scripts/run-mutation-tests.sh   # runs it for every *.Domain.UnitTests project
+./scripts/run-mutation-tests.sh ConferenceExample.Talk.Domain.UnitTests   # only this one
 
 # single project:
 cd src/backend/Conference/ConferenceExample.Conference.Domain.UnitTests
 dotnet stryker --config-file ../../../../stryker-config.json
 ```
+
+CI enforces it (`backend-mutation-tests.yml`): on pull requests that touch a Domain or Domain test
+project, nightly and on demand, one job per project. The HTML report with the surviving mutants is the
+`mutation-report-<project>` artifact of the run. A new `*.Domain.UnitTests` project is picked up by
+its name; there is no list to maintain.
 
 ## Format
 

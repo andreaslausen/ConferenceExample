@@ -47,6 +47,19 @@ endpoints (from `openapi.json`) and database-related changes. The output is raw 
 
 ---
 
+### `run-mutation-tests.sh`
+
+Runs Stryker.NET for the Domain unit test projects and fails below a mutation score of 100 %. See
+"Mutation tests" in `.agents/backend.md`.
+
+**Usage:**
+```bash
+./scripts/run-mutation-tests.sh            # all projects
+./scripts/run-mutation-tests.sh --list     # show the project names
+```
+
+---
+
 ### `dev-stop.sh`
 
 Stops all development infrastructure containers **without** removing data.
