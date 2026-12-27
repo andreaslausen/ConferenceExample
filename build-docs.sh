@@ -7,10 +7,6 @@ DOCS_OUTPUT="$REPO_ROOT/docs"
 
 mkdir -p "$DOCS_OUTPUT"
 
-# Pinned, because CI compares the committed docs/ with a fresh build (scripts/check-docs.sh): a new
-# image release would otherwise change the output without any change in this repository.
-ASCIIDOCTOR_IMAGE="asciidoctor/docker-asciidoctor:1.108.0@sha256:66041d57c25cec8b54cbf8b13141a83c3cb4768d41ccb3683cab28271c6775df"
-
 echo "Building architecture documentation with Asciidoctor..."
 
 # Asciidoctor derives "Last updated" from the mtime of the input file, which is merely the time
@@ -19,10 +15,11 @@ echo "Building architecture documentation with Asciidoctor..."
 BUILD_DATE=$(date -u +%Y-%m-%d)
 BUILD_TIME=$(date -u +"%H:%M:%S UTC")
 
-docker run --rm \
+# --pull always: build with the newest image, not with whatever copy is cached locally.
+docker run --rm --pull always \
   -v "$DOCS_SOURCE":/documents \
   -v "$DOCS_OUTPUT":/output \
-  "$ASCIIDOCTOR_IMAGE" \
+  asciidoctor/docker-asciidoctor \
   asciidoctor \
     --out-file /output/index.html \
     -r asciidoctor-diagram \
