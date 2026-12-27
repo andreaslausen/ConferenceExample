@@ -20,6 +20,8 @@ CHANGED=$(git diff --name-only -- docs && git ls-files --others --exclude-standa
 if [ -n "$CHANGED" ]; then
   echo "❌ docs/ is stale. Run ./build-docs.sh and commit these files:" >&2
   echo "$CHANGED" >&2
+  echo "CI uses the newest Asciidoctor image; if yours is older, first run:" >&2
+  echo "  docker pull asciidoctor/docker-asciidoctor" >&2
   exit 1
 fi
 

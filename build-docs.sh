@@ -15,8 +15,7 @@ echo "Building architecture documentation with Asciidoctor..."
 BUILD_DATE=$(date -u +%Y-%m-%d)
 BUILD_TIME=$(date -u +"%H:%M:%S UTC")
 
-# --pull always: build with the newest image, not with whatever copy is cached locally.
-docker run --rm --pull always \
+docker run --rm \
   -v "$DOCS_SOURCE":/documents \
   -v "$DOCS_OUTPUT":/output \
   asciidoctor/docker-asciidoctor \
