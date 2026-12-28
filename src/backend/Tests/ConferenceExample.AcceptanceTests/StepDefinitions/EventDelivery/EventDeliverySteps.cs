@@ -108,6 +108,13 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
             AcceptanceTestEnvironment.Factory.Services.GetRequiredService<MongoDbIntegrationEventLog>()
         );
 
+    [When("the delivery of every waiting integration event has already failed {int} times")]
+    public Task WhenTheDeliveryHasAlreadyFailed(int attempts) =>
+        IntegrationEventLog.UpdateManyAsync(
+            e => e.DispatchedAt == null,
+            Builders<OutboxEntry>.Update.Set(e => e.Attempts, attempts)
+        );
+
     [Given("the next projection of a new submission fails")]
     public void GivenTheNextProjectionOfANewSubmissionFails() =>
         AcceptanceTestEnvironment.Factory.SubmissionProjectionFault.ArmForNextSubmission();

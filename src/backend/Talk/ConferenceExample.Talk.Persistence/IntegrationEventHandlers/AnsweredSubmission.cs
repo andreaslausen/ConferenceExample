@@ -1,3 +1,4 @@
+using ConferenceExample.EventStore;
 using ConferenceExample.Talk.Persistence.Projections;
 
 namespace ConferenceExample.Talk.Persistence.IntegrationEventHandlers;
@@ -12,7 +13,7 @@ internal static class AnsweredSubmission
     /// <c>null</c> if the speaker has taken that submission back since, so the message no longer
     /// matters.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="NotProjectedYetException">
     /// The submission is not projected yet. The message comes from the conference's stream and the
     /// document from the talk's, so it can overtake the document. Failing retries the delivery
     /// instead of dropping the message for good.
@@ -33,7 +34,7 @@ internal static class AnsweredSubmission
 
         if (document is null || submissionVersion > projected)
         {
-            throw new InvalidOperationException(
+            throw new NotProjectedYetException(
                 $"Submission {submissionVersion} of talk {talkId} to conference {conferenceId} has not been projected yet."
             );
         }

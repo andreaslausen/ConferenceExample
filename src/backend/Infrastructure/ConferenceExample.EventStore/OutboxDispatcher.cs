@@ -12,7 +12,7 @@ namespace ConferenceExample.EventStore;
 /// aggregate strictly by version. An entry is marked as delivered only after every subscriber has
 /// handled it. If one fails, it is retried with a growing delay and the later entries of the same
 /// aggregate wait for it, while other aggregates carry on. Nothing is dropped; a permanently
-/// failing event shows up as repeated error logs and as an entry with <c>Attempts</c> and
+/// failing event shows up as repeated error logs (see <see cref="DeliveryFailure"/>) and as an entry with <c>Attempts</c> and
 /// <c>LastError</c> in the outbox collection.
 ///
 /// Run one dispatcher per outbox at a time: two would both deliver the same entries and lose the
@@ -147,6 +147,7 @@ public partial class OutboxDispatcher : BackgroundService
 
         LogDeliveryFailed(
             _logger,
+            DeliveryFailure.LevelOf(exception, attempts),
             exception,
             entry.EventType,
             entry.Id,
@@ -185,11 +186,11 @@ public partial class OutboxDispatcher : BackgroundService
     private static partial void LogDispatchFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(
-        Level = LogLevel.Error,
         Message = "Delivery of {EventType} {StoredEventId} (aggregate {AggregateId}, version {Version}) failed on attempt {Attempts}; retrying in {DelaySeconds:0.0} s."
     )]
     private static partial void LogDeliveryFailed(
         ILogger logger,
+        LogLevel level,
         Exception exception,
         string eventType,
         Guid storedEventId,

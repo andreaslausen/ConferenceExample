@@ -30,7 +30,8 @@ entries to the subscribers registered on `InMemoryEventBus`:
 - **Ordering.** Entries are delivered in the order they were written; the entries of one aggregate
   strictly by version. A failed entry is retried with exponential backoff (0.5 s … 30 s) and holds
   back the later entries of *its own aggregate* only; other aggregates carry on.
-- **No silent loss.** Every failed attempt is logged at error level and recorded in the entry
+- **No silent loss.** Every failed attempt is logged (as a warning if it is expected and likely to pass, see "Logging" in
+  `.agents/backend.md`, otherwise as an error) and recorded in the entry
   (`Attempts`, `LastError`). There is no dead-letter state: a permanently failing event keeps being
   retried and keeps its aggregate waiting. Find stuck events with
   `db.event_outbox.find({ DispatchedAt: null, Attempts: { $gt: 0 } })`.
@@ -113,7 +114,7 @@ The API logs with Serilog behind `ILogger<T>`, configured entirely by the `Seril
 - **One line per HTTP request** (`HTTP POST /api/… responded 200 in 12.3 ms`), one line per
   command and per event handler (`Information`), per query (`Debug`), and per stored batch of events.
   Refusals (refused login or registration, concurrency conflict, a rule that refused a request) are
-  `Warning`, unexpected failures `Error` with the stack trace, also those of event handlers and of the
+  `Warning`, just as deliveries that were merely too early or met a concurrent change; unexpected failures `Error` with the stack trace, also those of event handlers and of the
   outbox dispatcher.
 - **Start-up:** a bootstrap logger writes to the console until the configuration is read, so a
   failure while building the host (configuration, services) is logged as `Fatal`; the logs are

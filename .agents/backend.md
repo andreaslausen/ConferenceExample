@@ -180,7 +180,8 @@ reference nothing of Serilog (enforced by the dependency rules in `ConferenceExa
   - `Information`: relevant functional or technical events (command handled, event stored,
     handler processed an event, user registered or logged in).
   - `Warning`: expected problems (concurrency conflict, refused login, refused registration,
-    a business rule or validation that refused a request).
+    a business rule or validation that refused a request; a delivery that fails with a `NotProjectedYetException` or
+    `ConcurrencyException`, which the retry resolves — from the 6th failed attempt on it is an `Error`).
   - `Error`: unexpected failures, always with the exception (`LogError(ex, …)`), so the stack
     trace is logged. An exception is logged **once**, where it is handled; do not log and rethrow.
   - `Debug`: details (an outbox entry delivered, a query handled).

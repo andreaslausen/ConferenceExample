@@ -91,6 +91,35 @@ public class LoggingSteps(HttpClient httpClient, ScenarioState state)
             "A warning about the failed login"
         );
 
+    [Then("the API logged the failed delivery of {string} on attempt {int} as {word}")]
+    public async Task ThenTheApiLoggedTheFailedDelivery(string eventType, int attempt, string level)
+    {
+        var line = await Eventually.Succeeds(
+            () =>
+                Task.FromResult(
+                    FailedDeliveries()
+                        .FirstOrDefault(e =>
+                            Property(e, "EventType") == eventType
+                            && Property(e, "Attempts") == attempt.ToString()
+                        )
+                ),
+            $"A log line for failed attempt {attempt} to deliver {eventType}"
+        );
+
+        Assert.Equal(Enum.Parse<LogEventLevel>(level), line.Level);
+    }
+
+    [Then("the API logged failed deliveries as warnings only")]
+    public void ThenTheApiLoggedFailedDeliveriesAsWarningsOnly()
+    {
+        Assert.NotEmpty(FailedDeliveries());
+        Assert.DoesNotContain(Logs.Snapshot(), e => e.Level >= LogEventLevel.Error);
+    }
+
+    private static IEnumerable<LogEvent> FailedDeliveries() =>
+        Logs.Snapshot()
+            .Where(e => e.MessageTemplate.Text.StartsWith("Delivery of", StringComparison.Ordinal));
+
     [Then("no log line contains {string}")]
     public void ThenNoLogLineContains(string text)
     {

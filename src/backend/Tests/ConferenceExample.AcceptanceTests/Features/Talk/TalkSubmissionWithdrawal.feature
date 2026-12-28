@@ -173,6 +173,7 @@ Feature: Withdrawing a talk submission
     And event delivery is restarted
     Then no events are waiting for delivery in the outbox
     And both projections have met
+    And the API logged failed deliveries as warnings only
     And the submission eventually has status Accepted
     And the submission is not awaiting withdrawal
     And the submission says that the withdrawal was refused

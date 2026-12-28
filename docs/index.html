@@ -2101,7 +2101,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <p><strong>Handlers:</strong> a proxy (<code>HandlerLoggingProxy</code>, registered with <code>AddHandlerLogging()</code>) sits in front of every command, query and event handler and writes one line per call: command and event on <code>Information</code>, query on <code>Debug</code>. It logs the name of the command or event and the outcome of a <code>Result</code> (error type and code), never the content, so a new handler is logged without anyone having to remember it.</p>
 </li>
 <li>
-<p><strong>Levels:</strong> <code>Information</code> for relevant events (command handled, events stored, user registered or logged in), <code>Warning</code> for expected problems (concurrency conflict, refused login or registration, a business rule or validation that refused a request), <code>Error</code> for unexpected failures, always with the exception. An exception is logged once, where it is handled: by the exception handlers of the API for the expected ones, by the event bus (one line per failing handler) and the outbox dispatcher for events that cannot be delivered.</p>
+<p><strong>Levels:</strong> <code>Information</code> for relevant events (command handled, events stored, user registered or logged in), <code>Warning</code> for expected problems (concurrency conflict, refused login or registration, a business rule or validation that refused a request, a delivery that came too early or met a concurrent change and is retried), <code>Error</code> for unexpected failures, always with the exception, and for a delivery that still fails after five attempts. An exception is logged once, where it is handled: by the exception handlers of the API for the expected ones, by the event bus (one line per failing handler) and the outbox dispatcher for events that cannot be delivered.</p>
 </li>
 <li>
 <p><strong>Never logged:</strong> passwords, tokens, secrets, connection strings; personal data only as an id, not as a name or e-mail address.</p>
@@ -3153,7 +3153,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-28 10:58:16 UTC
+Last updated 2026-12-28 13:00:17 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

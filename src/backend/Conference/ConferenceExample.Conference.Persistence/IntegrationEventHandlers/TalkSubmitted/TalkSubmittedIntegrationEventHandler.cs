@@ -140,7 +140,7 @@ public class TalkSubmittedIntegrationEventHandler(
     // name. It will arrive, as only speakers with a profile can submit or be co-speakers.
     private async Task<SpeakerDocument> GetSpeaker(Guid speakerId) =>
         await speakerReplica.GetById(speakerId)
-        ?? throw new InvalidOperationException($"Speaker {speakerId} has not been projected yet.");
+        ?? throw new NotProjectedYetException($"Speaker {speakerId} has not been projected yet.");
 
     // The id is derived from conference, talk and submission: if this handler runs again for the
     // same submission, the answer is published only once, and a later submission gets its own.
