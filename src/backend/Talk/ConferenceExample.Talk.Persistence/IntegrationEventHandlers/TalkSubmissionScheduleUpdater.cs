@@ -16,21 +16,17 @@ public class TalkSubmissionScheduleUpdater(
     public async Task Apply(
         Guid talkId,
         Guid conferenceId,
+        long submissionVersion,
         long version,
         Action<TalkSubmissionDocument> schedule
     )
     {
-        var document = await submissionRepository.Get(talkId, conferenceId);
-        if (document is null)
-        {
-            // The talk can only be scheduled after its submission was registered, so the
-            // document is merely late. Failing retries this delivery instead of dropping it.
-            throw new InvalidOperationException(
-                $"No submission of talk {talkId} to conference {conferenceId} has been projected yet."
-            );
-        }
-
-        if (document.Withdrawn || document.ScheduleVersion >= version)
+        var document = await submissionRepository.GetAnswered(
+            talkId,
+            conferenceId,
+            submissionVersion
+        );
+        if (document is null || document.ScheduleVersion >= version)
             return;
 
         schedule(document);

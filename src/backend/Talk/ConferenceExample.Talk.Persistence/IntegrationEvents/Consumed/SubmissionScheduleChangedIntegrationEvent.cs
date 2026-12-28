@@ -8,6 +8,7 @@ namespace ConferenceExample.Talk.Persistence.IntegrationEvents.Consumed;
 public record SubmissionScheduleChangedIntegrationEvent(
     Guid ConferenceId,
     Guid TalkId,
+    long SubmissionVersion,
     DateTimeOffset? SlotStart,
     DateTimeOffset? SlotEnd,
     string? RoomName

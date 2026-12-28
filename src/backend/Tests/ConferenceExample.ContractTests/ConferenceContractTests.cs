@@ -94,6 +94,7 @@ public class ConferenceContractTests
         var rejected = Publish(conference).Read<Consumer.SubmissionDecidedIntegrationEvent>();
 
         Assert.Equal((Guid)_talkId.Value.Value, rejected.TalkId);
+        Assert.Equal(3, rejected.SubmissionVersion);
         Assert.Equal("Rejected", rejected.Decision);
         Assert.Equal("No slot left", rejected.Reason);
     }
@@ -126,6 +127,7 @@ public class ConferenceContractTests
 
         var schedule = messages.Read<Consumer.SubmissionScheduleChangedIntegrationEvent>();
         Assert.Equal((Guid)_talkId.Value.Value, schedule.TalkId);
+        Assert.Equal(3, schedule.SubmissionVersion);
         Assert.Equal(slot.Start, schedule.SlotStart);
         Assert.Equal(slot.End, schedule.SlotEnd);
         Assert.Equal("Main Hall", schedule.RoomName);

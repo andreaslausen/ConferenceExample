@@ -17,58 +17,25 @@ public class TalkSubmissionStatusUpdater(
 )
 {
     /// <param name="version">The version of the conference's stream the answer comes from.</param>
-    /// <param name="submissionVersion">
-    /// The submission the receipt or refusal answers. A decision names only the talk: it cannot
-    /// overtake a new submission, as the receipt comes before it on the conference's stream and
-    /// holds it back until it is applied.
-    /// </param>
+    /// <param name="submissionVersion">The submission the answer is about.</param>
     public async Task Apply(
         Guid talkId,
         Guid conferenceId,
         long version,
         SubmissionStatus status,
-        long? submissionVersion = null,
+        long submissionVersion,
         string? reason = null,
         string? reasonCode = null,
         string? decisionReason = null
     )
     {
-        var document = await submissionRepository.Get(talkId, conferenceId);
+        var document = await submissionRepository.GetAnswered(
+            talkId,
+            conferenceId,
+            submissionVersion
+        );
         if (document is null)
-        {
-            // The outcome comes from the conference's stream and the Pending document it updates
-            // from the talk's, so it can overtake that document. Failing here retries this
-            // delivery, instead of dropping the outcome for good.
-            throw new InvalidOperationException(
-                $"No submission of talk {talkId} to conference {conferenceId} has been projected yet."
-            );
-        }
-
-        // The receipt and the refusal name the submission they answer; compare it with the one the
-        // document shows. A withdrawn marker from before submissions were told apart has none, but
-        // any later submission is newer than its withdrawal request.
-        var projected = document.SubmissionVersion
-            ?? (document.Withdrawn ? document.WithdrawalVersion : null);
-        if (submissionVersion > projected)
-        {
-            // The answer to a new submission overtook its Pending document: as above, try again.
-            throw new InvalidOperationException(
-                $"Submission {submissionVersion} of talk {talkId} to conference {conferenceId} has not been projected yet."
-            );
-        }
-
-        if (submissionVersion < projected)
-        {
-            // About an earlier submission, which the speaker has taken back since.
             return;
-        }
-
-        if (document.Withdrawn)
-        {
-            // The speaker took the submission back; whatever the conference said before it heard
-            // about that no longer matters.
-            return;
-        }
 
         if (IsDecision(status))
         {

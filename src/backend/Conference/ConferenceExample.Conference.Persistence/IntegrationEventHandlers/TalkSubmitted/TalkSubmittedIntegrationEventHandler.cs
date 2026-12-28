@@ -1,6 +1,8 @@
+using System.Text.Json;
 using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.TalkManagement;
+using ConferenceExample.Conference.Domain.TalkManagement.Events;
 using ConferenceExample.Conference.Domain.ValueObjects.Ids;
 using ConferenceExample.Conference.Persistence.IntegrationEvents;
 using ConferenceExample.Conference.Persistence.IntegrationEvents.Consumed;
@@ -25,6 +27,7 @@ public class TalkSubmittedIntegrationEventHandler(
     IConferenceTalkDocumentRepository readModelRepository,
     ISpeakerDocumentRepository speakerReplica,
     IConferenceRepository conferenceRepository,
+    IConferenceEventStore conferenceEventStore,
     IIntegrationEventPublisher publisher
 ) : ITalkSubmittedIntegrationEventHandler
 {
@@ -107,11 +110,30 @@ public class TalkSubmittedIntegrationEventHandler(
             Status = TalkStatus.Submitted.ToString(),
             SubmittedAt = message.SubmittedAt,
             LastModifiedAt = message.SubmittedAt,
-            Version = 0,
+            Version = await GetRegistrationVersion(conferenceId, talk),
         };
 
         await readModelRepository.Save(newReadModel);
     }
+
+    // Where on the conference's stream the submission begins. The conference's own events are delivered
+    // independently of this one, so a decision on an earlier, withdrawn submission can still be on
+    // its way; starting from here, the document ignores it. The talk is in review, so its last
+    // registration is the one of this submission, also if this is a repeat.
+    private async Task<long> GetRegistrationVersion(ConferenceId conferenceId, TalkId talk)
+    {
+        var events = await conferenceEventStore.GetEvents(conferenceId.Value);
+        return events
+            .Last(e =>
+                e.EventType == nameof(TalkSubmissionRegisteredEvent)
+                && TalkOf(JsonSerializer.Deserialize<TalkSubmissionRegisteredEvent>(e.Payload)!)
+                    == talk
+            )
+            .Version;
+    }
+
+    private static TalkId TalkOf(TalkSubmissionRegisteredEvent registered) =>
+        new(new GuidV7(registered.TalkId));
 
     // The copy is filled from the speaker's own events, so it can lag behind the submission. The
     // snapshot is taken only once: better to fail and try again than to keep a speaker without a

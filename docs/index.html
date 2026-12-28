@@ -1717,7 +1717,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <p>Handlers may themselves append events (the Conference context does so when it receives a submission). Those go through the outbox like any other and are delivered after the entries already waiting, so a follow-up fact is not normally seen before the fact that caused it.</p>
 </div>
 <div class="paragraph">
-<p><strong>Integration events</strong> take the same route through an outbox of their own, the <code>integration_events</code> collection, which the repository fills in the same transaction as the domain events, and a dispatcher of their own. The two are independent: a context that cannot take a message does not hold up the projections of the context that sent it. The price is that there is no order between a domain event and an integration event, so a consumer may see an answer before its own projection has caught up, and retries.</p>
+<p><strong>Integration events</strong> take the same route through an outbox of their own, the <code>integration_events</code> collection, which the repository fills in the same transaction as the domain events, and a dispatcher of their own. The two are independent: a context that cannot take a message does not hold up the projections of the context that sent it. The price is that there is no order between a domain event and an integration event, so a consumer may see an answer before its own projection has caught up, and retries. Where both kinds of events change the same document, they do so in parallel: the submission document in the Talk context carries a revision, and a write based on an outdated one fails and is retried. Every message about a submission names it (<code>SubmissionVersion</code>), so one about an earlier, withdrawn submission is not applied to the next.</p>
 </div>
 <div class="paragraph">
 <p>Delivered domain event entries are kept for seven days (TTL index) for diagnosis. Integration events are not removed at all: they are the record of what each context has told the others, from which a replica can be rebuilt (see <a href="#concept-integration">Events Between Bounded Contexts</a>; whether this is really needed is open, see <a href="#od-6">OD-6: Keeping Integration Events</a>).</p>
@@ -3153,7 +3153,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-28 08:52:00 UTC
+Last updated 2026-12-28 10:58:16 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

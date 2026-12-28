@@ -21,6 +21,7 @@ public class SubmissionScheduleChangedIntegrationEventHandler(
         return scheduleUpdater.Apply(
             message.TalkId,
             message.ConferenceId,
+            message.SubmissionVersion,
             storedEvent.Version,
             document =>
             {
