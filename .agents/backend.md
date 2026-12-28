@@ -9,13 +9,23 @@ dotnet build
 dotnet restore
 ```
 
+Builds are meant to give the same result everywhere:
+
+- **SDK:** `global.json` states the minimum SDK; newer feature bands of .NET 11 are accepted
+  (`rollForward: latestFeature`). CI installs the SDK from this file.
+- **Package versions:** Central Package Management. Every version is in
+  `src/backend/Directory.Packages.props`; a `PackageReference` has no `Version`.
+- **Lock files:** every project has a `packages.lock.json`. After adding or updating a package run
+  `dotnet restore` and commit the changed lock files. CI restores in locked mode and fails if a lock
+  file does not match.
+
 ## Test strategy
 
 Three kinds of backend tests, nothing in between (the architecture tests check structure, not behaviour):
 
 - **Unit tests — Domain layer only.** Every `*.Domain.UnitTests` project targets aggregates,
-  entities, and value objects in isolation. **100% line coverage and a 100% mutation score
-  are required** (see Mutation tests below). Application, Persistence, and Infrastructure
+  entities, and value objects in isolation. **100% line and branch coverage and a 100% mutation
+  score are required** (see Mutation tests below). Application, Persistence, and Infrastructure
   code is *not* unit-tested in isolation — it's covered by the acceptance tests instead.
 - **Acceptance tests — API level, Gherkin, over HTTP.** `.feature` files (Reqnroll) drive
   scenarios through the real REST API via `HttpClient` against a `WebApplicationFactory`
@@ -80,18 +90,42 @@ Tools:
 - **Reqnroll** — Gherkin `.feature` files + step definitions for acceptance tests
 - **Testcontainers** — containerized MongoDB for acceptance/integration tests
 
+## Code coverage
+
+100% line and branch coverage is required for every `*.Domain` project; `backend-ci.yml` fails below it.
+
+```bash
+./scripts/run-coverage.sh   # report: TestResults/coverage/report/index.html
+```
+
+The script runs every `*.Domain.UnitTests` project with coverlet (`src/backend/coverage.runsettings`
+limits the measurement to the Domain assemblies) and checks both thresholds with ReportGenerator, a
+local tool (`dotnet tool restore`). It also fails if a `*.Domain` project has no unit test project.
+Both thresholds are needed: line coverage alone misses a case that is never taken (`?.`, `??`,
+`switch`), branch coverage alone does not count code without any branch. In CI the summary is on the
+run's page and the HTML report is the `coverage-report` artifact.
+
+Nothing is excluded from the measurement. If a type really must be, mark it with
+`[ExcludeFromCodeCoverage]` and say why in a comment.
+
 ## Mutation tests
 
 Mutation score threshold is **100%**, required for `*.Domain.UnitTests` projects (see
 `stryker-config.json`).
 
 ```bash
-./scripts/run-mutation-tests.sh   # runs it for every unit test project listed in the script
+./scripts/run-mutation-tests.sh   # runs it for every *.Domain.UnitTests project
+./scripts/run-mutation-tests.sh ConferenceExample.Talk.Domain.UnitTests   # only this one
 
 # single project:
 cd src/backend/Conference/ConferenceExample.Conference.Domain.UnitTests
 dotnet stryker --config-file ../../../../stryker-config.json
 ```
+
+CI enforces it (`backend-mutation-tests.yml`): on pull requests that touch a Domain or Domain test
+project, nightly and on demand, one job per project. The HTML report with the surviving mutants is the
+`mutation-report-<project>` artifact of the run. A new `*.Domain.UnitTests` project is picked up by
+its name; there is no list to maintain.
 
 ## Format
 
@@ -99,11 +133,16 @@ dotnet stryker --config-file ../../../../stryker-config.json
 dotnet csharpier .
 ```
 
-Runs automatically on staged `.cs` files via the pre-commit hook — don't skip it.
+Runs automatically on staged `.cs` files via the pre-commit hook — don't skip it. CI checks the
+whole repository (`dotnet csharpier check .`, workflow `code-gates.yml`).
 
 ## Code style
 
 - `TreatWarningsAsErrors` is enabled — all compiler warnings must be resolved.
+- The build enforces the style rules of `.editorconfig` (`EnforceCodeStyleInBuild`): file-scoped
+  namespaces, namespaces that follow the folder, and naming (`I…` interfaces, PascalCase types,
+  members and constants, `_camelCase` private fields, camelCase parameters and locals). Layout is
+  CSharpier's job. "One type per file" has no built-in analyzer and is a rule for review.
 - Nullable reference types are enabled project-wide.
 - Banned APIs (`src/backend/BannedSymbols.txt`): use `DateTimeOffset` instead of
   `DateTime`; use `Guid.CreateVersion7()` instead of `Guid.NewGuid()`.
@@ -170,3 +209,6 @@ reference nothing of Serilog (enforced by the dependency rules in `ConferenceExa
 `Microsoft.Extensions.ApiDescription.Server`) — no separate script or running instance
 needed. The frontend's TypeScript types are generated from it (see
 `.agents/frontend.md`).
+
+Commit `openapi.json` and the generated types together with the API change: `code-gates.yml`
+rebuilds both and fails on any difference.

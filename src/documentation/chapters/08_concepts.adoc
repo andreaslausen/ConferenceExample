@@ -461,7 +461,7 @@ The following follow from the current, deliberately simple infrastructure. They 
 [[concept-testing]]
 === Testing
 
-* *Aggregates* are tested as plain unit tests in the `*.Domain.UnitTests` projects, with 100 % line coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".
+* *Aggregates* are tested as plain unit tests in the `*.Domain.UnitTests` projects, with 100 % line and branch coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".
 * *Integration event contracts* are tested in `ConferenceExample.ContractTests`, without infrastructure. For every event, both sides are compared field by field (whatever a consumer declares, its publisher has, with the same type and never `null` where the consumer expects a value), and a real aggregate's change is translated and read with the consumer's record.
 * *Everything else* — command and query handlers, repositories, event store, projections, cross-context flows — is covered by the Gherkin acceptance tests which use the real REST API against a MongoDB test container. Assertions on projected state wait for eventual consistency with `Eventually` and check both the database and the GET endpoint.
 * *Structure* is guarded by the architecture tests described above.

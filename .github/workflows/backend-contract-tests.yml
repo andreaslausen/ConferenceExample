@@ -3,6 +3,8 @@ name: Backend Contract Tests
 on:
   pull_request:
     paths:
+      - 'global.json'
+      - '.editorconfig'
       - 'src/backend/**'
       - '.github/workflows/backend-contract-tests.yml'
   workflow_dispatch:
@@ -22,18 +24,18 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '11.0.x'
+          global-json-file: global.json
 
       - name: Cache NuGet packages
         uses: actions/cache@v5
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/packages.lock.json') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
       - name: Restore
-        run: dotnet restore src/backend/Tests/ConferenceExample.ContractTests
+        run: dotnet restore src/backend/Tests/ConferenceExample.ContractTests --locked-mode
 
       - name: Build
         run: dotnet build src/backend/Tests/ConferenceExample.ContractTests --no-restore --configuration Debug

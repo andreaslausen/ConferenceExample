@@ -35,8 +35,8 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 
 - `TreatWarningsAsErrors` is enabled for the backend — resolve all compiler warnings.
 - Nullable reference types are enabled project-wide.
-- Backend tests: unit tests only for the Domain layer (100% coverage, 100% mutation
-  score); integration events between bounded contexts via contract tests; everything else via
+- Backend tests: unit tests only for the Domain layer (100% line and branch coverage,
+  100% mutation score); integration events between bounded contexts via contract tests; everything else via
   Gherkin acceptance tests calling the REST API over HTTP. All use xUnit (+ NSubstitute). Do **not** use FluentAssertions. See `.agents/backend.md`.
 - Bounded contexts hear of each other through integration events only; domain events are private to their context. A new
   or changed integration event needs a contract test. See "Integration events" in `.agents/architecture.md`.
@@ -72,10 +72,10 @@ endpoints and the database changes. `./scripts/pr-facts.sh [base]` collects thes
 
 ## CI
 
-`backend-ci`, `backend-architecture-tests`, `backend-contract-tests`, `backend-acceptance-tests` and `frontend-ci`
-(`.github/workflows/`) run automatically on pull requests (path-filtered to `src/backend/**` /
-`src/frontend/**`). The three backend test workflows can additionally be started manually
-(`workflow_dispatch`).
+The workflows in `.github/workflows/` (all but the `claude*` ones) run automatically on pull
+requests, each filtered to the paths it checks. What the pre-commit hook does locally (formatting,
+documentation) is checked there again, and so are the generated `openapi.json` and frontend types.
+Some can additionally be started manually (`workflow_dispatch`).
 
 ## Load only when relevant
 

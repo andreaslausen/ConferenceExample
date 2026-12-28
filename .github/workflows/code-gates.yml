@@ -1,0 +1,94 @@
+name: Code Gates
+
+on:
+  pull_request:
+    paths:
+      - 'global.json'
+      - 'src/backend/**'
+      - 'src/frontend/package.json'
+      - 'src/frontend/package-lock.json'
+      - 'src/frontend/src/shared/api/**'
+      - 'openapi.json'
+      - '.config/dotnet-tools.json'
+      - '.editorconfig'
+      - '.csharpierrc*'
+      - '.csharpierignore'
+      - '.github/workflows/code-gates.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: C# Formatting
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Check formatting
+        run: |
+          dotnet csharpier check . || {
+            echo "::error::Unformatted files. Run 'dotnet csharpier format .' and commit the result."
+            exit 1
+          }
+
+  api-contract:
+    name: openapi.json & Frontend Types
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/packages.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      # Building the API regenerates openapi.json in the repository root.
+      - name: Build API
+        run: dotnet build src/backend/API/ConferenceExample.API
+
+      - name: openapi.json is up to date
+        run: |
+          git diff --exit-code -- openapi.json || {
+            echo "::error::openapi.json is stale. Run 'dotnet build src/backend/ConferenceExample.sln' and commit it."
+            exit 1
+          }
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: src/frontend
+
+      - name: Frontend API types are up to date
+        run: |
+          npm run generate-api --prefix src/frontend
+          git diff --exit-code -- src/frontend/src/shared/api/openapi.d.ts || {
+            echo "::error::Frontend API types are stale. Run 'npm run generate-api' in src/frontend and commit the result."
+            exit 1
+          }

@@ -2063,7 +2063,7 @@ talk.ClearUncommittedEvents();</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p><strong>Aggregates</strong> are tested as plain unit tests in the <code>*.Domain.UnitTests</code> projects, with 100 % line coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".</p>
+<p><strong>Aggregates</strong> are tested as plain unit tests in the <code>*.Domain.UnitTests</code> projects, with 100 % line and branch coverage and a 100 % mutation score: no infrastructure is needed because behaviour is "calls in, events out" and state is "events in, state out".</p>
 </li>
 <li>
 <p><strong>Integration event contracts</strong> are tested in <code>ConferenceExample.ContractTests</code>, without infrastructure. For every event, both sides are compared field by field (whatever a consumer declares, its publisher has, with the same type and never <code>null</code> where the consumer expects a value), and a real aggregate&#8217;s change is translated and read with the consumer&#8217;s record.</p>
@@ -3153,7 +3153,7 @@ talk.ClearUncommittedEvents();</code></pre>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-25 23:27:01 UTC
+Last updated 2026-12-28 08:52:00 UTC
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>

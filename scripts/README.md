@@ -32,6 +32,19 @@ Starts all development infrastructure containers (MongoDB, Mongo Express).
 
 ---
 
+### `run-mutation-tests.sh`
+
+Runs Stryker.NET for the Domain unit test projects and fails below a mutation score of 100 %. See
+"Mutation tests" in `.agents/backend.md`.
+
+**Usage:**
+```bash
+./scripts/run-mutation-tests.sh            # all projects
+./scripts/run-mutation-tests.sh --list     # show the project names
+```
+
+---
+
 ### `pr-facts.sh`
 
 Collects the facts a pull request description has to state, straight from the diff: added/removed
@@ -43,6 +56,18 @@ endpoints (from `openapi.json`) and database-related changes. The output is raw 
 ```bash
 ./scripts/pr-facts.sh                      # against origin/main
 ./scripts/pr-facts.sh origin/<parent>      # stacked pull request
+```
+
+---
+
+### `run-coverage.sh`
+
+Runs the Domain unit tests and fails if the line or branch coverage of the Domain layer is below 100 %.
+See "Code coverage" in `.agents/backend.md`.
+
+**Usage:**
+```bash
+./scripts/run-coverage.sh
 ```
 
 ---
@@ -65,6 +90,18 @@ Stops all development infrastructure containers **without** removing data.
 - End of workday
 - Temporarily free up system resources
 - Switch between projects
+
+---
+
+### `check-docs.sh`
+
+Builds the architecture documentation and fails if `docs/` is stale (requires Docker). CI runs it in
+`docs-check.yml`.
+
+**Usage:**
+```bash
+./scripts/check-docs.sh
+```
 
 ---
 
@@ -94,6 +131,18 @@ This will delete:
 - All events in MongoDB
 - All data in all containers
 - Docker volumes
+
+---
+
+### `check-vulnerable-packages.sh`
+
+Fails if a NuGet package of the solution has a known vulnerability (needs `jq`). See "Supply chain"
+in `.agents/infrastructure.md`.
+
+**Usage:**
+```bash
+./scripts/check-vulnerable-packages.sh
+```
 
 ---
 

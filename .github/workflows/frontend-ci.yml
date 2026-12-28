@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build
+    name: Lint & Build
     runs-on: ubuntu-latest
 
     steps:
@@ -26,9 +26,16 @@ jobs:
           cache-dependency-path: src/frontend/package-lock.json
 
       - name: Install dependencies
+        id: install
         run: npm ci
         working-directory: src/frontend
 
+      - name: Lint
+        run: npm run lint
+        working-directory: src/frontend
+
+      # Also runs after a failed lint, so one run shows both kinds of errors.
       - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
         working-directory: src/frontend
