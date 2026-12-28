@@ -1,0 +1,81 @@
+# Weekly update pull requests. Related packages are grouped so that one pull request updates them
+# together; what matches no group of its own is collected in "other" if it is a minor or patch update.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    # The solution's directory; the tool manifest in /.config is found from here as well.
+    directory: /src/backend
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      dotnet:
+        patterns:
+          - 'Microsoft.AspNetCore.*'
+          - 'Microsoft.Extensions.*'
+          - 'Microsoft.Bcl.*'
+      serilog:
+        patterns:
+          - 'Serilog*'
+      testing:
+        patterns:
+          - 'xunit*'
+          - 'Microsoft.NET.Test.Sdk'
+          - 'coverlet.*'
+          - 'Reqnroll*'
+          - 'Testcontainers*'
+          - 'TngTech.*'
+          - 'NSubstitute*'
+      other:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /src/frontend
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      radix:
+        patterns:
+          - '@radix-ui/*'
+      dnd-kit:
+        patterns:
+          - '@dnd-kit/*'
+      react:
+        patterns:
+          - 'react'
+          - 'react-dom'
+          - 'react-router*'
+          - '@types/react*'
+      eslint:
+        patterns:
+          - 'eslint*'
+          - '@eslint/*'
+          - 'typescript-eslint'
+          - 'globals'
+      build:
+        patterns:
+          - 'vite'
+          - '@vitejs/*'
+          - 'tailwindcss'
+          - '@tailwindcss/*'
+      other:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns:
+          - '*'

@@ -134,6 +134,18 @@ This will delete:
 
 ---
 
+### `check-vulnerable-packages.sh`
+
+Fails if a NuGet package of the solution has a known vulnerability (needs `jq`). See "Supply chain"
+in `.agents/infrastructure.md`.
+
+**Usage:**
+```bash
+./scripts/check-vulnerable-packages.sh
+```
+
+---
+
 ## Infrastructure Components
 
 ### MongoDB
