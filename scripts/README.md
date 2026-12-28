@@ -93,6 +93,18 @@ Stops all development infrastructure containers **without** removing data.
 
 ---
 
+### `check-docs.sh`
+
+Builds the architecture documentation and fails if `docs/` is stale (requires Docker). CI runs it in
+`docs-check.yml`.
+
+**Usage:**
+```bash
+./scripts/check-docs.sh
+```
+
+---
+
 ### `dev-reset.sh`
 
 **⚠️ DESTRUCTIVE OPERATION** - Resets all development infrastructure and **deletes all data**.
