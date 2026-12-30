@@ -66,7 +66,7 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 ## Pull requests
 
 Describe every pull request with `.github/pull_request_template.md`, in German. Beside what and why it states at a glance the new
-handlers (command handlers with the domain events they end in), the new and changed domain events, the changed API
+handlers (command handlers with the domain events they end in), the new and changed domain events and integration events, the changed API
 endpoints and the database changes. `./scripts/pr-facts.sh [base]` collects these facts from the diff;
 `.claude/skills/pr-description/SKILL.md` describes how to turn them into the description.
 

@@ -31,6 +31,14 @@ Gestapelt auf #<Nr> (nur bei gestapelten PRs, sonst Zeile löschen)
 |---|---|---|---|
 | `…Event` | `…` | neu | `…EventHandler` |
 
+### Integration Events
+
+<!-- Neue, geänderte und entfernte Verträge zwischen den Bounded Contexts, je Event eine Zeile mit Version. Bricht es einen Consumer? -->
+
+| Event (mit Version) | Publisher | Consumer | Änderung | Details |
+|---|---|---|---|---|
+| `….….v1` | … | … | neu | … |
+
 ### API
 
 <!-- Konkrete Endpunkte: neu, geändert (was genau: Status, Parameter, Felder), entfernt. Bricht es bestehende Clients? -->

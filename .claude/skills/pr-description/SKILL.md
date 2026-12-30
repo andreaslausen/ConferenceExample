@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: Write the description of a pull request for this repository from the PR template. Use whenever you create or update a pull request, or are asked to describe a branch's changes. It makes sure the description lists, at a glance, the new handlers (command handlers linked to the domain events they end in), the new and changed domain events, the changed API endpoints and the database changes.
+description: Write the description of a pull request for this repository from the PR template. Use whenever you create or update a pull request, or are asked to describe a branch's changes. It makes sure the description lists, at a glance, the new handlers (command handlers linked to the domain events they end in), the new and changed domain events and integration events, the changed API endpoints and the database changes.
 ---
 
 # PR description
@@ -10,8 +10,9 @@ functional description (what and why) the reader wants to see **at a glance**:
 
 1. which **handlers** are new (command handlers together with the domain events they result in),
 2. which **domain events** are new or changed,
-3. which **API endpoints** changed (concretely: method and path),
-4. what changed in the **database**.
+3. which **integration events** (the contracts between bounded contexts) are new, changed or removed,
+4. which **API endpoints** changed (concretely: method and path),
+5. what changed in the **database**.
 
 Write the description in German, like the existing pull requests. Names of types, endpoints and collections stay as in the code.
 
@@ -25,7 +26,8 @@ Write the description in German, like the existing pull requests. Names of types
    ```
 
    The script lists added/removed handlers (Command, Query, Event), added/changed/removed domain events, the
-   command handler → event link, added/removed/changed endpoints (compares `openapi.json` with the base) and
+   command handler → event link, added/changed/removed integration events with their publisher and consumers,
+   added/removed/changed endpoints (compares `openapi.json` with the base) and
    the database-related lines of the diff. It is raw material. **Verify it against the code** and fill the gaps:
 
    - *Command → events*: read the handler, the aggregate method it calls and the events that method raises
@@ -34,6 +36,11 @@ Write the description in German, like the existing pull requests. Names of types
      (see "CQRS"); fix that instead of describing it.
    - *Event handlers*: say in the "Verarbeitet von" column which handler reacts to an event, and in the handler table what it does
      (projection into which read model, reaction in another bounded context).
+   - *Integration events*: one row per event type including its version. A change to the published record or to a
+     consumer's copy (`IntegrationEvents/Published`, `IntegrationEvents/Consumed`) is a change; also check the
+     translator (`*IntegrationEventTranslator`) for an event that is now published in other cases, which the script
+     does not see. Say what changed (field, version, consumer) and mention a change that can break a consumer (removed
+     or renamed field, new version) as such.
    - *Endpoints*: for each "changed" endpoint say what exactly changed (status code, parameter, request or response
      field). Mention a change that can break an existing client (e.g. `204` → `202`, a removed or renamed field) as such.
      `git diff origin/main -- openapi.json` shows the details. If the API was changed and `openapi.json` is unchanged,
@@ -49,8 +56,9 @@ Write the description in German, like the existing pull requests. Names of types
 
    - Keep every section and every table heading. A section that does not apply gets "keine" (e.g. "Handler: keine neuen
      Handler") instead of being removed.
-   - One row per handler, event, endpoint and collection. Do not leave the placeholder rows (`…`) in.
-   - Do not list every touched file; the facts are about handlers, events, endpoints and the database.
+   - One row per handler, domain event, integration event, endpoint and collection. Do not leave the placeholder rows (`…`) in.
+   - Do not list every touched file; the facts are about handlers, domain and integration events,
+     endpoints and the database.
    - "Tests" only states what was really run, with its result.
    - A stacked PR starts with "Gestapelt auf #<Nr>"; any other PR drops that line.
 
@@ -76,6 +84,12 @@ Illustrative (taken from the request/confirm withdrawal change); fill in your ow
 |---|---|---|---|
 | `TalkWithdrawalRequestedEvent` | Talk | neu | `TalkWithdrawalRequestedEventHandler` (Conference) |
 | `TalkWithdrawnFromConferenceEvent` | Talk | geändert (neues optionales Feld `RequestId`) | `TalkWithdrawnFromConferenceEventHandler` (Talk, Conference) |
+
+### Integration Events
+
+| Event (mit Version) | Publisher | Consumer | Änderung | Details |
+|---|---|---|---|---|
+| `talk.submission-withdrawal-requested.v1` | Talk | Conference | neu | `TalkId`, `ConferenceId`, `RequestId` |
 
 ### API
 

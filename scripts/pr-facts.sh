@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Collects the facts every pull request description has to state, straight from the diff:
-# new/removed handlers, new/changed domain events, changed API endpoints and database changes.
+# new/removed handlers, new/changed domain and integration events, changed API endpoints and database changes.
 #
 # Usage: ./scripts/pr-facts.sh [base-ref]      (default: origin/main; for a stacked PR pass its parent branch)
 #
@@ -69,6 +69,38 @@ EVENTS=$(
   done
 )
 echo "${EVENTS:-(no domain event added, changed or removed)}"
+echo
+# ── Integration events ─────────────────────────────────────────────────────────
+echo "## Integration events"
+CONTRACT_RE='/IntegrationEvents/(Published|Consumed)/[A-Za-z0-9]+\.cs$'
+# Lines "<status> <Published|Consumed> <context> <event type>"; a moved file counts as removed and new.
+CONTRACTS=$(
+  git diff --name-status --no-renames "$MERGE_BASE" -- "$BACKEND" |
+    while IFS=$'\t' read -r status file; do
+      grep -q -E "$CONTRACT_RE" <<<"$file" || continue
+      if [ "$status" = D ]; then content=$(git show "$MERGE_BASE:$file"); else content=$(cat "$file"); fi
+      type=$(sed -n 's/.*EventType => "\([^"]*\)".*/\1/p' <<<"$content")
+      [ -z "$type" ] && continue
+      case $status in A) label="new    " ;; D) label="removed" ;; *) label="changed" ;; esac
+      side=$(sed -E 's#.*/IntegrationEvents/([A-Za-z]+)/.*#\1#' <<<"$file")
+      context=$(cut -d/ -f3 <<<"$file")
+      printf '%s\t%s\t%s\t%s\n' "$label" "$side" "$context" "$type"
+    done
+)
+contexts_of() { # <Published|Consumed> <event type>: the contexts that declare it now
+  { grep -r -l -F "EventType => \"$2\"" "$BACKEND" --include='*.cs' || true; } |
+    { grep "/IntegrationEvents/$1/" || true; } | cut -d/ -f3 | sort -u | paste -sd, -
+}
+if [ -z "$CONTRACTS" ]; then
+  echo "(no integration event contract added, changed or removed)"
+else
+  while IFS= read -r type; do
+    publisher=$(contexts_of Published "$type")
+    consumers=$(contexts_of Consumed "$type")
+    echo "$type   publisher: ${publisher:--}   consumers: ${consumers:--}"
+    awk -F'\t' -v type="$type" '$4 == type { print "  " $1 "  " $2 " (" $3 ")" }' <<<"$CONTRACTS"
+  done < <(cut -f4 <<<"$CONTRACTS" | sort -u)
+fi
 echo
 echo "## Command handlers that were added or changed -> domain events (read from the aggregate methods they call; verify)"
 CMD_FILES=$({ changed A "$BACKEND"; changed M "$BACKEND"; } | grep -E '/[A-Za-z0-9]+CommandHandler\.cs$' | grep -v -E '/I[A-Z][A-Za-z0-9]*\.cs$|Tests' | sort -u || true)
