@@ -58,6 +58,9 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   tokens, e-mail addresses or whole commands; command, query and event handlers are logged by the
   `HandlerLoggingProxy`, not by hand. Serilog is referenced by the API only. See "Logging" in
   `.agents/backend.md`.
+- A relevant architecture decision (there was a real alternative, and later changes have to
+  follow it) gets an ADR in `src/documentation/chapters/09_architecture_decisions.adoc`, in the
+  same pull request. See `.agents/documentation.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
   see "UI texts" in `.agents/frontend.md`.
 
