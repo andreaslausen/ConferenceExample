@@ -229,9 +229,12 @@ What others are meant to know is published as integration events (ADR-9, arc42 c
   throw a `NotProjectedYetException` so that it is retried (logged as a warning at first, not as an error).
 - The two dispatchers run in parallel. A document that handlers of both change needs optimistic concurrency
   (`TalkSubmissionDocument.Revision`; `Update` throws a `ConcurrencyException`, the delivery is retried).
-- Every message about a submission carries its `SubmissionVersion`: a talk can be submitted again after a withdrawal, and events
-  can be delivered again at any time. Consumers look the document up with `AnsweredSubmission.GetAnswered`. For the same reason
-  a new `ConferenceTalkDocument` starts at the stream version of its registration, so older domain events are dropped.
+- Every message about a submission says which one it is about: a talk can be submitted again after a withdrawal, and events
+  can be delivered again at any time. The submission itself, the conference's answer to it, its decision and its schedule carry
+  the `SubmissionVersion`; consumers of those answers look the document up with `AnsweredSubmission.GetAnswered`. The
+  withdrawal request and its two answers carry the `RequestId` of the request instead, and the aggregates ignore one they
+  have dealt with. For the same reason a new `ConferenceTalkDocument` starts at the stream version of its registration, so
+  older domain events are dropped.
 
 ## Authentication & authorization
 

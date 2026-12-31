@@ -4,8 +4,10 @@ using ConferenceExample.Talk.Persistence.Projections;
 namespace ConferenceExample.Talk.Persistence.IntegrationEventHandlers;
 
 /// <summary>
-/// Finds the submission document a message of the Conference BC is about. Every such message names
-/// the submission, as a talk can be submitted to the same conference again after it was withdrawn.
+/// Finds the submission document a message of the Conference BC is about. These messages name the
+/// submission, as a talk can be submitted to the same conference again after it was withdrawn. The
+/// answers to a withdrawal request name the request instead and go to the talk itself (see
+/// <see cref="TalkWithdrawalAnswer"/>).
 /// </summary>
 internal static class AnsweredSubmission
 {
