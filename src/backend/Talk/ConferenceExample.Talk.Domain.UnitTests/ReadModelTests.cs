@@ -109,4 +109,64 @@ public class ReadModelTests
         Assert.Equal("Conference is not accepting talk submissions.", readModel.Reason);
         Assert.Equal("NotAcceptingSubmissions", readModel.ReasonCode);
     }
+
+    [Fact]
+    public void TalkReadModel_Constructor_InitializesOptionalDetails()
+    {
+        var invited = new List<Guid> { Guid.CreateVersion7() };
+
+        var readModel = new TalkReadModel(
+            Guid.CreateVersion7(),
+            "Title",
+            "Abstract",
+            Guid.CreateVersion7(),
+            [],
+            [],
+            0,
+            invited,
+            "German",
+            "Expert",
+            "Notes"
+        );
+
+        Assert.Equal(invited, readModel.InvitedSpeakerIds);
+        Assert.Equal("German", readModel.Language);
+        Assert.Equal("Expert", readModel.Level);
+        Assert.Equal("Notes", readModel.OrganizerNotes);
+    }
+
+    [Fact]
+    public void TalkSubmissionReadModel_Constructor_InitializesDecisionAndWithdrawalDetails()
+    {
+        var decisionChangedAt = DateTimeOffset.UtcNow;
+        var scheduleChangedAt = decisionChangedAt.AddHours(1);
+        var withdrawalRefusedAt = decisionChangedAt.AddHours(2);
+
+        var readModel = new TalkSubmissionReadModel(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            nameof(SubmissionStatus.Accepted),
+            null,
+            null,
+            decisionChangedAt,
+            "Title",
+            "Abstract",
+            [],
+            null,
+            null,
+            null,
+            "Great talk",
+            decisionChangedAt,
+            scheduleChangedAt,
+            true,
+            withdrawalRefusedAt
+        );
+
+        Assert.Equal("Great talk", readModel.DecisionReason);
+        Assert.Equal(decisionChangedAt, readModel.DecisionChangedAt);
+        Assert.Equal(scheduleChangedAt, readModel.ScheduleChangedAt);
+        Assert.True(readModel.WithdrawalRequested);
+        Assert.Equal(withdrawalRefusedAt, readModel.WithdrawalRefusedAt);
+    }
 }

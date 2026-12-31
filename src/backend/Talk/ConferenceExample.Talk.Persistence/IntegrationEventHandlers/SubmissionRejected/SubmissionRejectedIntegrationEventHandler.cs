@@ -21,7 +21,7 @@ public class SubmissionRejectedIntegrationEventHandler(TalkSubmissionStatusUpdat
             message.ConferenceId,
             storedEvent.Version,
             SubmissionStatus.Failed,
-            submissionVersion: message.SubmissionVersion,
+            message.SubmissionVersion,
             reason: message.Reason,
             reasonCode: message.ReasonCode
         );

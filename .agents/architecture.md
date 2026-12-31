@@ -226,7 +226,12 @@ What others are meant to know is published as integration events (ADR-9, arc42 c
 - **Publishing without a domain event** is for answering about something the context does not have
   (`IIntegrationEventPublisher`, with a `DeterministicMessageId` so a redelivery publishes nothing new).
 - Domain and integration events are delivered independently: a consumer may get an answer before its own projection exists;
-  throw so that it is retried.
+  throw a `NotProjectedYetException` so that it is retried (logged as a warning at first, not as an error).
+- The two dispatchers run in parallel. A document that handlers of both change needs optimistic concurrency
+  (`TalkSubmissionDocument.Revision`; `Update` throws a `ConcurrencyException`, the delivery is retried).
+- Every message about a submission carries its `SubmissionVersion`: a talk can be submitted again after a withdrawal, and events
+  can be delivered again at any time. Consumers look the document up with `AnsweredSubmission.GetAnswered`. For the same reason
+  a new `ConferenceTalkDocument` starts at the stream version of its registration, so older domain events are dropped.
 
 ## Authentication & authorization
 

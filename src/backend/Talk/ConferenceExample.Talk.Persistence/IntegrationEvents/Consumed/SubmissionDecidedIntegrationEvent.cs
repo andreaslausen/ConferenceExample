@@ -8,6 +8,7 @@ namespace ConferenceExample.Talk.Persistence.IntegrationEvents.Consumed;
 public record SubmissionDecidedIntegrationEvent(
     Guid ConferenceId,
     Guid TalkId,
+    long SubmissionVersion,
     string Decision,
     string? Reason
 ) : IIntegrationEvent

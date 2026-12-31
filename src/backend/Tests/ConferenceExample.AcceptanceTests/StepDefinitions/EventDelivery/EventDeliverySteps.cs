@@ -33,7 +33,8 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     private static readonly Lock SubscribeLock = new();
     private static readonly HashSet<string> SubscribedEventTypes = [];
 
-    private bool _deliveryStopped;
+    private bool _domainDeliveryStopped;
+    private bool _integrationDeliveryStopped;
 
     [AfterScenario]
     public async Task LeaveDeliveryRunning()
@@ -42,17 +43,31 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
         FailingTitleSubscriber.Disarm();
         FailingIntegrationSubscriber.Disarm();
 
-        if (_deliveryStopped)
-            await StartDelivery();
+        await StartDelivery();
     }
 
     [Given("event delivery is down")]
     public async Task GivenEventDeliveryIsDown()
     {
-        await Dispatcher.StopAsync(CancellationToken.None);
+        await GivenDeliveryOfDomainEventsIsDown();
         await IntegrationDispatcher.StopAsync(CancellationToken.None);
-        _deliveryStopped = true;
+        _integrationDeliveryStopped = true;
     }
+
+    [Given("only the delivery of domain events is down")]
+    public async Task GivenDeliveryOfDomainEventsIsDown()
+    {
+        await Dispatcher.StopAsync(CancellationToken.None);
+        _domainDeliveryStopped = true;
+    }
+
+    [Given("the decision and the withdrawal request are projected at the same time")]
+    public void GivenTheDecisionAndTheWithdrawalRequestAreProjectedAtTheSameTime() =>
+        AcceptanceTestEnvironment.Factory.SubmissionWriteRace.Arm();
+
+    [Then("both projections have met")]
+    public void ThenBothProjectionsHaveMet() =>
+        Assert.True(AcceptanceTestEnvironment.Factory.SubmissionWriteRace.Happened);
 
     [Given("the next delivery of a speaker profile event fails")]
     public void GivenTheNextDeliveryOfASpeakerProfileEventFails()
@@ -93,6 +108,13 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
             AcceptanceTestEnvironment.Factory.Services.GetRequiredService<MongoDbIntegrationEventLog>()
         );
 
+    [When("the delivery of every waiting integration event has already failed {int} times")]
+    public Task WhenTheDeliveryHasAlreadyFailed(int attempts) =>
+        IntegrationEventLog.UpdateManyAsync(
+            e => e.DispatchedAt == null,
+            Builders<OutboxEntry>.Update.Set(e => e.Attempts, attempts)
+        );
+
     [Given("the next projection of a new submission fails")]
     public void GivenTheNextProjectionOfANewSubmissionFails() =>
         AcceptanceTestEnvironment.Factory.SubmissionProjectionFault.ArmForNextSubmission();
@@ -110,11 +132,7 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
         AcceptanceTestEnvironment.Factory.SpeakerReplicationFault.Stop();
 
     [When("event delivery is restarted")]
-    public async Task WhenEventDeliveryIsRestarted()
-    {
-        await StartDelivery();
-        _deliveryStopped = false;
-    }
+    public Task WhenEventDeliveryIsRestarted() => StartDelivery();
 
     [When("every event is delivered again")]
     public async Task WhenEveryEventIsDeliveredAgain()
@@ -141,6 +159,16 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
             await IntegrationEventLog.CountDocumentsAsync(e => e.DispatchedAt == null)
         );
     }
+
+    [Then("no integration events are waiting for delivery")]
+    public Task ThenNoIntegrationEventsAreWaitingForDelivery() =>
+        Eventually.Succeeds(
+            async () =>
+                await IntegrationEventLog.CountDocumentsAsync(e => e.DispatchedAt == null) == 0
+                    ? new object()
+                    : null,
+            "All integration events being delivered"
+        );
 
     [Then("no events are waiting for delivery in the outbox")]
     public async Task ThenNoEventsAreWaitingForDelivery()
@@ -242,10 +270,16 @@ public class EventDeliverySteps(HttpClient httpClient, ScenarioState state)
     private static IMongoCollection<OutboxEntry> IntegrationEventLog =>
         Database.GetCollection<OutboxEntry>(MongoDbIntegrationEventLog.IntegrationCollectionName);
 
-    private static async Task StartDelivery()
+    // Only what was stopped: starting a running dispatcher would deliver everything twice.
+    private async Task StartDelivery()
     {
-        await Dispatcher.StartAsync(CancellationToken.None);
-        await IntegrationDispatcher.StartAsync(CancellationToken.None);
+        if (_domainDeliveryStopped)
+            await Dispatcher.StartAsync(CancellationToken.None);
+        if (_integrationDeliveryStopped)
+            await IntegrationDispatcher.StartAsync(CancellationToken.None);
+
+        _domainDeliveryStopped = false;
+        _integrationDeliveryStopped = false;
     }
 
     private static async Task DeliverAgain(

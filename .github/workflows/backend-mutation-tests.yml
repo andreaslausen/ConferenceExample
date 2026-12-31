@@ -1,0 +1,76 @@
+name: Backend Mutation Tests
+
+on:
+  pull_request:
+    paths:
+      - 'global.json'
+      - 'src/backend/**/*.Domain/**'
+      - 'src/backend/**/*.Domain.UnitTests/**'
+      - 'src/backend/Directory.*.props'
+      - 'stryker-config.json'
+      - 'scripts/run-mutation-tests.sh'
+      - '.config/dotnet-tools.json'
+      - '.github/workflows/backend-mutation-tests.yml'
+  # Safety net for changes the path filter does not catch, such as a new SDK.
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  discover:
+    name: Find projects
+    runs-on: ubuntu-latest
+    outputs:
+      projects: ${{ steps.find.outputs.projects }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: find
+        run: |
+          names=$(./scripts/run-mutation-tests.sh --list)
+          echo "projects=$(jq -R . <<<"$names" | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  mutate:
+    name: ${{ matrix.project }}
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.discover.outputs.projects) }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/packages.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Mutation tests
+        run: ./scripts/run-mutation-tests.sh "${{ matrix.project }}"
+
+      # Also after a failure: the report shows the surviving mutants.
+      - name: Upload mutation report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report-${{ matrix.project }}
+          path: src/backend/**/StrykerOutput/**/reports/
+          if-no-files-found: warn

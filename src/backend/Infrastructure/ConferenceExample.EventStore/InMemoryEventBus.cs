@@ -64,7 +64,13 @@ public partial class InMemoryEventBus : IEventBus
             {
                 // Logged here, one line per handler, because the AggregateException below only
                 // reaches the dispatcher as a single failure.
-                LogHandlerFailed(_logger, ex, storedEvent.EventType, storedEvent.Id);
+                LogHandlerFailed(
+                    _logger,
+                    DeliveryFailure.LevelOf(ex),
+                    ex,
+                    storedEvent.EventType,
+                    storedEvent.Id
+                );
                 failures.Add(ex);
             }
         }
@@ -78,12 +84,10 @@ public partial class InMemoryEventBus : IEventBus
         }
     }
 
-    [LoggerMessage(
-        Level = LogLevel.Error,
-        Message = "A handler failed for {EventType} {StoredEventId}"
-    )]
+    [LoggerMessage(Message = "A handler failed for {EventType} {StoredEventId}")]
     private static partial void LogHandlerFailed(
         ILogger logger,
+        LogLevel level,
         Exception exception,
         string eventType,
         Guid storedEventId

@@ -3,7 +3,11 @@ name: Backend CI
 on:
   pull_request:
     paths:
+      - 'global.json'
+      - '.editorconfig'
       - 'src/backend/**'
+      - '.config/dotnet-tools.json'
+      - 'scripts/run-coverage.sh'
       - '.github/workflows/backend-ci.yml'
 
 concurrency:
@@ -16,28 +20,46 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.x'
+          global-json-file: global.json
 
       - name: Cache NuGet packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/packages.lock.json') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
       - name: Restore
-        run: dotnet restore src/backend/ConferenceExample.sln
+        run: dotnet restore src/backend/ConferenceExample.sln --locked-mode
 
       - name: Build
         run: dotnet build src/backend/ConferenceExample.sln --no-restore --configuration Release
 
-      - name: Test
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Test with coverage (Domain layer, 100 % line and branch coverage)
+        run: ./scripts/run-coverage.sh
+        env:
+          CONFIGURATION: Release
+          NO_BUILD: 'true'
+
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
         run: |
-          find src/backend -name "*.UnitTests.csproj" \
-            | xargs -I{} dotnet test {} --no-build --configuration Release
+          summary=TestResults/coverage/report/SummaryGithub.md
+          if [ -f "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: TestResults/coverage/report
+          if-no-files-found: ignore

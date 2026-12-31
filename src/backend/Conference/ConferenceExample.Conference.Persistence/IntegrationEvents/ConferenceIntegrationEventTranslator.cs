@@ -83,13 +83,19 @@ public static class ConferenceIntegrationEventTranslator
                     );
                     break;
                 case TalkAcceptedEvent e:
-                    messages.Add(Decision(e, e.TalkId, TalkStatus.Accepted, null, version));
+                    messages.Add(
+                        Decision(conference, e, e.TalkId, TalkStatus.Accepted, null, version)
+                    );
                     break;
                 case TalkRejectedEvent e:
-                    messages.Add(Decision(e, e.TalkId, TalkStatus.Rejected, e.Reason, version));
+                    messages.Add(
+                        Decision(conference, e, e.TalkId, TalkStatus.Rejected, e.Reason, version)
+                    );
                     break;
                 case TalkWaitlistedEvent e:
-                    messages.Add(Decision(e, e.TalkId, TalkStatus.Waitlisted, null, version));
+                    messages.Add(
+                        Decision(conference, e, e.TalkId, TalkStatus.Waitlisted, null, version)
+                    );
                     break;
                 case TalkSubmissionWithdrawnEvent e:
                     messages.Add(
@@ -138,12 +144,13 @@ public static class ConferenceIntegrationEventTranslator
 
         foreach (var (talkId, (scheduled, version)) in scheduleChanges)
         {
-            var talk = conference.Talks.Single(t => t.Id.Value == (GuidV7)talkId);
+            var talk = TalkOf(conference, talkId);
             messages.Add(
                 Message(
                     new SubmissionScheduleChangedIntegrationEvent(
                         scheduled.AggregateId,
                         talkId,
+                        SubmissionOf(talk, scheduled),
                         talk.Slot?.Start,
                         talk.Slot?.End,
                         talk.Room?.Name.Value
@@ -159,6 +166,7 @@ public static class ConferenceIntegrationEventTranslator
     }
 
     private static StoredEvent Decision(
+        ConferenceAggregate conference,
         IDomainEvent domainEvent,
         Guid talkId,
         TalkStatus decision,
@@ -169,12 +177,19 @@ public static class ConferenceIntegrationEventTranslator
             new SubmissionDecidedIntegrationEvent(
                 domainEvent.AggregateId,
                 talkId,
+                SubmissionOf(TalkOf(conference, talkId), domainEvent),
                 decision.ToString(),
                 reason
             ),
             domainEvent,
             version
         );
+
+    private static Talk TalkOf(ConferenceAggregate conference, Guid talkId) =>
+        conference.Talks.Single(t => t.Id.Value == (GuidV7)talkId);
+
+    private static long SubmissionOf(Talk talk, IDomainEvent source) =>
+        Required(talk.Submission?.Value, source);
 
     private static StoredEvent Message<TEvent>(
         TEvent integrationEvent,

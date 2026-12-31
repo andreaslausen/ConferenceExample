@@ -43,6 +43,14 @@ public class TalkSubmissionDocument
     [BsonElement("submissionVersion")]
     public long? SubmissionVersion { get; set; }
 
+    /// <summary>
+    /// Counts the writes to this document. The talk's own events and the conference's messages are
+    /// delivered in parallel and both change it, so a write only succeeds on the state it was based
+    /// on (see <see cref="ITalkSubmissionDocumentRepository.Update"/>).
+    /// </summary>
+    [BsonElement("revision")]
+    public long Revision { get; set; }
+
     [BsonElement("status")]
     public string Status { get; set; } = string.Empty;
 

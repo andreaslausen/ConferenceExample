@@ -106,7 +106,19 @@ public class MongoDbTalkSubmissionReadModelRepository
 
     public async Task Update(TalkSubmissionDocument document)
     {
-        var filter = Builders<TalkSubmissionDocument>.Filter.Eq(s => s.Id, document.Id);
-        _ = await _collection.ReplaceOneAsync(filter, document);
+        var readRevision = document.Revision;
+        document.Revision = readRevision + 1;
+
+        var result = await _collection.ReplaceOneAsync(
+            s => s.Id == document.Id && s.Revision == readRevision,
+            document
+        );
+
+        if (result.MatchedCount == 0)
+        {
+            throw new ConcurrencyException(
+                $"Submission {document.Id} has been changed since revision {readRevision} was read."
+            );
+        }
     }
 }

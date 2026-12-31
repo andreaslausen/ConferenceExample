@@ -22,6 +22,9 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
     /// <summary>Lets a scenario break the projection of its next submission.</summary>
     public SubmissionProjectionFault SubmissionProjectionFault { get; } = new();
 
+    /// <summary>Lets a scenario have two contexts' events change a submission at the same time.</summary>
+    public SubmissionWriteRace SubmissionWriteRace { get; } = new();
+
     /// <summary>Lets a scenario hold back the Conference context's copy of the speakers.</summary>
     public SpeakerReplicationFault SpeakerReplicationFault { get; } = new();
 
@@ -72,7 +75,8 @@ public class AcceptanceTestWebApplicationFactory(string mongoConnectionString)
             services.AddScoped<ITalkSubmissionDocumentRepository>(
                 provider => new FaultInjectingTalkSubmissionDocumentRepository(
                     provider.GetRequiredService<MongoDbTalkSubmissionReadModelRepository>(),
-                    SubmissionProjectionFault
+                    SubmissionProjectionFault,
+                    SubmissionWriteRace
                 )
             );
 

@@ -163,6 +163,54 @@ Feature: Withdrawing a talk submission
     Then the withdrawal is accepted with status 202
     And the submission is eventually withdrawn
 
+  Scenario: A decision that is projected at the same time as a withdrawal request is not lost
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    Given event delivery is down
+    And the decision and the withdrawal request are projected at the same time
+    When the organizer accepts the talk
+    And the speaker withdraws the submission
+    And event delivery is restarted
+    Then no events are waiting for delivery in the outbox
+    And both projections have met
+    And the API logged failed deliveries as warnings only
+    And the submission eventually has status Accepted
+    And the submission is not awaiting withdrawal
+    And the submission says that the withdrawal was refused
+
+  Scenario: Delivering all events again does not apply an earlier submission's outcome to a new one
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When the organizer accepts the talk and schedules it in the room "Main Hall"
+    Then the submission eventually shows the time slot and the room "Main Hall"
+    When the organizer rejects the talk
+    Then the submission eventually has status Rejected
+    When the speaker withdraws the submission
+    Then the submission is eventually withdrawn
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    When every event is delivered again
+    Then no events are waiting for delivery in the outbox
+    And the submission eventually has status Submitted
+    And the submission has no time and room yet
+
+  Scenario: A late decision on a withdrawn submission does not show up on the next one
+    When the speaker submits the talk to the conference
+    Then the submission eventually has status Submitted
+    And the conference has the talk with the speaker name "Jane Doe"
+    Given only the delivery of domain events is down
+    When the organizer rejects the talk
+    And the speaker withdraws the submission
+    Then no integration events are waiting for delivery
+    And the conference eventually no longer has the talk
+    When the speaker submits the talk to the conference
+    Then the submission is accepted with status 202
+    And the conference has the talk with the speaker name "Jane Doe"
+    When event delivery is restarted
+    Then no events are waiting for delivery in the outbox
+    And the conference talks eventually show the talk "Introduction to DDD" as Submitted without a reason
+    And the submission eventually has status Submitted
+
   Scenario: Delivering all events again does not take out a talk that was submitted again
     When the speaker submits the talk to the conference
     Then the submission eventually has status Submitted

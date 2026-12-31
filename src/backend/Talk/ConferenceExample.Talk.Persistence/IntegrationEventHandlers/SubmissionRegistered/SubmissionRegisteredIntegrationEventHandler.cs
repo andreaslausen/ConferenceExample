@@ -21,7 +21,7 @@ public class SubmissionRegisteredIntegrationEventHandler(TalkSubmissionStatusUpd
             message.ConferenceId,
             storedEvent.Version,
             SubmissionStatus.Submitted,
-            submissionVersion: message.SubmissionVersion
+            message.SubmissionVersion
         );
     }
 }

@@ -3,6 +3,8 @@ name: Backend Architecture Tests
 on:
   pull_request:
     paths:
+      - 'global.json'
+      - '.editorconfig'
       - 'src/backend/**'
       - '.github/workflows/backend-architecture-tests.yml'
   workflow_dispatch:
@@ -17,23 +19,23 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.x'
+          global-json-file: global.json
 
       - name: Cache NuGet packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/backend/**/packages.lock.json') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
       - name: Restore
-        run: dotnet restore src/backend/Tests/ConferenceExample.ArchitectureTests
+        run: dotnet restore src/backend/Tests/ConferenceExample.ArchitectureTests --locked-mode
 
       - name: Build
         run: dotnet build src/backend/Tests/ConferenceExample.ArchitectureTests --no-restore --configuration Debug

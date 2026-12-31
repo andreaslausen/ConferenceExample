@@ -1,0 +1,26 @@
+name: Documentation Check
+
+on:
+  pull_request:
+    paths:
+      - 'src/documentation/**'
+      - 'docs/**'
+      - 'build-docs.sh'
+      - 'scripts/check-docs.sh'
+      - '.github/workflows/docs-check.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: docs/ Is Up To Date
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and compare
+        run: ./scripts/check-docs.sh

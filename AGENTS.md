@@ -35,8 +35,8 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 
 - `TreatWarningsAsErrors` is enabled for the backend — resolve all compiler warnings.
 - Nullable reference types are enabled project-wide.
-- Backend tests: unit tests only for the Domain layer (100% coverage, 100% mutation
-  score); integration events between bounded contexts via contract tests; everything else via
+- Backend tests: unit tests only for the Domain layer (100% line and branch coverage,
+  100% mutation score); integration events between bounded contexts via contract tests; everything else via
   Gherkin acceptance tests calling the REST API over HTTP. All use xUnit (+ NSubstitute). Do **not** use FluentAssertions. See `.agents/backend.md`.
 - Bounded contexts hear of each other through integration events only; domain events are private to their context. A new
   or changed integration event needs a contract test. See "Integration events" in `.agents/architecture.md`.
@@ -60,22 +60,25 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
   tokens, e-mail addresses or whole commands; command, query and event handlers are logged by the
   `HandlerLoggingProxy`, not by hand. Serilog is referenced by the API only. See "Logging" in
   `.agents/backend.md`.
+- A relevant architecture decision (there was a real alternative, and later changes have to
+  follow it) gets an ADR in `src/documentation/chapters/09_architecture_decisions.adoc`, in the
+  same pull request. See `.agents/documentation.md`.
 - No prophylactic explanatory or help texts in the UI. Add such text only when explicitly asked;
   see "UI texts" in `.agents/frontend.md`.
 
 ## Pull requests
 
 Describe every pull request with `.github/pull_request_template.md`, in German. Beside what and why it states at a glance the new
-handlers (command handlers with the domain events they end in), the new and changed domain events, the changed API
+handlers (command handlers with the domain events they end in), the new and changed domain events and integration events, the changed API
 endpoints and the database changes. `./scripts/pr-facts.sh [base]` collects these facts from the diff;
 `.claude/skills/pr-description/SKILL.md` describes how to turn them into the description.
 
 ## CI
 
-`backend-ci`, `backend-architecture-tests`, `backend-contract-tests`, `backend-acceptance-tests` and `frontend-ci`
-(`.github/workflows/`) run automatically on pull requests (path-filtered to `src/backend/**` /
-`src/frontend/**`). The three backend test workflows can additionally be started manually
-(`workflow_dispatch`).
+The workflows in `.github/workflows/` (all but the `claude*` ones) run automatically on pull
+requests, each filtered to the paths it checks. What the pre-commit hook does locally (formatting,
+documentation) is checked there again, and so are the generated `openapi.json` and frontend types.
+Some can additionally be started manually (`workflow_dispatch`).
 
 ## Load only when relevant
 

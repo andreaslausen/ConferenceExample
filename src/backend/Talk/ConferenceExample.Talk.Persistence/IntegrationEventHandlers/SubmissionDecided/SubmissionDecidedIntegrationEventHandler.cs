@@ -22,6 +22,7 @@ public class SubmissionDecidedIntegrationEventHandler(TalkSubmissionStatusUpdate
             message.ConferenceId,
             storedEvent.Version,
             ToStatus(message.Decision),
+            message.SubmissionVersion,
             decisionReason: message.Reason
         );
     }
