@@ -13,5 +13,9 @@ the explicit request to commit, push and create that pull request. Talk to the u
    go with `AskUserQuestion`, each with your recommendation. If something new comes up later, ask again instead of
    guessing.
 3. Implement on a branch of its own and run the tests.
-4. Create the pull request as the `pr-description` skill says, with `Closes #$ARGUMENTS` in it, so that merging
+4. If you notice something worth investigating that this issue does not need, such as a bug, do not fix it here:
+   open a new issue for it, unless an open or closed one already covers it. Only for concrete findings, not for
+   matters of taste. Say what you saw, where, and whether you verified it. The repository is public, so tell me
+   about a security vulnerability instead of filing it. Name the new issues in your final message.
+5. Create the pull request as the `pr-description` skill says, with `Closes #$ARGUMENTS` in it, so that merging
    closes the issue.
