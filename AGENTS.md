@@ -36,8 +36,10 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 - `TreatWarningsAsErrors` is enabled for the backend — resolve all compiler warnings.
 - Nullable reference types are enabled project-wide.
 - Backend tests: unit tests only for the Domain layer (100% line and branch coverage,
-  100% mutation score); everything else via Gherkin acceptance tests calling the REST API over HTTP. Both
-  use xUnit + NSubstitute. Do **not** use FluentAssertions. See `.agents/backend.md`.
+  100% mutation score); integration events between bounded contexts via contract tests; everything else via
+  Gherkin acceptance tests calling the REST API over HTTP. All use xUnit (+ NSubstitute). Do **not** use FluentAssertions. See `.agents/backend.md`.
+- Bounded contexts hear of each other through integration events only; domain events are private to their context. A new
+  or changed integration event needs a contract test. See "Integration events" in `.agents/architecture.md`.
 - The pre-commit hook auto-formats staged `.cs` files with CSharpier and regenerates
   architecture docs when `.adoc` files are staged — don't bypass it.
 - Handlers (command, query **and** event handlers) are small: one class and one interface
@@ -67,7 +69,7 @@ and `./build-docs.sh` work out of the box. It is idempotent and does nothing out
 ## Pull requests
 
 Describe every pull request with `.github/pull_request_template.md`, in German. Beside what and why it states at a glance the new
-handlers (command handlers with the domain events they end in), the new and changed domain events, the changed API
+handlers (command handlers with the domain events they end in), the new and changed domain events and integration events, the changed API
 endpoints and the database changes. `./scripts/pr-facts.sh [base]` collects these facts from the diff;
 `.claude/skills/pr-description/SKILL.md` describes how to turn them into the description.
 

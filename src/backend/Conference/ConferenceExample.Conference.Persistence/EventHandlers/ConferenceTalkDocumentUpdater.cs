@@ -37,7 +37,7 @@ public class ConferenceTalkDocumentUpdater(
             // The talk's document is written when its submission is registered, from an event on
             // the talk's own stream. If that has to be retried, this conference-side event can
             // overtake it; failing here retries this delivery too, instead of dropping the update.
-            throw new InvalidOperationException(
+            throw new NotProjectedYetException(
                 $"Talk {payload.TalkId} of conference {storedEvent.AggregateId} has not been projected yet."
             );
         }

@@ -3,6 +3,7 @@ using ConferenceExample.Conference.Domain;
 using ConferenceExample.Conference.Domain.ConferenceManagement;
 using ConferenceExample.Conference.Domain.ConferenceManagement.Events;
 using ConferenceExample.Conference.Domain.TalkManagement.Events;
+using ConferenceExample.Conference.Persistence.IntegrationEvents;
 using ConferenceExample.EventStore;
 using ConferenceAggregate = ConferenceExample.Conference.Domain.ConferenceManagement.Conference;
 using GuidV7 = ConferenceExample.Conference.Domain.ValueObjects.Ids.GuidV7;
@@ -87,7 +88,12 @@ public class ConferenceRepository(IConferenceEventStore eventStore) : IConferenc
         await eventStore.AppendEvents(
             uncommittedEvents[0].AggregateId,
             storedEvents,
-            conference.Version
+            conference.Version,
+            ConferenceIntegrationEventTranslator.Translate(
+                conference,
+                uncommittedEvents,
+                conference.Version
+            )
         );
 
         conference.ClearUncommittedEvents();

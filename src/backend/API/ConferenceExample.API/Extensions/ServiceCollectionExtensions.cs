@@ -16,14 +16,15 @@ public static class ServiceCollectionExtensions
         var eventBus = app.Services.GetRequiredService<IEventBus>();
         var scopeFactory = app.Services.GetRequiredService<IServiceScopeFactory>();
 
-        // Register Speaker BC subscriptions
+        // Each context's projections of its own domain events
         SpeakerEventSubscriptions.Subscribe(eventBus, scopeFactory);
-
-        // Register Talk BC subscriptions (includes cross-BC projections of Speaker and Conference)
         TalkEventSubscriptions.Subscribe(eventBus, scopeFactory);
-
-        // Register Conference BC subscriptions (includes cross-BC synchronization)
         ConferenceEventSubscriptions.Subscribe(eventBus, scopeFactory);
+
+        // What the contexts tell each other. The Speaker BC consumes nothing.
+        var integrationEventBus = app.Services.GetRequiredService<IIntegrationEventBus>();
+        TalkIntegrationEventSubscriptions.Subscribe(integrationEventBus, scopeFactory);
+        ConferenceIntegrationEventSubscriptions.Subscribe(integrationEventBus, scopeFactory);
 
         return app;
     }

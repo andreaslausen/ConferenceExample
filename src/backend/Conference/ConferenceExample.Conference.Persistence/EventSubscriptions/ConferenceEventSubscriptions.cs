@@ -8,21 +8,16 @@ using ConferenceExample.Conference.Persistence.EventHandlers.ConferenceStatusCha
 using ConferenceExample.Conference.Persistence.EventHandlers.RoomAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.RoomRemoved;
 using ConferenceExample.Conference.Persistence.EventHandlers.RoomUpdated;
-using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileCreated;
-using ConferenceExample.Conference.Persistence.EventHandlers.SpeakerProfileUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkAccepted;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkAssignedToRoom;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkRejected;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkReviewed;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkScheduled;
-using ConferenceExample.Conference.Persistence.EventHandlers.TalkSubmittedToConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeDefined;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeRemoved;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkTypeUpdated;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkUnscheduled;
 using ConferenceExample.Conference.Persistence.EventHandlers.TalkWaitlisted;
-using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawalRequested;
-using ConferenceExample.Conference.Persistence.EventHandlers.TalkWithdrawnFromConference;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotAdded;
 using ConferenceExample.Conference.Persistence.EventHandlers.TimeSlotRemoved;
 using ConferenceExample.EventStore;
@@ -31,21 +26,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ConferenceExample.Conference.Persistence.EventSubscriptions;
 
 /// <summary>
-/// Wires Conference BC read-model handlers to the in-memory event bus.
+/// Wires Conference BC read-model handlers to the in-memory event bus. These are the context's own
+/// domain events; what other contexts tell it comes through
+/// <see cref="ConferenceIntegrationEventSubscriptions"/>.
 /// Each event is dispatched to its own handler.
 /// </summary>
 public static class ConferenceEventSubscriptions
 {
-    // Talk BC's and Speaker BC's event classes live in Talk.Domain/Speaker.Domain, which
-    // Conference.Persistence must not reference (bounded context isolation, enforced by
-    // ConferenceDependencyRules). These constants mirror the external event class names so the
-    // subscription below is at least a named constant rather than an inline magic string.
-    private const string TalkSubmittedToConferenceEventType = "TalkSubmittedToConferenceEvent";
-    private const string TalkWithdrawalRequestedEventType = "TalkWithdrawalRequestedEvent";
-    private const string TalkWithdrawnFromConferenceEventType = "TalkWithdrawnFromConferenceEvent";
-    private const string SpeakerProfileCreatedEventType = "SpeakerProfileCreatedEvent";
-    private const string SpeakerProfileUpdatedEventType = "SpeakerProfileUpdatedEvent";
-
     public static void Subscribe(IEventBus eventBus, IServiceScopeFactory scopeFactory)
     {
         SubscribeHandler<IConferenceCreatedEventHandler>(
@@ -124,44 +111,6 @@ public static class ConferenceEventSubscriptions
             eventBus,
             scopeFactory,
             nameof(TimeSlotRemovedEvent),
-            (h, e) => h.Handle(e)
-        );
-
-        // Talk BC: a speaker submits one of their talks here. Their later edits are deliberately
-        // not subscribed to — a registered submission keeps the content it was submitted with.
-        SubscribeHandler<ITalkSubmittedToConferenceEventHandler>(
-            eventBus,
-            scopeFactory,
-            TalkSubmittedToConferenceEventType,
-            (h, e) => h.Handle(e)
-        );
-
-        // Talk BC: a speaker asks for a submission back, which the conference answers
-        SubscribeHandler<ITalkWithdrawalRequestedEventHandler>(
-            eventBus,
-            scopeFactory,
-            TalkWithdrawalRequestedEventType,
-            (h, e) => h.Handle(e)
-        );
-        // ... and withdrawals from before they needed that answer
-        SubscribeHandler<ITalkWithdrawnFromConferenceEventHandler>(
-            eventBus,
-            scopeFactory,
-            TalkWithdrawnFromConferenceEventType,
-            (h, e) => h.Handle(e)
-        );
-
-        // Speaker BC: profile details, snapshotted into a submission when it is registered
-        SubscribeHandler<ISpeakerProfileCreatedEventHandler>(
-            eventBus,
-            scopeFactory,
-            SpeakerProfileCreatedEventType,
-            (h, e) => h.Handle(e)
-        );
-        SubscribeHandler<ISpeakerProfileUpdatedEventHandler>(
-            eventBus,
-            scopeFactory,
-            SpeakerProfileUpdatedEventType,
             (h, e) => h.Handle(e)
         );
 

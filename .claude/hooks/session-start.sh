@@ -49,7 +49,7 @@ fi
 frontend_hashes=src/frontend/node_modules/.session-start.sha256
 if ! sha256sum --check --status "$frontend_hashes" 2>/dev/null; then
   rm -f "$frontend_hashes"
-  (cd src/frontend && npm install)
+  (cd src/frontend && npm ci)
   sha256sum .claude/hooks/session-start.sh src/frontend/package.json src/frontend/package-lock.json \
     > "$frontend_hashes"
 fi

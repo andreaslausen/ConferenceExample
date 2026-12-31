@@ -90,7 +90,7 @@ The system is built as a *modular monolith*: all bounded contexts are deployed w
 
 * *Single API* — one ASP.NET Core host exposes all endpoints. Each module registers its own controllers/endpoints, but externally there is one unified API.
 * *Event Store per module* — each module persists its aggregate state as an immutable sequence of domain events via `IEventStore`, in its own collection. No module may access another module's event stream directly. The current implementation uses MongoDB (the technology choice is still tracked as open decision OD-3). Event Sourcing and CQRS are explained in <<concept-es-cqrs>>.
-* *In-process communication* — modules communicate via defined interfaces (domain events, mediator, or explicit contracts), not via network calls.
+* *In-process communication* — modules communicate through integration events, explicit and versioned contracts, not via network calls (see <<concept-integration>>).
 * *Extractability* — the strict module boundaries are designed so that individual bounded contexts can be extracted into separate services later if scaling or organisational needs require it.
 
 == Clean Architecture

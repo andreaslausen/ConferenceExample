@@ -10,10 +10,16 @@ namespace ConferenceExample.EventStore;
 /// Handlers run in the process that hosts the dispatcher; several instances would need a shared
 /// broker (RabbitMQ/Kafka) in place of this class.
 /// </summary>
-public partial class InMemoryEventBus(ILogger<InMemoryEventBus> logger) : IEventBus
+public partial class InMemoryEventBus : IEventBus
 {
+    private readonly ILogger _logger;
     private readonly Dictionary<string, List<Func<StoredEvent, Task>>> _subscriptions = [];
     private readonly Lock _subscriptionLock = new();
+
+    public InMemoryEventBus(ILogger<InMemoryEventBus> logger)
+        : this((ILogger)logger) { }
+
+    protected InMemoryEventBus(ILogger logger) => _logger = logger;
 
     public void Subscribe(string eventType, Func<StoredEvent, Task> handler)
     {
@@ -58,7 +64,13 @@ public partial class InMemoryEventBus(ILogger<InMemoryEventBus> logger) : IEvent
             {
                 // Logged here, one line per handler, because the AggregateException below only
                 // reaches the dispatcher as a single failure.
-                LogHandlerFailed(logger, ex, storedEvent.EventType, storedEvent.Id);
+                LogHandlerFailed(
+                    _logger,
+                    DeliveryFailure.LevelOf(ex),
+                    ex,
+                    storedEvent.EventType,
+                    storedEvent.Id
+                );
                 failures.Add(ex);
             }
         }
@@ -72,12 +84,10 @@ public partial class InMemoryEventBus(ILogger<InMemoryEventBus> logger) : IEvent
         }
     }
 
-    [LoggerMessage(
-        Level = LogLevel.Error,
-        Message = "A handler failed for {EventType} {StoredEventId}"
-    )]
+    [LoggerMessage(Message = "A handler failed for {EventType} {StoredEventId}")]
     private static partial void LogHandlerFailed(
         ILogger logger,
+        LogLevel level,
         Exception exception,
         string eventType,
         Guid storedEventId

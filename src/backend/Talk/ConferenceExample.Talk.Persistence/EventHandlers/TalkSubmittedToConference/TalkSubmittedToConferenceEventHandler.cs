@@ -43,6 +43,7 @@ public class TalkSubmittedToConferenceEventHandler(
         );
         if (existing is { Withdrawn: true })
         {
+            document.Revision = existing.Revision;
             await submissionRepository.Update(document);
         }
         else

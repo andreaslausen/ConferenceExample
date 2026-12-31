@@ -46,6 +46,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConferenceExample.Speaker.P
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConferenceExample.Speaker.Domain.UnitTests", "Speaker\ConferenceExample.Speaker.Domain.UnitTests\ConferenceExample.Speaker.Domain.UnitTests.csproj", "{CD4276FF-C9F7-43B4-9634-18EB7796BD4F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConferenceExample.ContractTests", "Tests\ConferenceExample.ContractTests\ConferenceExample.ContractTests.csproj", "{56770107-5081-4B55-8146-534D24D49A3F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -260,6 +262,18 @@ Global
 		{CD4276FF-C9F7-43B4-9634-18EB7796BD4F}.Release|x64.Build.0 = Release|Any CPU
 		{CD4276FF-C9F7-43B4-9634-18EB7796BD4F}.Release|x86.ActiveCfg = Release|Any CPU
 		{CD4276FF-C9F7-43B4-9634-18EB7796BD4F}.Release|x86.Build.0 = Release|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Debug|x64.Build.0 = Debug|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Debug|x86.Build.0 = Debug|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Release|x64.ActiveCfg = Release|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Release|x64.Build.0 = Release|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Release|x86.ActiveCfg = Release|Any CPU
+		{56770107-5081-4B55-8146-534D24D49A3F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -282,5 +296,6 @@ Global
 		{35A9B949-C2A4-4861-8356-7786C0E486EC} = {25E8AF40-825E-9881-0990-F00F02147119}
 		{43C95945-DC9F-4376-BE0D-F2884D9FFA6F} = {25E8AF40-825E-9881-0990-F00F02147119}
 		{CD4276FF-C9F7-43B4-9634-18EB7796BD4F} = {25E8AF40-825E-9881-0990-F00F02147119}
+		{56770107-5081-4B55-8146-534D24D49A3F} = {D23236E9-3FEC-4B72-A433-30C44697C87A}
 	EndGlobalSection
 EndGlobal

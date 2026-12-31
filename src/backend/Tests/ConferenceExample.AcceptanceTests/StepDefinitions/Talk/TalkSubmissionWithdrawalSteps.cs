@@ -66,7 +66,8 @@ public class TalkSubmissionWithdrawalSteps(HttpClient httpClient, ScenarioState 
 
     // Subscribed once for the whole run, after the application's own subscribers: the event bus
     // lives as long as the shared test host and has no way to unsubscribe. The dispatcher delivers
-    // one event at a time, so while this one waits, the conference's answer stays in the outbox.
+    // one integration event at a time, so while this one waits, the conference's answer stays in
+    // the integration event log.
     private static TaskCompletionSource? _heldBack;
     private static bool _subscribed;
 
@@ -76,8 +77,8 @@ public class TalkSubmissionWithdrawalSteps(HttpClient httpClient, ScenarioState 
         if (!_subscribed)
         {
             AcceptanceTestEnvironment
-                .Factory.Services.GetRequiredService<IEventBus>()
-                .Subscribe("TalkWithdrawalRequestedEvent", _ =>
+                .Factory.Services.GetRequiredService<IIntegrationEventBus>()
+                .Subscribe("talk.submission-withdrawal-requested.v1", _ =>
                     _heldBack?.Task ?? Task.CompletedTask
                 );
             _subscribed = true;
@@ -92,35 +93,6 @@ public class TalkSubmissionWithdrawalSteps(HttpClient httpClient, ScenarioState 
     {
         _heldBack?.TrySetResult();
         _heldBack = null;
-    }
-
-    [When("a withdrawal stored before confirmations existed is delivered")]
-    public async Task WhenAWithdrawalStoredBeforeConfirmationsExistedIsDelivered()
-    {
-        // The shape such an event has in the store: no request id. It is queued as if it had been
-        // committed but not delivered before the update.
-        var occurredAt = DateTimeOffset.UtcNow;
-        var payload = JsonSerializer.Serialize(
-            new
-            {
-                AggregateId = state.TalkId,
-                OccurredAt = occurredAt,
-                state.ConferenceId,
-            }
-        );
-
-        await AcceptanceTestEnvironment
-            .Factory.Services.GetRequiredService<IEventOutbox>()
-            .Enqueue(
-                new StoredEvent(
-                    Guid.CreateVersion7(),
-                    state.TalkId,
-                    "TalkWithdrawnFromConferenceEvent",
-                    payload,
-                    occurredAt,
-                    100
-                )
-            );
     }
 
     [Then("the submission is eventually awaiting withdrawal")]

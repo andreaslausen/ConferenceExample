@@ -19,57 +19,20 @@ public class MongoDbConferenceReplica
 
     public async Task Save(ConferenceDocument document)
     {
-        // The creating event can be delivered again after renames. The copy that is there already
-        // reflects a later version, and the renames themselves arrive as their own events
-        // (UpdateName), so keeping it loses nothing.
-        await _collection.InsertOneIfAbsentAsync(document);
-    }
-
-    public async Task UpdateName(Guid conferenceId, string name, long version)
-    {
-        // Only applies an event that is newer than what the copy reflects, so a renaming that
-        // is delivered again (or late) does not undo a later one.
+        // Replaces the copy only if it is older than this message, so one that is delivered again
+        // (or late) does not undo a newer state.
         var filter = Builders<ConferenceDocument>.Filter.And(
-            Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
-            Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
+            Builders<ConferenceDocument>.Filter.Eq(d => d.Id, document.Id),
+            Builders<ConferenceDocument>.Filter.Lt(d => d.Version, document.Version)
         );
-        var update = Builders<ConferenceDocument>
-            .Update.Set(d => d.Name, name)
-            .Set(d => d.Version, version);
-        await _collection.UpdateOneAsync(filter, update);
-    }
+        var replaced = await _collection.ReplaceOneAsync(filter, document);
 
-    public async Task UpdateDetails(
-        Guid conferenceId,
-        string name,
-        DateTimeOffset? submissionDeadline,
-        long version
-    )
-    {
-        // Same guard as for the name: a repeated or late event changes nothing.
-        var filter = Builders<ConferenceDocument>.Filter.And(
-            Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
-            Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
-        );
-        var update = Builders<ConferenceDocument>
-            .Update.Set(d => d.Name, name)
-            .Set(d => d.SubmissionDeadline, submissionDeadline)
-            .Set(d => d.Version, version);
-        await _collection.UpdateOneAsync(filter, update);
-    }
-
-    public async Task UpdateStatus(Guid conferenceId, string status, long version)
-    {
-        // Same guard as for the name: a repeated or late event changes nothing.
-        var filter = Builders<ConferenceDocument>.Filter.And(
-            Builders<ConferenceDocument>.Filter.Eq(d => d.Id, conferenceId.ToString()),
-            Builders<ConferenceDocument>.Filter.Lt(d => d.Version, version)
-        );
-        var update = Builders<ConferenceDocument>
-            .Update.Set(d => d.Status, status)
-            .Set(d => d.Version, version);
-
-        await _collection.UpdateOneAsync(filter, update);
+        // Nothing was replaced: either there is no copy yet and it is inserted, or the copy is
+        // already as new or newer and the message is dropped.
+        if (replaced.MatchedCount == 0)
+        {
+            await _collection.InsertOneIfAbsentAsync(document);
+        }
     }
 
     public async Task<bool> IsClosedForSubmissions(ConferenceId conferenceId, DateTimeOffset now)

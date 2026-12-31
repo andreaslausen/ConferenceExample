@@ -6,7 +6,7 @@ namespace ConferenceExample.Talk.Persistence.Projections;
 /// <summary>
 /// One talk's submission to one conference, keyed by both so a talk can be submitted to several
 /// conferences. Content is the snapshot the talk was submitted with; status is projected from the
-/// Conference BC's events.
+/// Conference BC's integration events.
 /// </summary>
 public class TalkSubmissionDocument
 {
@@ -43,6 +43,14 @@ public class TalkSubmissionDocument
     [BsonElement("submissionVersion")]
     public long? SubmissionVersion { get; set; }
 
+    /// <summary>
+    /// Counts the writes to this document. The talk's own events and the conference's messages are
+    /// delivered in parallel and both change it, so a write only succeeds on the state it was based
+    /// on (see <see cref="ITalkSubmissionDocumentRepository.Update"/>).
+    /// </summary>
+    [BsonElement("revision")]
+    public long Revision { get; set; }
+
     [BsonElement("status")]
     public string Status { get; set; } = string.Empty;
 
@@ -56,7 +64,7 @@ public class TalkSubmissionDocument
 
     /// <summary>
     /// The organizer's reason for rejecting the submission, if they gave one (the conference's
-    /// <c>TalkRejectedEvent</c>). Cleared when the talk is accepted afterwards. Not to be confused
+    /// <c>SubmissionDecided</c> integration event). Cleared when the talk is accepted afterwards. Not to be confused
     /// with <see cref="Reason"/>, the technical reason a submission was turned away.
     /// </summary>
     [BsonElement("decisionReason")]

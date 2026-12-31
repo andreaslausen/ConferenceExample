@@ -62,8 +62,8 @@ npm run generate-api               # Regenerate API types from openapi.json (bui
 
 The backend **must run as a single instance**. Do not scale it horizontally (several pods,
 containers or processes behind a load balancer). Events are published through a transactional
-outbox (`event_outbox` collection), and the `OutboxDispatcher` that delivers them to the
-subscribers (read models, other bounded contexts) assumes it is the only one:
+outbox (`event_outbox` collection for a context's own events, `integration_events` for what it tells
+the other bounded contexts), and the dispatchers that deliver them assume they are the only ones:
 
 - With two or more instances, every instance would pick up the same outbox entries, so handlers
   run several times and the delivery order per aggregate is no longer guaranteed.

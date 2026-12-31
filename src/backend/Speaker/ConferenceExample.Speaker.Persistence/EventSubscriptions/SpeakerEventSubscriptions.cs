@@ -8,7 +8,7 @@ namespace ConferenceExample.Speaker.Persistence.EventSubscriptions;
 
 /// <summary>
 /// Wires Speaker BC read-model handlers to the in-memory event bus. The Speaker BC is a source
-/// context: it publishes profile events for Talk and Conference to project, and consumes none.
+/// context: it publishes profiles for Talk and Conference as integration events, and consumes none.
 /// </summary>
 public static class SpeakerEventSubscriptions
 {

@@ -7,6 +7,7 @@ public abstract partial class MongoDbEventStore : IEventStore
 {
     private readonly IMongoCollection<StoredEvent> _eventsCollection;
     private readonly MongoDbOutbox _outbox;
+    private readonly MongoDbIntegrationEventLog _integrationEvents;
     private readonly ILogger _logger;
     private readonly string _collectionName;
 
@@ -14,11 +15,13 @@ public abstract partial class MongoDbEventStore : IEventStore
         IMongoDatabase database,
         string collectionName,
         MongoDbOutbox outbox,
+        MongoDbIntegrationEventLog integrationEvents,
         ILogger logger
     )
     {
         _eventsCollection = database.GetCollection<StoredEvent>(collectionName);
         _outbox = outbox;
+        _integrationEvents = integrationEvents;
         _logger = logger;
         _collectionName = collectionName;
         CreateIndexes();
@@ -49,7 +52,8 @@ public abstract partial class MongoDbEventStore : IEventStore
     public async Task AppendEvents(
         Guid aggregateId,
         IEnumerable<StoredEvent> events,
-        long expectedVersion
+        long expectedVersion,
+        IReadOnlyList<StoredEvent>? integrationEvents = null
     )
     {
         var eventsList = events.ToList();
@@ -60,6 +64,7 @@ public abstract partial class MongoDbEventStore : IEventStore
 
         // Indexes cannot be created inside the transaction below.
         await _outbox.EnsureReady();
+        await _integrationEvents.EnsureReady();
 
         using var session = await _eventsCollection.Database.Client.StartSessionAsync();
 
@@ -94,6 +99,15 @@ public abstract partial class MongoDbEventStore : IEventStore
                     // for delivery, and neither can exist without the other.
                     await _outbox.Add(sessionHandle, eventsList, cancellationToken);
 
+                    if (integrationEvents is { Count: > 0 })
+                    {
+                        await _integrationEvents.Add(
+                            sessionHandle,
+                            integrationEvents,
+                            cancellationToken
+                        );
+                    }
+
                     return Task.CompletedTask;
                 }
             );
@@ -121,9 +135,13 @@ public abstract partial class MongoDbEventStore : IEventStore
             string.Join(", ", eventsList.Select(e => e.EventType))
         );
 
-        // Delivery is the dispatcher's job and does not depend on this call: if the process dies
+        // Delivery is the dispatchers' job and does not depend on this call: if the process dies
         // right here, the outbox entries are still there. The signal just saves it a poll.
         _outbox.Signal();
+        if (integrationEvents is { Count: > 0 })
+        {
+            _integrationEvents.Signal();
+        }
     }
 
     [LoggerMessage(

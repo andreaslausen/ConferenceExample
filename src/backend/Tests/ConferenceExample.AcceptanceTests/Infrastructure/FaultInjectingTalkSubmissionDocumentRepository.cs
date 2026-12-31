@@ -5,11 +5,13 @@ namespace ConferenceExample.AcceptanceTests.Infrastructure;
 
 /// <summary>
 /// The real repository, except that writing a freshly submitted (Pending) submission fails when
-/// <see cref="SubmissionProjectionFault"/> is armed.
+/// <see cref="SubmissionProjectionFault"/> is armed, and that a decision and a withdrawal request
+/// are written at the same time when <see cref="SubmissionWriteRace"/> is.
 /// </summary>
 public class FaultInjectingTalkSubmissionDocumentRepository(
     ITalkSubmissionDocumentRepository inner,
-    SubmissionProjectionFault fault
+    SubmissionProjectionFault fault,
+    SubmissionWriteRace race
 ) : ITalkSubmissionDocumentRepository
 {
     public Task<TalkSubmissionDocument?> Get(Guid talkId, Guid conferenceId) =>
@@ -24,7 +26,13 @@ public class FaultInjectingTalkSubmissionDocumentRepository(
     public Task Update(TalkSubmissionDocument document)
     {
         FailIfArmed(document);
-        return inner.Update(document);
+
+        if (document.WithdrawalRequested && document.Status == nameof(SubmissionStatus.Submitted))
+            return race.WriteWithdrawalRequest(() => inner.Update(document));
+
+        return document.Status == nameof(SubmissionStatus.Accepted)
+            ? race.WriteDecision(() => inner.Update(document))
+            : inner.Update(document);
     }
 
     private void FailIfArmed(TalkSubmissionDocument document)

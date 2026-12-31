@@ -30,7 +30,8 @@ entries to the subscribers registered on `InMemoryEventBus`:
 - **Ordering.** Entries are delivered in the order they were written; the entries of one aggregate
   strictly by version. A failed entry is retried with exponential backoff (0.5 s … 30 s) and holds
   back the later entries of *its own aggregate* only; other aggregates carry on.
-- **No silent loss.** Every failed attempt is logged at error level and recorded in the entry
+- **No silent loss.** Every failed attempt is logged (as a warning if it is expected and likely to pass, see "Logging" in
+  `.agents/backend.md`, otherwise as an error) and recorded in the entry
   (`Attempts`, `LastError`). There is no dead-letter state: a permanently failing event keeps being
   retried and keeps its aggregate waiting. Find stuck events with
   `db.event_outbox.find({ DispatchedAt: null, Attempts: { $gt: 0 } })`.
@@ -38,9 +39,26 @@ entries to the subscribers registered on `InMemoryEventBus`:
 - **One dispatcher.** Run a single instance: two would deliver the same entries twice and lose the
   ordering. (Several instances would need a lease on the entries, or a real broker.)
 
-Events that have no aggregate stream (the integration notification
-`TalkSubmissionRejectedEvent` for a conference that does not exist) are queued with
-`IEventOutbox.Enqueue`; a deterministic event id makes enqueuing them idempotent.
+### Integration events
+
+What one bounded context tells the others goes through a second outbox, the collection `integration_events`, written by
+`MongoDbEventStore.AppendEvents` in the same transaction, delivered by `IntegrationEventDispatcher` to the subscribers of
+`InMemoryIntegrationEventBus`. Guarantees and failure handling are those above; stuck messages are found with
+`db.integration_events.find({ DispatchedAt: null, Attempts: { $gt: 0 } })`. Messages without a domain event behind them
+(the answer about a conference that does not exist) are published with `IIntegrationEventPublisher`; a deterministic id
+makes publishing idempotent.
+
+Integration events are **not** expired: they are the log from which a context's replica can be rebuilt (open decision OD-6).
+To rebuild, drop the replica and mark its events as undelivered; the dispatcher sends them again, in order, to all
+subscribers (handlers are idempotent). For example Talk's copy of the conferences:
+
+```js
+db.talk_conference_replica.drop()
+db.integration_events.updateMany(
+  { EventType: "conference.conference-changed.v1" },
+  { $set: { DispatchedAt: null, Attempts: 0, NextAttemptAt: new Date() } }
+)
+```
 
 Why an outbox and not MongoDB Change Streams with a stored resume token: Change Streams need no
 extra collection, but tie delivery to MongoDB's oplog (resume tokens expire with it), give no
@@ -96,7 +114,7 @@ The API logs with Serilog behind `ILogger<T>`, configured entirely by the `Seril
 - **One line per HTTP request** (`HTTP POST /api/… responded 200 in 12.3 ms`), one line per
   command and per event handler (`Information`), per query (`Debug`), and per stored batch of events.
   Refusals (refused login or registration, concurrency conflict, a rule that refused a request) are
-  `Warning`, unexpected failures `Error` with the stack trace, also those of event handlers and of the
+  `Warning`, just as deliveries that were merely too early or met a concurrent change; unexpected failures `Error` with the stack trace, also those of event handlers and of the
   outbox dispatcher.
 - **Start-up:** a bootstrap logger writes to the console until the configuration is read, so a
   failure while building the host (configuration, services) is logged as `Fatal`; the logs are
@@ -129,7 +147,7 @@ backup/restore, etc.) is in `scripts/README.md`.
 The local setup is a demo setup. For production:
 
 - **Event bus**: the outbox makes delivery survive crashes, but `InMemoryEventBus` still only
-  invokes the handlers inside the one process that runs the dispatcher. Multiple instances need
+  invokes the handlers inside the one process that runs the dispatcher (the same holds for integration events). Multiple instances need
   either a lease on the outbox entries or a shared broker (RabbitMQ/Kafka) fed by the dispatcher.
   Also consider a dead-letter state for events that fail permanently.
 - **MongoDB**: run a real replica set with several nodes (transactions need one), and use

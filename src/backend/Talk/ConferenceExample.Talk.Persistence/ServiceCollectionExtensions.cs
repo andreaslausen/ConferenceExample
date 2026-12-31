@@ -2,38 +2,32 @@ using ConferenceExample.Talk.Domain.ConferenceManagement;
 using ConferenceExample.Talk.Domain.SpeakerManagement;
 using ConferenceExample.Talk.Domain.TalkManagement;
 using ConferenceExample.Talk.Persistence.EventHandlers;
-using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceCreated;
-using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceDetailsUpdated;
-using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceRenamed;
-using ConferenceExample.Talk.Persistence.EventHandlers.ConferenceStatusChanged;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvitationDeclined;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvitationWithdrawn;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerInvited;
 using ConferenceExample.Talk.Persistence.EventHandlers.CoSpeakerRemoved;
-using ConferenceExample.Talk.Persistence.EventHandlers.SpeakerProfileCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkAbstractEdited;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkAccepted;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkAssignedToRoom;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkCreated;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDeleted;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkDetailsEdited;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkRejected;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkScheduled;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSeenBySpeaker;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionKept;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRegistered;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionRejected;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmissionWithdrawn;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkSubmittedToConference;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagAdded;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTagRemoved;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkTitleEdited;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkUnscheduled;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkWaitlisted;
-using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawalRefused;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawalRequested;
 using ConferenceExample.Talk.Persistence.EventHandlers.TalkWithdrawnFromConference;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers.ConferenceChanged;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers.SpeakerProfileChanged;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers.SubmissionDecided;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers.SubmissionRegistered;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers.SubmissionRejected;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers.SubmissionScheduleChanged;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers.SubmissionWithdrawn;
+using ConferenceExample.Talk.Persistence.IntegrationEventHandlers.WithdrawalRefused;
 using ConferenceExample.Talk.Persistence.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -76,7 +70,7 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<MongoDbTalkSeenReadModelRepository>()
         );
 
-        // Cross-BC projections (Speaker BC, Conference BC)
+        // Replicas of other contexts' data (Speaker BC, Conference BC)
         services.AddScoped<MongoDbSpeakerReplica>();
         services.AddScoped<ISpeakerReplicaDocumentRepository>(sp =>
             sp.GetRequiredService<MongoDbSpeakerReplica>()
@@ -126,40 +120,44 @@ public static class ServiceCollectionExtensions
             TalkWithdrawnFromConferenceEventHandler
         >();
         services.AddScoped<
-            ITalkSubmissionRegisteredEventHandler,
-            TalkSubmissionRegisteredEventHandler
-        >();
-        services.AddScoped<
-            ITalkSubmissionRejectedEventHandler,
-            TalkSubmissionRejectedEventHandler
-        >();
-        services.AddScoped<ITalkAcceptedEventHandler, TalkAcceptedEventHandler>();
-        services.AddScoped<ITalkRejectedEventHandler, TalkRejectedEventHandler>();
-        services.AddScoped<ITalkWaitlistedEventHandler, TalkWaitlistedEventHandler>();
-        services.AddScoped<ITalkScheduledEventHandler, TalkScheduledEventHandler>();
-        services.AddScoped<ITalkAssignedToRoomEventHandler, TalkAssignedToRoomEventHandler>();
-        services.AddScoped<ITalkUnscheduledEventHandler, TalkUnscheduledEventHandler>();
-        services.AddScoped<ISpeakerProfileCreatedEventHandler, SpeakerProfileCreatedEventHandler>();
-        services.AddScoped<IConferenceCreatedEventHandler, ConferenceCreatedEventHandler>();
-        services.AddScoped<IConferenceRenamedEventHandler, ConferenceRenamedEventHandler>();
-        services.AddScoped<
-            IConferenceDetailsUpdatedEventHandler,
-            ConferenceDetailsUpdatedEventHandler
-        >();
-        services.AddScoped<
-            IConferenceStatusChangedEventHandler,
-            ConferenceStatusChangedEventHandler
-        >();
-        services.AddScoped<
             ITalkWithdrawalRequestedEventHandler,
             TalkWithdrawalRequestedEventHandler
         >();
         services.AddScoped<ITalkSubmissionKeptEventHandler, TalkSubmissionKeptEventHandler>();
+
+        // Integration event handlers: what the other contexts tell this one
         services.AddScoped<
-            ITalkSubmissionWithdrawnEventHandler,
-            TalkSubmissionWithdrawnEventHandler
+            IConferenceChangedIntegrationEventHandler,
+            ConferenceChangedIntegrationEventHandler
         >();
-        services.AddScoped<ITalkWithdrawalRefusedEventHandler, TalkWithdrawalRefusedEventHandler>();
+        services.AddScoped<
+            ISubmissionRegisteredIntegrationEventHandler,
+            SubmissionRegisteredIntegrationEventHandler
+        >();
+        services.AddScoped<
+            ISubmissionRejectedIntegrationEventHandler,
+            SubmissionRejectedIntegrationEventHandler
+        >();
+        services.AddScoped<
+            ISubmissionDecidedIntegrationEventHandler,
+            SubmissionDecidedIntegrationEventHandler
+        >();
+        services.AddScoped<
+            ISubmissionScheduleChangedIntegrationEventHandler,
+            SubmissionScheduleChangedIntegrationEventHandler
+        >();
+        services.AddScoped<
+            ISubmissionWithdrawnIntegrationEventHandler,
+            SubmissionWithdrawnIntegrationEventHandler
+        >();
+        services.AddScoped<
+            IWithdrawalRefusedIntegrationEventHandler,
+            WithdrawalRefusedIntegrationEventHandler
+        >();
+        services.AddScoped<
+            ISpeakerProfileChangedIntegrationEventHandler,
+            SpeakerProfileChangedIntegrationEventHandler
+        >();
         services.AddScoped<TalkWithdrawalRequestUpdater>();
         services.AddScoped<TalkWithdrawalAnswer>();
         services.AddScoped<TalkSubmissionStatusUpdater>();
