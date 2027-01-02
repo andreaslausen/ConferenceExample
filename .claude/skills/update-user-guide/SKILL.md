@@ -14,11 +14,17 @@ belong to the gap analysis and are not part of this skill.
 
 ## 1. Find out what changed
 
+The comment `<!-- geprueft-bis: <commit> -->` in the guide names the state of the application at the last walk-through.
+Commits that only edit the guide do not move it.
+
 ```bash
-base=$(git log -1 --format=%H -- user-guide/Benutzerhandbuch.md)
+base=$(sed -n 's/^<!-- geprueft-bis: \([0-9a-f]*\) -->$/\1/p' user-guide/Benutzerhandbuch.md)
 git log --oneline "$base"..HEAD
 git diff --stat "$base"..HEAD -- src/frontend/src src/backend openapi.json .agents/product.md
 ```
+
+If the comment is missing or git does not know the commit (in a shallow clone, run `git fetch --unshallow` first),
+check the whole guide.
 
 Read the diff of everything a user can notice: pages, labels, messages (`src/frontend/src/shared/lib/apiError.ts`),
 rules and limits, statuses, permissions. If there is nothing of that kind, say so and stop, unless the user asked to
@@ -76,7 +82,8 @@ the ones the guide no longer uses.
   they appear on screen. Describe what the user does and sees, not how it is implemented.
 - `build.py` renders only part of Markdown: headings `#` to `####`, paragraphs, flat lists, tables, quotes, images,
   code blocks, **bold** and `code`. No links, italics or nested lists.
-- Set the date in "Hinweis zum Stand" to the day of your walk-through.
+- Set the date in "Hinweis zum Stand" to the day of your walk-through, and the commit in `geprueft-bis` to
+  `git merge-base HEAD origin/main`, which survives however the pull request is merged. Only after a walk-through.
 - Keep the notes marked **Einschränkung** in the text and "Anhang A" consistent with each other, and section numbers
   that are referred to ("Abschnitt 6") correct.
 

@@ -156,6 +156,7 @@ def render(md: str) -> tuple[str, list[tuple[int, str, str]]]:
 
 def main() -> None:
     md = SOURCE.read_text(encoding="utf-8")
+    md = re.sub(r"<!--.*?-->\n?", "", md, flags=re.DOTALL)
     title = re.match(r"# (.*)", md).group(1)
     body, toc = render(md)
     nav = "".join(f'<a class="l{lvl}" href="#{sid}">{html.escape(text)}</a>' for lvl, sid, text in toc)

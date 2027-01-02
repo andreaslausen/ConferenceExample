@@ -2,6 +2,7 @@
 
 Schritt-für-Schritt-Anleitung für die Planung einer Konferenz: von der Anlage durch den Organizer über die Einreichung durch die Speaker bis zum veröffentlichten Programm.
 
+<!-- geprueft-bis: bc5fcbf7a96efeb10ecc464735b8563b0f18104d -->
 > **Hinweis zum Stand:** Dieses Handbuch beschreibt das Verhalten der Anwendung, wie es am 25.12.2026 vollständig durchgeklickt wurde. Stellen, an denen die Anwendung heute (noch) nicht alles kann, sind mit **Einschränkung** markiert. Die vollständige Liste steht in der Gap-Analyse.
 
 ## 1. Überblick
