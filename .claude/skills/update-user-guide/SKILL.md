@@ -74,7 +74,7 @@ the ones the guide no longer uses.
 
 - Keep structure and tone: German, "du", numbered steps, UI labels in **bold** and messages in „…“, both exactly as
   they appear on screen. Describe what the user does and sees, not how it is implemented.
-- `build.py` renders only part of Markdown: headings `#` to `###`, paragraphs, flat lists, tables, quotes, images,
+- `build.py` renders only part of Markdown: headings `#` to `####`, paragraphs, flat lists, tables, quotes, images,
   code blocks, **bold** and `code`. No links, italics or nested lists.
 - Set the date in "Hinweis zum Stand" to the day of your walk-through.
 - Keep the notes marked **Einschränkung** in the text and "Anhang A" consistent with each other, and section numbers
