@@ -2,8 +2,8 @@
 
 Schritt-für-Schritt-Anleitung für die Planung einer Konferenz: von der Anlage durch den Organizer über die Einreichung durch die Speaker bis zum veröffentlichten Programm.
 
-<!-- geprueft-bis: bc5fcbf7a96efeb10ecc464735b8563b0f18104d -->
-> **Hinweis zum Stand:** Dieses Handbuch beschreibt das Verhalten der Anwendung, wie es am 25.12.2026 vollständig durchgeklickt wurde. Stellen, an denen die Anwendung heute (noch) nicht alles kann, sind mit **Einschränkung** markiert. Die vollständige Liste steht in der Gap-Analyse.
+<!-- geprueft-bis: b583ab7e0bd1023d50f93858d0ce22ef1a8f609b -->
+> **Hinweis zum Stand:** Dieses Handbuch beschreibt das Verhalten der Anwendung, wie es am 02.01.2027 vollständig durchgeklickt wurde. Stellen, an denen die Anwendung heute (noch) nicht alles kann, sind mit **Einschränkung** markiert. Die vollständige Liste steht in der Gap-Analyse.
 
 ## 1. Überblick
 
@@ -165,7 +165,7 @@ Firma und Links sieht der Organizer in den Details einer Einreichung, so wie sie
 
 ![Meine Talks (noch leer)](screenshots/13-meine-talks-leer.png)
 
-2. Trage Titel und Abstract ein. Der Titel darf nicht leer sein. Tags sind optional und werden durch Kommas getrennt, zum Beispiel „Architecture, CQRS“. Ebenfalls optional sind die **Sprache** (Deutsch oder Englisch), das **Level** (Einsteiger, Fortgeschritten oder Experte) und **Hinweise an den Organizer** (bis zu 2000 Zeichen). Sprache und Level zeigt das öffentliche Programm; die Hinweise sieht nur der Organizer, bei dem du den Talk einreichst.
+2. Trage Titel und Abstract ein. Der Titel darf nicht leer sein. Tags sind optional und werden durch Kommas getrennt, zum Beispiel „Architecture, CQRS“. Ebenfalls optional sind die **Sprache** (Deutsch oder Englisch), das **Level** (Einsteiger, Fortgeschritten oder Experte) und **Hinweise an den Organizer** (bis zu 2000 Zeichen). Sprache und Level zeigt das öffentliche Programm; die Hinweise sehen außer dir und deinen Co-Speakern nur die Organizer, bei denen du den Talk einreichst.
 3. Klicke auf **Talk anlegen**.
 
 ![Talk anlegen](screenshots/14-talk-anlegen.png)
@@ -228,7 +228,7 @@ Die Liste **Meine Talks** zeigt unter jedem Talk, den du selbst angelegt hast od
 
 Öffne den Talk, um mehr zu sehen. Unter **Einreichungen** steht der Status je Konferenz. Hat der Organizer einen angenommenen Talk eingeplant, stehen dort zusätzlich Tag, Uhrzeit und Raum. Das gilt auch, bevor das Programm veröffentlicht ist, und Änderungen im Zeitplan erscheinen hier ebenfalls. Auch eine geänderte Entscheidung (erst angenommen, dann abgelehnt oder umgekehrt) siehst du hier. **Warteliste** heißt, dass der Organizer noch nicht entschieden hat: Der Talk gehört nicht zum Programm und wird nicht eingeplant, kann aber später noch angenommen oder abgelehnt werden. Hat der Organizer eine Einreichung mit Begründung abgelehnt, steht sie bei der abgelehnten Einreichung unter **Begründung des Organizers**; ohne Begründung steht dort nichts. Als Co-Speaker siehst du dasselbe wie der Owner, aber nur lesend: Zurückziehen, Einreichen und Bearbeiten bleiben dem Owner vorbehalten.
 
-**Neuigkeiten:** Neben **Meine Talks** in der Kopfleiste steht eine Zahl, wenn der Organizer seit deinem letzten Besuch eine Einreichung deiner Talks angenommen, abgelehnt oder auf die Warteliste gesetzt oder ihren Zeitplan geändert hat (auch eine Ablehnung mit Begründung). Gezählt wird je Einreichung, auch wenn Entscheidung und Zeitplan zugleich neu sind. Öffnest du **Meine Talks**, gelten die dort angezeigten Talks als gesehen, die Zahl verschwindet, und die betroffenen Einreichungen tragen noch bis zum nächsten Laden der Seite die Markierung **Neu: Entscheidung** oder **Neu: Zeitplan**. Öffnest du einen Talk, gilt nur dieser als gesehen, auch hier mit der Markierung an der Einreichung. Owner und Co-Speaker haben je ihren eigenen Stand.
+**Neuigkeiten:** Neben **Meine Talks** in der Kopfleiste steht eine Zahl, wenn der Organizer seit deinem letzten Besuch eine Einreichung deiner Talks angenommen, abgelehnt oder auf die Warteliste gesetzt oder ihren Zeitplan geändert hat (auch eine Ablehnung mit Begründung). Gezählt wird je Einreichung, auch wenn Entscheidung und Zeitplan zugleich neu sind. Öffnest du **Meine Talks**, gelten die dort angezeigten Talks als gesehen, die Zahl verschwindet, und die betroffenen Einreichungen tragen noch bis zum nächsten Laden der Seite die Markierung **Neu: Entscheidung** oder **Neu: Zeitplan**, wenn beides neu ist **Neu: Entscheidung, Zeitplan**. Öffnest du einen Talk, gilt nur dieser als gesehen, auch hier mit der Markierung an der Einreichung. Owner und Co-Speaker haben je ihren eigenen Stand.
 
 Auch nachdem die Konferenz ihr Programm veröffentlicht hat, kannst du den Talk weiter bearbeiten oder löschen, zum Beispiel um ihn für die nächste Konferenz zu überarbeiten. Das Programm zeigt den Talk so, wie er angenommen wurde, und ändert sich dadurch nicht.
 
@@ -280,7 +280,7 @@ Klicke auf der Konferenzseite auf die Kachel **Zeitplan**. Der Zeitplan-Editor z
 
 ### Zeitslots anlegen
 
-Bei einer neuen Konferenz ist das Raster leer. Lege zuerst die Zeitslots an, in die du später Talks einplanst. Außerdem müssen unter **Räume** bereits Räume angelegt sein, sonst gibt es keine Spalten.
+Bei einer neuen Konferenz ist das Raster leer. Lege zuerst die Zeitslots an, in die du später Talks einplanst. Außerdem müssen unter **Räume** bereits Räume angelegt sein: Ohne Raum gibt es kein Raster, und auch ein angelegter Zeitslot ist nicht zu sehen.
 
 1. Wähle im Formular den **Tag**. Vorbelegt ist der erste Konferenztag; die Auswahl ist auf die Konferenztage begrenzt. Ein Slot außerhalb der Konferenztage wird auch von der Anwendung abgelehnt; die Konferenz braucht dafür Datumsangaben.
 2. Trage **Von** und **Bis** ein.
@@ -317,7 +317,7 @@ Beachte:
   - Der Talk ist nicht angenommen. Abgelehnte Talks und Talks auf der Warteliste lassen sich nicht ziehen.
   - Der Raum wird einem Talk zugewiesen, der noch keine Zeit hat (nur über die Schnittstelle möglich; im Editor legt das Ziehen Zeit und Raum gemeinsam fest).
 - Nicht geprüft wird, ob derselbe Speaker zur gleichen Zeit in zwei Räumen auftritt. Die Karten zeigen nur Titel und Status; vergleiche die Speaker bei den **Einreichungen**, ebenso Talk-Typ und Hinweise des Speakers.
-- **Achtung, Fehler in der Anwendung:** Eine Zelle zeigt immer nur einen Talk. Ziehst du einen Talk in eine Zelle, in der ein abgelehnter oder wartender Talk liegt, verschwindet er aus der Ansicht. Plane solche Talks zuerst aus.
+- **Achtung, Fehler in der Anwendung:** Eine Zelle zeigt immer nur einen Talk. Ziehst du einen Talk in eine Zelle, in der ein abgelehnter oder wartender Talk liegt, ist danach nur einer der beiden zu sehen, und nicht unbedingt der gerade gezogene. Plane solche Talks zuerst aus.
 - Der Editor lässt sich nur mit der Maus bedienen, nicht mit der Tastatur.
 - Um einen Talk wieder auszuplanen, klicke in seiner Zelle auf **Ausplanen** oder ziehe ihn in die Spalte **Nicht eingeplant**. Der Talk verliert dabei Zeit und Raum, der Raum ist sofort wieder frei, und die Meldung „Talk ausgeplant.“ bestätigt die Änderung. Das geht auch bei einem Talk, der nach dem Einplanen abgelehnt oder auf die Warteliste gesetzt wurde; er behält seinen Status und lässt sich nicht wieder einplanen. Der Speaker sieht danach keine Zeit und keinen Raum mehr.
 - Der Speaker sieht Tag, Uhrzeit und Raum seines angenommenen Talks sofort auf der Talk-Detailseite (Abschnitt 4.5), nicht erst nach der Veröffentlichung.
