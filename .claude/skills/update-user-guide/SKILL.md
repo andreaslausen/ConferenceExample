@@ -5,8 +5,8 @@ disable-model-invocation: true
 ---
 
 Update the German user guide in `user-guide/` so that it describes the application as it behaves today. Invoking
-this skill is the explicit request to commit, push and create a pull request for that update. Talk to the user in
-German.
+this skill is the explicit request to commit, push and create a pull request for that update, and to open issues for
+the bugs you find on the way. Talk to the user in German.
 
 The guide is `user-guide/Benutzerhandbuch.md` with the pictures in `user-guide/screenshots/`.
 `Benutzerhandbuch.html` is generated from both, never edit it. `Gap-Analyse.md` and the `gap-*.png` pictures
@@ -91,10 +91,19 @@ done
 
 Look at every new picture and at the changed places in the HTML. Then stop the processes you started.
 
-## 6. Pull request and report
+## 6. Issues for bugs
+
+Open a GitHub issue for every bug of the application (or of `build.py`) that you notice while writing or updating the
+guide; do not fix it here. First search the open and closed issues, and open none for what one already covers. Only
+for concrete findings, not for matters of taste or gaps that `.agents/product.md` describes as deliberate. Write the
+issue in German: what you did, what you expected, what happened, and whether you reproduced it in the running
+application or only read it in the code. The repository is public, so tell the user about a security vulnerability
+instead of filing it.
+
+## 7. Pull request and report
 
 Commit the changes under `user-guide/` on a branch of its own and create the pull request as the `pr-description`
 skill says.
 
-Do not fix bugs of the application here. In your final message, name what you changed in the guide, what you could
-not check, the bugs you found, and where `Gap-Analyse.md` no longer matches what you saw.
+In your final message, name what you changed in the guide, what you could not check, the bugs with their issues, and
+where `Gap-Analyse.md` no longer matches what you saw.
