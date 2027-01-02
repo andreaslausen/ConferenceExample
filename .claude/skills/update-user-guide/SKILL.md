@@ -57,26 +57,30 @@ cd src/frontend && npm run dev                                                  
 
 ## 3. Walk through the whole flow in the browser
 
-Drive the application with Playwright (Chromium), with a script in a temporary directory, not in the repository. Go
-through the complete flow of the guide from registration to the public program, even if only one step changed: every
-screenshot depends on the state built up before it.
+`user-guide/walkthrough.js` drives the application with Playwright from registration to the public program and takes
+every screenshot of the guide. Run it against the empty database, into a temporary directory:
 
-- Same format as the existing pictures: viewport 1280×800 with `deviceScaleFactor: 2`, full page where the existing
-  picture is taller than 1600 px; the smartphone picture 390×844 with `deviceScaleFactor: 3`. Locale `de-DE`, time
-  zone `Europe/Berlin`. The locale alone leaves date and time fields in US format: also launch the browser with
-  `env: { ...process.env, LANG: 'de_DE.UTF-8', LANGUAGE: 'de_DE', LC_ALL: 'de_DE.UTF-8' }`.
-- Some confirmations are native `window.confirm` dialogs, which Playwright dismisses unless the script accepts them.
-- Same story as the existing pictures: look at them and reuse accounts, conference, talk types, rooms, talks and
-  names. The conference dates must be in the future; keep the ones in the pictures as long as they are.
-- Also try what the guide claims about refusals: disabled buttons, error messages, confirmation dialogs, and every
-  limitation marked **Einschränkung** or **Achtung, Fehler**. Remove a warning only when you have seen that the problem
-  is gone.
-- What you cannot trigger in the browser (such as an expiring deadline) stays as it is unless the diff changed it;
-  name it in your report.
+```bash
+node user-guide/walkthrough.js <temporary directory>
+```
 
-Take the new pictures into the temporary directory first and compare each with its predecessor. Copy over only those
-whose content differs (today's date, a notification that happens to be showing or a focus ring do not count), so that the pull request shows real changes. Add a picture for a new page or dialog, delete
-the ones the guide no longer uses.
+Always the whole flow: every screenshot depends on the state built up before it. A second run needs an empty database
+again (restart the backend with a new database name).
+
+**Keep the script up to date.** It is part of the guide and is committed with it. Adapt it when a page, label, message
+or step of the flow has changed, when the diff from step 1 adds a page or dialog the guide should show (take a picture
+of it), or when the guide drops one. If the script stops, it says where and leaves `_fehler.png`: find out whether the
+application changed (adapt the script) or is broken (step 6). Never work around a failure by skipping a step. Keep the
+story it tells (accounts, conference, talks, rooms) and the format of the pictures.
+
+The script only takes pictures. Check yourself, in the running application, what the guide claims about refusals:
+disabled buttons, error messages, confirmation dialogs, and every limitation marked **Einschränkung** or
+**Achtung, Fehler**. Remove a warning only when you have seen that the problem is gone. What you cannot trigger in the
+browser (such as an expiring deadline) stays as it is unless the diff changed it; name it in your report.
+
+Compare each new picture with its predecessor. Copy over only those whose content differs (today's date, a
+notification that happens to be showing or a focus ring do not count), so that the pull request shows real changes.
+Delete the pictures the guide no longer uses.
 
 ## 4. Update the text
 
@@ -111,8 +115,8 @@ instead of filing it.
 
 ## 7. Pull request and report
 
-Commit the changes under `user-guide/` on a branch of its own and create the pull request as the `pr-description`
-skill says.
+Commit the changes under `user-guide/` (pictures, text, HTML and the script) on a branch of its own and create the pull
+request as the `pr-description` skill says.
 
 In your final message, name what you changed in the guide, what you could not check, the bugs with their issues, and
 where `Gap-Analyse.md` no longer matches what you saw.
