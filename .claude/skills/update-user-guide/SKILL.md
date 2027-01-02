@@ -63,7 +63,9 @@ screenshot depends on the state built up before it.
 
 - Same format as the existing pictures: viewport 1280×800 with `deviceScaleFactor: 2`, full page where the existing
   picture is taller than 1600 px; the smartphone picture 390×844 with `deviceScaleFactor: 3`. Locale `de-DE`, time
-  zone `Europe/Berlin`.
+  zone `Europe/Berlin`. The locale alone leaves date and time fields in US format: also launch the browser with
+  `env: { ...process.env, LANG: 'de_DE.UTF-8', LANGUAGE: 'de_DE', LC_ALL: 'de_DE.UTF-8' }`.
+- Some confirmations are native `window.confirm` dialogs, which Playwright dismisses unless the script accepts them.
 - Same story as the existing pictures: look at them and reuse accounts, conference, talk types, rooms, talks and
   names. The conference dates must be in the future; keep the ones in the pictures as long as they are.
 - Also try what the guide claims about refusals: disabled buttons, error messages, confirmation dialogs, and every
@@ -73,7 +75,7 @@ screenshot depends on the state built up before it.
   name it in your report.
 
 Take the new pictures into the temporary directory first and compare each with its predecessor. Copy over only those
-whose content differs, so that the pull request shows real changes. Add a picture for a new page or dialog, delete
+whose content differs (today's date, a notification that happens to be showing or a focus ring do not count), so that the pull request shows real changes. Add a picture for a new page or dialog, delete
 the ones the guide no longer uses.
 
 ## 4. Update the text
